@@ -1,0 +1,21 @@
+# Weekly update pull requests for the digest-pinned base images and the SHA-pinned GitHub Actions.
+version: 2
+updates:
+  # Reads the literal FROM lines in the Containerfile and rewrites tag and digest together.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Stay on Python 3.13 (the version the image is tested with): take patch and base-OS updates
+      # only, not 3.14 or newer.
+      - dependency-name: python
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+
+  # Keeps the full-SHA pins in .github/workflows current and updates the version comment too.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

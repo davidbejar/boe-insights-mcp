@@ -30,10 +30,17 @@ jobs:
         with:
           persist-credentials: false
 
+      # uv is pinned to 0.13.9, the newest version whose SHA-256 is bundled in this setup-uv
+      # release; require-checksums makes the action refuse a download it cannot verify. When
+      # raising the version, first check that the action's known-checksums.json has that version.
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.13.9"
+          require-checksums: true
           enable-cache: true
+          # Drops cached downloads uv can rebuild, so the saved cache stays small.
+          prune-cache: true
 
       - name: Install dependencies
         run: uv sync --all-groups
@@ -63,10 +70,17 @@ jobs:
         with:
           persist-credentials: false
 
+      # uv is pinned to 0.13.9, the newest version whose SHA-256 is bundled in this setup-uv
+      # release; require-checksums makes the action refuse a download it cannot verify. When
+      # raising the version, first check that the action's known-checksums.json has that version.
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.13.9"
+          require-checksums: true
           enable-cache: true
+          # Drops cached downloads uv can rebuild, so the saved cache stays small.
+          prune-cache: true
 
       # The project plus the docs group only: the strict build imports the server (through the
       # reference hook) and MkDocs with its plugins, nothing from the dev group.
