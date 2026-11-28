@@ -502,3 +502,26 @@ def test_run_json_says_when_the_client_cannot_describe_itself(
     record = json.loads((tmp_path / "out" / "run.json").read_text())
     assert "client" in record
     assert "sdk_version" not in record["client"]
+
+
+def test_run_json_records_the_cassette_fingerprint_and_the_question_file_hash(
+    cassette: Path, questions_file: Path, tmp_path: Path
+) -> None:
+    import hashlib
+
+    from evals.replay import Cassette, cassette_fingerprint
+
+    args, lines = command(cassette, questions_file, tmp_path, "--yes", "--limit", "1")
+
+    main(
+        args,
+        model_client_factory=lambda: StubModel(final("42")),
+        session_factory=open_replay_session(cassette),
+        out=lines.append,
+    )
+
+    record = json.loads((tmp_path / "out" / "run.json").read_text())
+    assert record["cassette_fingerprint"] == cassette_fingerprint(Cassette.load(cassette))
+    assert (
+        record["questions_file_sha256"] == hashlib.sha256(questions_file.read_bytes()).hexdigest()
+    )

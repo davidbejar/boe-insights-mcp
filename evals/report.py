@@ -14,35 +14,82 @@ from pydantic import BaseModel, ConfigDict
 from evals.graders import Grade
 from evals.transcript import Transcript
 
-# The only ``stopped_reason`` values that mean the model finished its answer by itself. Every
-# other value is the runner stopping the run (``max_turns``, ``max_tool_calls``,
-# ``token_ceiling``, ``tool_use_without_blocks``, ``error``) or the API ending it early
-# (``max_tokens``, ``refusal``, ``refusal:<detail>``, a stop reason the loop does not know).
+# ``stopped_reason`` values that mean the model finished its answer by itself. Every other value
+# that is not an infrastructure failure (see ``exclusion_reason``) is a model outcome that is
+# scored but reported apart: ``max_turns``, ``max_tool_calls``, ``token_ceiling``,
+# ``tool_use_without_blocks``, the API's ``max_tokens``, ``refusal`` and ``refusal:<detail>``, or a
+# stop reason the loop does not know. A model that never stops calling tools, writes until it is
+# cut off or refuses is behaving, and leaving those runs out would make every arm look better by
+# hiding its worst runs (and an arm that causes more of them would look better still).
 _NORMAL_STOPS = frozenset({"end_turn", "stop_sequence"})
+# What stops a run for a reason that is not the model's: the API failed (``error``), the dollar
+# budget ran out (``budget``), or recordings were missing (``replay_misses``). A run the circuit
+# breaker or the budget never started has no transcript at all, so it cannot appear here.
+INFRASTRUCTURE_REASONS = ("error", "budget", "replay_misses")
 
 
-def ended_normally(transcript: Transcript) -> bool:
-    """True when the run is a fair sample of the model: it finished by itself, with no failure.
+def exclusion_reason(transcript: Transcript) -> str | None:
+    """Why ``transcript`` is left out of every rate, or ``None`` when it is scored.
 
-    A run stopped by a limit, cut off by ``max_tokens``, refused, failed with an API error or
-    missing a recording (``replay_misses``) says something about the harness or the budget, not
-    about how well the model quotes or attributes. Such runs are listed apart and never scored,
-    so an infrastructure failure is not counted as a model failure.
+    This is the one rule. A run is excluded only when the failure is infrastructure: an API
+    error (``error`` is set), a budget stop (``stopped_reason == "budget"``) or replay misses
+    (the server could not answer a request, so the model saw a failure that real data would not
+    have caused). Everything else is scored over whatever text exists: no ``ANSWER:`` line is an
+    incorrect answer, and missing attribution, label or quote count against the run.
     """
-    return (
-        transcript.error is None
-        and not transcript.replay_misses
-        and transcript.stopped_reason in _NORMAL_STOPS
+    if transcript.error is not None:
+        return "error"
+    if transcript.replay_misses:
+        return "replay_misses"
+    if transcript.stopped_reason == "budget":
+        return "budget"
+    return None
+
+
+def is_scored(transcript: Transcript) -> bool:
+    """True when ``transcript`` counts in the rates (see ``exclusion_reason``)."""
+    return exclusion_reason(transcript) is None
+
+
+def non_normal_reason(transcript: Transcript) -> str | None:
+    """The stop reason of a scored run that did not end by itself, else ``None``."""
+    if is_scored(transcript) and transcript.stopped_reason not in _NORMAL_STOPS:
+        return transcript.stopped_reason
+    return None
+
+
+class RunHealth(BaseModel):
+    """How many runs were left out, and how many were scored although the model did not finish."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    runs: int
+    scored: int
+    excluded: dict[str, int]  # by reason: error, budget, replay_misses
+    non_normal: dict[str, int]  # scored, by stop reason: max_turns, refusal, ...
+
+
+def run_health(transcripts: Iterable[Transcript]) -> RunHealth:
+    """Count the runs of ``transcripts`` by exclusion reason and by non-normal stop reason."""
+    runs = list(transcripts)
+    excluded: Counter[str] = Counter()
+    non_normal: Counter[str] = Counter()
+    for transcript in runs:
+        if (reason := exclusion_reason(transcript)) is not None:
+            excluded[reason] += 1
+        if (stop := non_normal_reason(transcript)) is not None:
+            non_normal[stop] += 1
+    return RunHealth(
+        runs=len(runs),
+        scored=sum(is_scored(t) for t in runs),
+        excluded=dict(sorted(excluded.items())),
+        non_normal=dict(sorted(non_normal.items())),
     )
 
 
-def _exclusion_reason(transcript: Transcript) -> str:
-    """Why an abnormal run was left out: its error, its replay misses, or its stop reason."""
-    if transcript.error is not None:
-        return f"error: {transcript.error}"
-    if transcript.replay_misses:
-        return f"replay misses: {len(transcript.replay_misses)}"
-    return transcript.stopped_reason
+def counts_text(counts: dict[str, int]) -> str:
+    """``budget 1, error 2`` (reasons sorted), or ``-`` when there are none."""
+    return ", ".join(f"{name} {count}" for name, count in sorted(counts.items())) or "-"
 
 
 class Count(BaseModel):
@@ -60,7 +107,7 @@ class Count(BaseModel):
 
 
 class ExcludedRun(BaseModel):
-    """A run that did not end normally and is therefore not scored."""
+    """A run that failed for an infrastructure reason and is therefore not scored."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -68,14 +115,15 @@ class ExcludedRun(BaseModel):
     model: str
     question_id: str
     repeat: int
-    reason: str
+    reason: str  # error | budget | replay_misses
+    detail: str = ""  # the error message, or the number of replay misses
 
 
 class GroupSummary(BaseModel):
     """Results of one (arm, model) pair. Rates are fractions between 0 and 1.
 
     Every rate is computed over the scored runs only (``scored_runs``: those that
-    ``ended_normally``); ``counts`` holds the hits and the denominator of each. Token totals cover
+    ``is_scored``); ``counts`` holds the hits and the denominator of each. Token totals cover
     every run, scored or not, because the tokens were spent either way.
     """
 
@@ -86,6 +134,10 @@ class GroupSummary(BaseModel):
     runs: int  # every run of the group, repeats included
     scored_runs: int
     excluded_runs: int
+    excluded_by_reason: dict[str, int]  # infrastructure failures: error, budget, replay_misses
+    # Scored runs whose model did not end by itself (max_turns, refusal, max_tokens, ...). They are
+    # in every rate, as graded; this shows how many they are.
+    non_normal_by_reason: dict[str, int]
     questions: int  # distinct question ids among the scored runs
     accuracy: float | None
     attribution_text_rate: float | None
@@ -119,8 +171,9 @@ class Summary(BaseModel):
 def summarise(pairs: Iterable[tuple[Grade, Transcript]]) -> Summary:
     """Group (grade, transcript) pairs by arm and model and compute the rates and totals.
 
-    Pass every run, including the ones that failed: those that did not end normally are taken
-    out of the rates here, counted, and listed in ``Summary.excluded``.
+    Pass every run, including the ones that failed: infrastructure failures are taken out of the
+    rates here, counted, and listed in ``Summary.excluded``; model outcomes such as a refusal or a
+    turn limit stay in, as graded.
     """
     grouped: dict[tuple[str, str], list[tuple[Grade, Transcript]]] = defaultdict(list)
     for item in pairs:
@@ -133,21 +186,32 @@ def summarise(pairs: Iterable[tuple[Grade, Transcript]]) -> Summary:
                 model=transcript.model,
                 question_id=transcript.question_id,
                 repeat=transcript.repeat,
-                reason=_exclusion_reason(transcript),
+                reason=reason,
+                detail=_detail(transcript),
             )
             for key in sorted(grouped)
             for _, transcript in grouped[key]
-            if not ended_normally(transcript)
+            if (reason := exclusion_reason(transcript)) is not None
         ],
     )
+
+
+def _detail(transcript: Transcript) -> str:
+    """The error message of an excluded run, or its count of replay misses."""
+    if transcript.error is not None:
+        return transcript.error
+    if transcript.replay_misses:
+        return str(len(transcript.replay_misses))
+    return ""
 
 
 def _group(arm: str, model: str, items: list[tuple[Grade, Transcript]]) -> GroupSummary:
     """Summarise the non-empty list of runs of one arm and model."""
     all_transcripts = [transcript for _, transcript in items]
-    scored = [(g, t) for g, t in items if ended_normally(t)]
+    scored = [(g, t) for g, t in items if is_scored(t)]
     grades = [grade for grade, _ in scored]
     scored_transcripts = [transcript for _, transcript in scored]
+    health = run_health(all_transcripts)
     quoting = [grade for grade in grades if grade.quote_spans > 0]
     required = [grade for grade in grades if grade.quoted_when_required is not None]
     counts = {
@@ -168,6 +232,8 @@ def _group(arm: str, model: str, items: list[tuple[Grade, Transcript]]) -> Group
         runs=len(items),
         scored_runs=len(scored),
         excluded_runs=len(items) - len(scored),
+        excluded_by_reason=health.excluded,
+        non_normal_by_reason=health.non_normal,
         questions=len({grade.question_id for grade in grades}),
         accuracy=counts["accuracy"].rate,
         attribution_text_rate=counts["attribution_text"].rate,
@@ -206,6 +272,9 @@ def _rate_cell(count: Count) -> str:
 def render_markdown(summary: Summary) -> str:
     """Markdown: a table of rates per (arm, model), the run-health table and the excluded runs.
 
+    The main table already shows, per arm, how many runs were excluded (infrastructure failures)
+    and how many were scored although the model did not end by itself, each by reason.
+
     The main table comes first and is followed by a blank line, so a reader (or a test) can take
     it apart from the sections below it.
     """
@@ -215,6 +284,8 @@ def render_markdown(summary: Summary) -> str:
         "Arm",
         "Model",
         "Scored/runs",
+        "Excluded (infrastructure)",
+        "Scored, not normal",
         "Accuracy",
         "Attribution",
         "Link",
@@ -236,6 +307,8 @@ def render_markdown(summary: Summary) -> str:
             group.arm,
             group.model,
             f"{group.scored_runs}/{group.runs}",
+            counts_text(group.excluded_by_reason),
+            counts_text(group.non_normal_by_reason),
             *(
                 _rate_cell(group.counts[key])
                 for key in (
@@ -288,13 +361,15 @@ def _render_excluded(summary: Summary) -> str:
         return ""
     lines = [
         "",
-        f"Excluded runs: {len(summary.excluded)} (not scored; they did not end normally).",
+        f"Excluded runs: {len(summary.excluded)} (not scored: an API error, the budget, or missing "
+        "recordings, not something the model did).",
         "",
-        "| Arm | Model | Question | Repeat | Reason |",
-        "| --- | --- | --- | --- | --- |",
+        "| Arm | Model | Question | Repeat | Reason | Detail |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     lines += [
-        f"| {run.arm} | {run.model} | {run.question_id} | {run.repeat} | {_cell(run.reason)} |"
+        f"| {run.arm} | {run.model} | {run.question_id} | {run.repeat} | {run.reason} "
+        f"| {_cell(run.detail)} |"
         for run in summary.excluded
     ]
     return "\n".join(lines) + "\n"

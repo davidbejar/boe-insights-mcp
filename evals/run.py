@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import re
 import sys
@@ -36,7 +37,7 @@ from evals.prompt import (
     text_digest,
 )
 from evals.questions import QUESTIONS_PATH, Question, QuestionFileError, load_questions
-from evals.replay import DEFAULT_CASSETTE_DIR, Cassette, frozen_instant
+from evals.replay import DEFAULT_CASSETTE_DIR, Cassette, cassette_fingerprint, frozen_instant
 from evals.report import render_markdown, summarise
 from evals.runner import (
     DEFAULT_MAX_CONSECUTIVE_ERRORS,
@@ -107,7 +108,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-question-tokens",
         type=int,
         default=RunSettings.max_question_tokens,
-        help="Ceiling on all tokens (plain, cached, output) of one question.",
+        help="Ceiling on the tokens of one question billed at full price or more: uncached "
+        "input, output and cache writes. Cache reads are not counted; --max-usd guards them.",
     )
     parser.add_argument(
         "--max-tokens",
@@ -167,6 +169,7 @@ class Plan:
     prices_checked_on: str
     cassette_entries: int
     clock_frozen_at: datetime | None
+    cassette_fingerprint: str
 
     @property
     def runs(self) -> int:
@@ -188,8 +191,10 @@ class Plan:
                 if self.clock_frozen_at
                 else "clock not frozen (no recording date)"
             ),
-            f"Ceiling per question: {self.ceiling_tokens:,} tokens",
-            f"Worst case from the ceilings (every token billed as output): "
+            f"Ceiling per question: {self.ceiling_tokens:,} tokens (uncached input, output and "
+            "cache writes; cache reads are not counted, the budget guards them)",
+            f"Worst case from the ceilings (every ceiling token billed as output; cache reads "
+            f"are not bounded by them): "
             f"${self.upper_bound_usd:,.2f}; prices checked {self.prices_checked_on}",
             f"Budget: ${self.max_usd:.2f}; checked before every request, so a run in flight "
             "stops at its next one",
@@ -257,6 +262,7 @@ async def _make_plan(
         prices_checked_on=table.checked_on.isoformat(),
         cassette_entries=len(cassette.entries),
         clock_frozen_at=frozen_instant(cassette.recorded_on),
+        cassette_fingerprint=cassette_fingerprint(cassette),
     )
 
 
@@ -330,6 +336,10 @@ def _write_results(
         },
         "client": client_record,
         "clock_frozen_at": plan.clock_frozen_at.isoformat() if plan.clock_frozen_at else None,
+        # With the model, these tell ``evals.compare`` whether two runs saw the same recordings
+        # and the same questions; it refuses to compare runs that differ in any of them.
+        "cassette_fingerprint": plan.cassette_fingerprint,
+        "questions_file_sha256": hashlib.sha256(args.questions_file.read_bytes()).hexdigest(),
         "tokens": _sum_usage(result.transcripts).model_dump(),
         "estimated_cost_usd": result.cost_usd,
         "prices": {"source_url": table.source_url, "checked_on": table.checked_on.isoformat()},

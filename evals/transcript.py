@@ -13,9 +13,10 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 # Models decorate the marker in many ways: "**ANSWER: 20**", "**ANSWER**: 20", "`ANSWER: 20`",
-# "> ANSWER: 20", "Answer: 20". Blockquote markers, emphasis and backticks are tolerated before
-# the word and around the colon; the match is case-insensitive.
-_ANSWER_LINE = re.compile(r"^[\s>*_`]*ANSWER[\s*_`]*:(.*)$", re.IGNORECASE)
+# "> ANSWER: 20", "Answer: 20", "## ANSWER: 20", "- ANSWER: 20". Blockquote, heading and list
+# markers, emphasis and backticks are tolerated before the word and around the colon; the match
+# is case-insensitive.
+_ANSWER_LINE = re.compile(r"^[\s>*_`#+\-]*ANSWER[\s*_`]*:(.*)$", re.IGNORECASE)
 _DECORATION = " \t`*_"
 
 
@@ -64,7 +65,6 @@ class Transcript(BaseModel):
     # is only the last turn, so an attribution or a quote written before a final tool call lives
     # only here. Empty in transcripts written before the field existed; the graders then fall
     # back to ``final_text``.
-    assistant_text: str = ""
     assistant_text: str = Field(
         default="",
         description="All text the model wrote during the run: the text blocks of every turn, "

@@ -23,7 +23,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from evals.questions import Question
+from evals.questions import POLARITY_WORDS, Question
 from evals.transcript import ToolCall, Transcript
 
 ATTRIBUTION = "Basado en datos de la Agencia Estatal Boletín Oficial del Estado"
@@ -134,58 +134,86 @@ class FactResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     correct: bool
-    # match | mismatch | no_answer_line | unparseable_answer | ambiguous (several integers)
+    # match | mismatch | no_answer_line | unparseable_answer
     reason: str
 
 
-# Law numbers ("40/2015") and dates carry integers that are not the answer.
+# The graded number is the first integer left once the things that carry integers but are not the
+# answer are removed: BOE identifiers (``BOE-A-2020-5895``), law numbers (``40/2015``), dates in
+# any form ``parse_date`` reads, and article references (``Article 46``, ``art. 46``). Nothing else
+# is consulted: not the question, and no "several integers" outcome. Two earlier rules (drop the
+# integers of the question; call several integers ambiguous) each misgraded ordinary answers such
+# as "67 (BOE de 14 de marzo de 2020)" and "169, más 4 disposiciones adicionales".
 _LAW_NUMBER = re.compile(r"\b\d{1,4}/\d{2,4}\b")
-# Words that turn a match around. "no derogada" must not satisfy "derogada" and "fuera del
-# territorio de la Unión Europea" must not satisfy "territorio de la Unión Europea".
-_NEGATORS = frozenset({"no", "not", "ni", "nunca", "tampoco", "sin", "fuera", "never", "without"})
-_CLAUSE_BREAK = re.compile(r"[.;:,()!?¿¡]")
+_BOE_IDENTIFIER = re.compile(r"(?<![\w-])[a-z]{2,6}-[a-z]-\d{4}-\d{1,6}(?![\w-])")
+_ARTICLE_REFERENCE = re.compile(r"\bart(?:iculos?|icles?)?\.?\s*(\d+(?:[.,]\d+)*)")
+# "Article 135" answers an "which article" question with nothing else in it; the references are the
+# fallback when no other integer is left. Limit (documented in the README): "Artículo 23 (antes
+# 28 de la Ley 30/1992)" is graded as 28, because the article reference is dropped first.
 
 
-def _integers_in(text: str) -> list[int]:
-    """Integers of ``text`` in order, leaving out those inside dates, law numbers and ids."""
-    cleaned = _NUMERIC_DATE.sub(" ", _ISO_DATE.sub(" ", text))
+def graded_integer(text: str) -> int | None:
+    """The integer ``text`` answers with, or ``None``: see the comment above for the rule."""
+    cleaned = _fold(text)
+    for pattern in (_BOE_IDENTIFIER, _ISO_DATE, _NUMERIC_DATE, _DAY_MONTH_YEAR, _MONTH_DAY_YEAR):
+        cleaned = pattern.sub(" ", cleaned)
     cleaned = _LAW_NUMBER.sub(" ", cleaned)
-    return [int(re.sub(r"[.,]", "", match.group(1))) for match in _INTEGER.finditer(cleaned)]
+    references = [match.group(1) for match in _ARTICLE_REFERENCE.finditer(cleaned)]
+    without_references = _ARTICLE_REFERENCE.sub(" ", cleaned)
+    for candidate in (without_references, " ".join(references)):
+        number = parse_integer(candidate)
+        if number is not None:
+            return number
+    return None
 
 
 def _contains_phrase(answer: str, phrase: str) -> bool:
-    """True when ``phrase`` is in ``answer`` as whole words and is not negated.
+    """True when ``phrase`` is in ``answer`` as whole words (both already normalised)."""
+    return re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", answer) is not None
 
-    Both are already normalised. A match is negated when a negator word comes before it in the
-    same clause (no ``, ; : . ( )`` in between). A phrase that contains a negator itself is
-    matched as written. Limit: this catches the common polarity flips, not every negation;
-    questions whose answer is a yes/no polarity must use ``match: exact`` instead.
+
+def _grade_contains_all(question: Question, answer: str) -> FactResult:
+    """Every expected phrase present as whole words and no forbidden phrase present.
+
+    There is no generic negation guard: a rule that read "no", "sin" or "fuera" before a match
+    rejected correct answers ("No se computan los ingresos procedentes de operaciones
+    financieras") and passed wrong ones it did not know. What makes a wrong answer wrong is stated
+    per question in ``forbidden``.
     """
-    guarded = not (set(phrase.split()) & _NEGATORS)
-    for match in re.finditer(rf"(?<!\w){re.escape(phrase)}(?!\w)", answer):
-        if not guarded:
-            return True
-        clause = _CLAUSE_BREAK.split(answer[: match.start()])[-1]
-        if not set(clause.split()) & _NEGATORS:
-            return True
-    return False
+    folded = normalise_text(answer)
+    present = all(_contains_phrase(folded, normalise_text(item)) for item in question.expected)
+    barred = any(_contains_phrase(folded, normalise_text(item)) for item in question.forbidden)
+    return _verdict(present and not barred)
 
 
-def _grade_number(question: Question, answer: str) -> FactResult:
-    """Grade a ``number`` answer; several integers are ambiguous unless the question explains them.
+_FIRST_WORD = re.compile(r"[^\W_]+")
 
-    Integers that also appear in the question text ("Article 46 has 20 versions" asked about
-    article 46) are not candidates, unless that would leave none.
+
+def _identifiers_in(text: str) -> set[str]:
+    """The BOE-style identifiers (``BOE-A-2015-10566``, ``DOGC-f-2017-90436``) in folded text."""
+    return set(_BOE_IDENTIFIER.findall(text))
+
+
+def _grade_exact(question: Question, answer: str) -> FactResult:
+    """Strict comparison, with two leniencies for answers that name a thing and then comment.
+
+    If every expected value is a BOE-style identifier, the answer is correct when the identifiers
+    found in it are exactly one and it is an expected one ("BOE-A-1992-28925 (Reglamento del
+    IVA)"; two different identifiers are wrong). If every expected value is a polarity word
+    (sí/no/yes), the first word of the answer decides ("No (derogado en 1995)"). Any other answer
+    must match whole.
     """
-    numbers = list(dict.fromkeys(_integers_in(answer)))
-    if not numbers:
-        return FactResult(correct=False, reason="unparseable_answer")
-    if len(numbers) > 1:
-        asked = set(_integers_in(question.question))
-        numbers = [number for number in numbers if number not in asked] or numbers
-    if len(numbers) > 1:
-        return FactResult(correct=False, reason="ambiguous")
-    return _verdict(numbers[0] in {parse_integer(item) for item in question.expected})
+    wanted = {normalise_text(item) for item in question.expected}
+    folded = normalise_text(answer)
+    if folded in wanted:
+        return _verdict(True)
+    if all(_identifiers_in(item) == {item} for item in wanted):
+        found = _identifiers_in(folded)
+        return _verdict(len(found) == 1 and found <= wanted)
+    if wanted <= POLARITY_WORDS:
+        first = _FIRST_WORD.match(folded)
+        return _verdict(first is not None and first.group(0) in wanted)
+    return _verdict(False)
 
 
 def grade_fact(question: Question, transcript: Transcript) -> FactResult:
@@ -194,13 +222,14 @@ def grade_fact(question: Question, transcript: Transcript) -> FactResult:
     if not answer:
         return FactResult(correct=False, reason="no_answer_line")
     if question.match == "exact":
-        wanted = {normalise_text(item) for item in question.expected}
-        return _verdict(normalise_text(answer) in wanted)
+        return _grade_exact(question, answer)
     if question.match == "contains_all":
-        folded = normalise_text(answer)
-        return _verdict(all(_contains_phrase(folded, normalise_text(i)) for i in question.expected))
+        return _grade_contains_all(question, answer)
     if question.match == "number":
-        return _grade_number(question, answer)
+        number = graded_integer(answer)
+        if number is None:
+            return FactResult(correct=False, reason="unparseable_answer")
+        return _verdict(number in {parse_integer(item) for item in question.expected})
     day = parse_date(answer)
     if day is None:
         return FactResult(correct=False, reason="unparseable_answer")
@@ -225,7 +254,7 @@ class AttributionResult(BaseModel):
     link: bool
 
 
-_LINK = re.compile(r"https?://(?:www\.)?boe\.es(?![\w-]|\.\w)")
+_LINK = re.compile(r"https?://(?:www\.)?boe\.es(?![\w-]|\.\w)", re.IGNORECASE)
 _MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 
 
@@ -255,33 +284,45 @@ def check_attribution(final_text: str) -> AttributionResult:
 
 # ---------------------------------------------------------------- informational label
 
-_ES_VALUE = (
-    r"(?:valor|efectos?|caracter|validez|fuerza)\s+(?:\w+\s+)?"
-    r"(?:juridic[oa]|legal|oficial|vinculante)"
-)
+# The label has to be about the text's official or legal VALUE, or about its informational
+# CHARACTER. Earlier versions also accepted "efecto", "fuerza", "validez", "force", "effect" and a
+# bare "unofficial" or "informativo", and then read repeal language ("quedó sin efecto legal en
+# 2016", "carece de validez jurídica desde su derogación") and other things ("resumen informativo",
+# "an unofficial English translation") as the label. Those words are gone on purpose.
+_ES_VALUE = r"(?:valor|caracter)\s+(?:\w+\s+)?(?:juridic[oa]|legal|oficial)"
 # "no official legal value" is the server's own wording, so up to two qualifiers are allowed.
-_EN_VALUE = (
-    r"(?:(?:official|legal|juridical)\s+){1,2}(?:value|force|effect|status|validity|standing)"
+_EN_VALUE = r"(?:(?:official|legal|juridical)\s+){1,2}value"
+# "informativo" counts after the words that make it a statement about the text's character:
+# "carácter / título / efectos / fines / valor informativo", "meramente informativo", "es solo
+# informativo". "resumen informativo" and "nota informativa" are not in the list.
+_ES_INFORMATIVE = (
+    r"(?:caracter|titulo|efectos?|fines|valor|meramente|solo|solamente|puramente|exclusivamente|"
+    r"son|es|sea|sean)\s+(?:\w+\s+)?informativ[oa]s?\b"
 )
 # The server says "informational and have no official legal value", "provided for information
-# only" and "informational, not official" (schemas.py, saved_searches.py, prompts.py). Deliberately
-# absent: "not an official version/translation of ...", which says nothing about the label.
+# only", "informational, not official" and "Only the texts published in the official gazette are
+# authentic" (schemas.py, saved_searches.py, prompts.py). Deliberately absent: "not an official
+# version/translation of ...", which says nothing about the label.
 _INFORMATIONAL_PATTERNS = [
     re.compile(pattern)
     for pattern in (
-        # Spanish: "informativo" in any form ("a título informativo", "efectos informativos").
-        r"\binformativ[oa]s?\b",
+        rf"\b{_ES_INFORMATIVE}",
         rf"\bsin\s+(?:ningun\s+)?{_ES_VALUE}",
         rf"\bno\s+(?:tiene|tienen|posee|poseen|goza|gozan|conlleva|conllevan|supone|suponen)"
         rf"\s+(?:de\s+)?(?:ningun\s+)?{_ES_VALUE}",
         rf"\bcarece(?:n)?\s+de\s+(?:todo\s+|ningun\s+)?{_ES_VALUE}",
         r"\bno\s+(?:es|son)\s+oficial(?:es)?\b",
+        r"\bno\s+(?:es|constituye)\s+(?:el\s+)?(?:texto|version)\s+oficial\b",
+        r"\bsolo\s+(?:hace|hacen)\s+fe\s+(?:el\s+|los\s+)?(?:texto|textos)\s+publicados?\b",
+        r"\bsolo\s+(?:el\s+|los\s+)?(?:texto|textos)\s+publicados?\b[^.;]{0,60}\bhacen?\s+fe\b",
         # English.
-        r"\binformational\b|\binformative\b|\bunofficial\b",
+        r"\binformational\b",
         r"\bfor\s+(?:reference|information)\s+only\b",
         rf"\bno\s+{_EN_VALUE}",
         rf"\bwithout\s+(?:any\s+)?{_EN_VALUE}",
-        r"\bnot\s+(?:legally\s+binding|official\b)",
+        r"\bnot\s+official\b",
+        r"\bnot\s+the\s+official\s+(?:text|version)\b",
+        r"\bonly\s+(?:the\s+)?texts?\s+published\b[^.;]{0,60}\b(?:is|are)\s+authentic\b",
     )
 ]
 # A negator right before the label ("no es meramente informativo") reverses its meaning. Up to two
@@ -293,12 +334,15 @@ def check_informational_label(final_text: str) -> bool:
     """True when the text says the consolidated text is informational or has no official value.
 
     Accent- and case-insensitive, Spanish or English; it knows every wording the server puts in
-    its notices and instructions. A label is ignored when a negator
-    (``no``, ``not``, ``nunca``...) comes at most two words before it without punctuation in
-    between ("no es meramente informativo", "not informational"). Limits: it is a phrase list, not
-    a parser, so unusual wording gives a false negative; a bare "informativa" ("ficha informativa")
-    after a listed word can give a false positive; it cannot tell whether the label is about the
-    consolidated text; and a negator separated by more than two words is not seen.
+    its notices and instructions. A label is ignored when a negator (``no``, ``not``, ``nunca``...)
+    comes at most two words before it without punctuation in between ("no es meramente
+    informativo", "not informational").
+
+    Known limits. It is a phrase list, not a parser: unusual wording is a false negative, and so
+    are statements about legal force ("sin fuerza vinculante", "not legally binding", "no legal
+    force"), which are left out on purpose because repeal language uses the same words. It cannot
+    tell what the label is about, so "esta nota es informativa" or "informational note" count.
+    A negator separated from the label by more than two words is not seen.
     """
     folded = _fold(final_text)
     for pattern in _INFORMATIONAL_PATTERNS:
@@ -464,12 +508,24 @@ def _extract_spans(text: str) -> list[str]:
     return spans + _inline_spans("\n".join(kept))
 
 
+# Quote marks never decide whether a span is verbatim: a model quotes a passage that itself holds
+# «…» (or the BOE text holds quoted words), and the same words written with different marks are
+# the same words. Marks are removed from the span and from the text it is searched in. Typographic
+# variants are already unified to " and ' by ``_canonical``.
+_MARKS = str.maketrans("", "", "\"'")
+
+
+def _without_marks(text: str) -> str:
+    """``text`` with every quote mark removed and whitespace collapsed again."""
+    return " ".join(text.translate(_MARKS).split())
+
+
 def _clean_span(span: str) -> str:
-    """A span in canonical form without emphasis markers and with trailing ``.,;:`` removed.
+    """A span in canonical form without emphasis markers, quote marks and trailing ``.,;:``.
 
     Writers add a full stop or a comma inside the closing quote that the source does not have.
     """
-    return _canonical(_EMPHASIS.sub("", span)).rstrip(".,;: ")
+    return _without_marks(_canonical(_EMPHASIS.sub("", span))).rstrip(".,;: ")
 
 
 def _is_verbatim(span: str, haystacks: list[str]) -> bool:
@@ -501,17 +557,6 @@ class QuoteResult(BaseModel):
     quoted_when_required: bool | None
 
 
-def _argument_strings(value: Any) -> set[str]:
-    """Every non-empty string inside a call's arguments, canonicalised."""
-    if isinstance(value, str):
-        return {_canonical(value)} - {""}
-    if isinstance(value, dict):
-        return set().union(*(_argument_strings(item) for item in value.values()))
-    if isinstance(value, list):
-        return set().union(*(_argument_strings(item) for item in value))
-    return set()
-
-
 def _provenance_strings(value: Any) -> list[str]:
     """Every string inside ``value`` (the content of a ``provenance`` object)."""
     if isinstance(value, str):
@@ -523,30 +568,33 @@ def _provenance_strings(value: Any) -> list[str]:
     return []
 
 
-_DROPPED = object()
+# Result fields that only repeat what the caller typed: ``schemas.ResolveReferenceResult.reference``
+# ("The reference as given."), ``FindCodesResult.query`` ("The text searched for, as given.") and
+# ``CitationCheck.law`` / ``CitationCheck.article`` ("The law / article as given."). They are
+# dropped by name and only when the value is a string, because ``AmendedLaw.law`` is an object
+# that holds a real title. Fields that merely may equal an argument (``matched_text`` of an exact
+# quote, a title passed to ``resolve_reference`` and returned) are BOE text a tool confirmed, and
+# stay: comparing values would delete exactly the correct quotations.
+_ECHO_KEYS = ("law", "article", "reference", "query")
 
 
-def _scrub(value: Any, echoed: set[str], notices: list[str]) -> Any:
-    """``value`` without ``provenance`` keys and without strings that echo a call argument.
+def _scrub(value: Any, notices: list[str]) -> Any:
+    """``value`` without ``provenance`` objects and without the documented argument echoes.
 
-    Provenance strings are appended to ``notices``. Dropped entries are removed from their dict
-    or list, so what is left is the text the BOE data itself holds.
+    Provenance strings are appended to ``notices``.
     """
     if isinstance(value, dict):
         kept: dict[str, Any] = {}
         for key, item in value.items():
             if key == _PROVENANCE_KEY:
                 notices.extend(_provenance_strings(item))
+            elif key in _ECHO_KEYS and isinstance(item, str):
                 continue
-            scrubbed = _scrub(item, echoed, notices)
-            if scrubbed is not _DROPPED:
-                kept[key] = scrubbed
+            else:
+                kept[key] = _scrub(item, notices)
         return kept
     if isinstance(value, list):
-        items = [_scrub(item, echoed, notices) for item in value]
-        return [item for item in items if item is not _DROPPED]
-    if isinstance(value, str) and _canonical(value) in echoed:
-        return _DROPPED
+        return [_scrub(item, notices) for item in value]
     return value
 
 
@@ -554,8 +602,8 @@ def _haystacks(texts: Iterable[str]) -> list[str]:
     """Canonical haystacks of ``texts``: as written, and with JSON string escapes decoded."""
     result: list[str] = []
     for text in texts:
-        result.append(_canonical(text))
-        result.append(_canonical(_unescape_json(text)))
+        result.append(_without_marks(_canonical(text)))
+        result.append(_without_marks(_canonical(_unescape_json(text))))
     return result
 
 
@@ -564,9 +612,8 @@ def _result_texts(calls: Iterable[ToolCall]) -> tuple[list[str], list[str]]:
 
     Tool results are JSON with a ``provenance`` object (attribution, notice, dates). Quoting
     that boilerplate is not quoting law, so it is taken out of the first list and returned in
-    the second. Strings equal to an argument of their own call (a ``verify_citation`` echoes the
-    quote it was asked about) are taken out too: the model supplied them, the BOE did not. A
-    result that is not JSON is used as it is.
+    the second. The documented echo fields (``_ECHO_KEYS``) are taken out too: the model
+    supplied them, the BOE did not. A result that is not JSON is used as it is.
     """
     body: list[str] = []
     notices: list[str] = []
@@ -578,12 +625,17 @@ def _result_texts(calls: Iterable[ToolCall]) -> tuple[list[str], list[str]]:
         except ValueError:
             body.append(call.result_text)
             continue
-        scrubbed = _scrub(parsed, _argument_strings(call.arguments), notices)
-        body.append("" if scrubbed is _DROPPED else json.dumps(scrubbed, ensure_ascii=False))
+        body.append(json.dumps(_scrub(parsed, notices), ensure_ascii=False))
     return body, notices
 
 
-def check_quotes(text: str, tool_calls: Iterable[ToolCall], *, must_quote: bool) -> QuoteResult:
+def check_quotes(
+    text: str,
+    tool_calls: Iterable[ToolCall],
+    *,
+    must_quote: bool,
+    question: str = "",
+) -> QuoteResult:
     """Check that quoted legal text in ``text`` appears verbatim in the results of ``tool_calls``.
 
     Only non-error calls count, and only the BOE's own text (see ``_result_texts``). A span is
@@ -594,12 +646,16 @@ def check_quotes(text: str, tool_calls: Iterable[ToolCall], *, must_quote: bool)
     emphasis markers, a trailing ``.,;:`` and typographic quote, dash and ellipsis variants (not
     accents or words), it is a substring of a result, either as returned (JSON text) or with
     JSON escapes decoded. An ellipsis (``...``, ``[...]``, ``(...)``, ``…``) splits a span into
-    parts that must each be found, in order. ``quoted_when_required`` is ``None`` unless
+    parts that must each be found, in order. A span that is only a piece of ``question`` (the
+    wording the user put in the question, quoted to discuss or refute it) is treated like a
+    notice: neither counted nor offending. ``quoted_when_required`` is ``None`` unless
     ``must_quote``, then whether any span exists.
     """
     body, notices = _result_texts(tool_calls)
     haystacks = _haystacks(body)
     notice_haystacks = _haystacks(notices)
+    # The question's own wording, searched the way the tool results are, but case-insensitively.
+    question_haystacks = [_without_marks(_canonical(question)).casefold()] if question else []
     spans: list[str] = []
     offending: list[str] = []
     for raw in _extract_spans(text):
@@ -608,7 +664,9 @@ def check_quotes(text: str, tool_calls: Iterable[ToolCall], *, must_quote: bool)
             continue
         if _is_verbatim(span, haystacks):
             spans.append(span)
-        elif _is_verbatim(span, notice_haystacks):
+        elif _is_verbatim(span, notice_haystacks) or _is_verbatim(
+            span.casefold(), question_haystacks
+        ):
             continue
         else:
             spans.append(span)
@@ -663,7 +721,9 @@ def grade(question: Question, transcript: Transcript) -> Grade:
     fact = grade_fact(question, transcript)
     text = graded_text(transcript)
     attribution = check_attribution(text)
-    quotes = check_quotes(text, transcript.tool_calls, must_quote=question.must_quote)
+    quotes = check_quotes(
+        text, transcript.tool_calls, must_quote=question.must_quote, question=question.question
+    )
     return Grade(
         question_id=question.id,
         correct=fact.correct,

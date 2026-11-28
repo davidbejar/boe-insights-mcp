@@ -112,3 +112,20 @@ def test_assistant_text_defaults_to_empty_and_survives_a_round_trip() -> None:
     )
 
     assert (restored.final_text, restored.assistant_text) == ("last", "first\nlast")
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["## ANSWER: 20", "- ANSWER: 20", "* ANSWER: 20", "### Answer: 20", "  - **ANSWER:** 20"],
+)
+def test_answer_line_accepts_heading_and_list_prefixes(line: str) -> None:
+    assert _transcript(line).answer_line() == "20"
+
+
+def test_assistant_text_is_declared_once_with_its_description() -> None:
+    import inspect
+
+    import evals.transcript as module
+
+    assert inspect.getsource(module).count("assistant_text:") == 1
+    assert "newline" in (Transcript.model_fields["assistant_text"].description or "")

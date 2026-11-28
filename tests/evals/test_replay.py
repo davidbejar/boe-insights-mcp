@@ -433,3 +433,24 @@ async def test_the_first_recording_sets_recorded_on_and_later_ones_keep_it(
 
 def test_a_cassette_without_an_index_has_no_recorded_on(tmp_path: Path) -> None:
     assert Cassette.load(tmp_path).recorded_on is None
+
+
+def test_the_cassette_fingerprint_depends_on_the_set_of_body_files_not_their_order(
+    tmp_path: Path,
+) -> None:
+    from evals.replay import Cassette, cassette_fingerprint
+
+    one = Cassette(tmp_path, [])
+    for name in ("a", "b"):
+        one.add(
+            method="GET", url=f"https://x/{name}", accept="", status=200, content_type="", body=b"1"
+        )
+    reversed_order = Cassette(tmp_path, list(reversed(one.entries)))
+    fewer = Cassette(tmp_path, one.entries[:1])
+
+    assert cassette_fingerprint(one) == cassette_fingerprint(reversed_order)
+    assert cassette_fingerprint(one) != cassette_fingerprint(fewer)
+    assert len(cassette_fingerprint(one)) == 64
+    assert cassette_fingerprint(Cassette(tmp_path, [])) == cassette_fingerprint(
+        Cassette(tmp_path, [])
+    )

@@ -359,3 +359,65 @@ async def test_a_recording_extending_an_old_cassette_asks_for_the_date_of_that_c
     urls = [entry.url for entry in Cassette.load(tmp_path).entries]
     assert any("20200615" in url for url in urls), urls
     assert Cassette.load(tmp_path).recorded_on.isoformat() == "2020-06-15"  # type: ignore[union-attr]
+
+
+# --check: the first request of each call, planned without sending anything.
+
+
+def test_check_lists_the_first_url_of_each_call_and_sends_nothing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls = write_calls(
+        tmp_path / "calls.json",
+        [
+            {"tool": "get_law_overview", "arguments": {"law_id": LEY_40}},
+            {"tool": "legislation_over_time", "arguments": {"group_by": "rank"}},
+        ],
+    )
+
+    # The autouse no_network guard turns any socket use into a failure of this test.
+    code = main([str(calls), "--check", "--cassette-dir", str(tmp_path / "out")])
+
+    out = capsys.readouterr().out
+    assert code == 0
+    assert f"get_law_overview: first request GET {PREFIX}/metadatos would be sent" in out
+    assert "legislation_over_time: first request GET " in out
+    assert "would be refused: limit=5000 without a filter" in out
+    assert not (tmp_path / "out").exists()
+
+
+def test_check_reports_a_call_that_makes_no_request(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls = write_calls(tmp_path / "calls.json", [{"tool": "no_such_tool"}])
+
+    assert main([str(calls), "--check", "--cassette-dir", str(tmp_path / "out")]) == 0
+
+    assert "no_such_tool: no request" in capsys.readouterr().out
+
+
+async def test_check_calls_never_reaches_a_real_transport(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from evals.record import check_calls
+
+    def forbidden(*args: object, **kwargs: object) -> None:
+        raise AssertionError("--check must not build a sending transport")
+
+    monkeypatch.setattr(httpx, "AsyncHTTPTransport", forbidden)
+
+    planned = await check_calls(
+        [ToolCall(tool="get_law_overview", arguments={"law_id": LEY_40})],
+        tmp_path,
+        out=lambda _: None,
+    )
+
+    assert [(p.tool, p.refusal) for p in planned] == [("get_law_overview", None)]
+    assert planned[0].request == f"GET {PREFIX}/metadatos"
+
+
+def test_check_and_dry_run_cannot_be_combined(tmp_path: Path) -> None:
+    calls = write_calls(tmp_path / "calls.json", [{"tool": "find_codes"}])
+
+    with pytest.raises(SystemExit):
+        main([str(calls), "--check", "--dry-run"])

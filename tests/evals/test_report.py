@@ -5,7 +5,14 @@ from __future__ import annotations
 import pytest
 
 from evals.graders import Grade
-from evals.report import GroupSummary, Summary, ended_normally, render_markdown, summarise
+from evals.report import (
+    GroupSummary,
+    Summary,
+    exclusion_reason,
+    is_scored,
+    render_markdown,
+    summarise,
+)
 from evals.transcript import ToolCall, Transcript, Usage
 
 
@@ -207,47 +214,86 @@ def test_render_shows_k_over_n_and_names_the_verbatim_denominator() -> None:
 
 
 @pytest.mark.parametrize(
-    ("stopped", "error", "misses", "normal"),
+    ("stopped", "error", "misses", "excluded"),
     [
-        ("end_turn", None, [], True),
-        ("stop_sequence", None, [], True),
-        ("max_tokens", None, [], False),
-        ("max_turns", None, [], False),
-        ("max_tool_calls", None, [], False),
-        ("token_ceiling", None, [], False),
-        ("refusal", None, [], False),
-        ("refusal:cyber", None, [], False),
-        ("tool_use_without_blocks", None, [], False),
-        ("error", "boom", [], False),
-        ("end_turn", "boom", [], False),
-        ("end_turn", None, ["GET https://x"], False),
+        ("end_turn", None, [], None),
+        ("stop_sequence", None, [], None),
+        # Model outcomes: scored.
+        ("max_tokens", None, [], None),
+        ("max_turns", None, [], None),
+        ("max_tool_calls", None, [], None),
+        ("token_ceiling", None, [], None),
+        ("refusal", None, [], None),
+        ("refusal:cyber", None, [], None),
+        ("tool_use_without_blocks", None, [], None),
+        ("no_stop_reason", None, [], None),
+        # Infrastructure: excluded.
+        ("error", "boom", [], "error"),
+        ("end_turn", "boom", [], "error"),
+        ("budget", None, [], "budget"),
+        ("end_turn", None, ["GET https://x"], "replay_misses"),
+        ("max_turns", None, ["GET https://x"], "replay_misses"),
     ],
 )
-def test_ended_normally(stopped: str, error: str | None, misses: list[str], normal: bool) -> None:
+def test_only_infrastructure_failures_are_excluded(
+    stopped: str, error: str | None, misses: list[str], excluded: str | None
+) -> None:
     _, transcript = make_pair(stopped=stopped, error=error, misses=misses)
-    assert ended_normally(transcript) is normal
+    assert exclusion_reason(transcript) == excluded
+    assert is_scored(transcript) is (excluded is None)
 
 
-def test_abnormal_runs_are_excluded_from_every_rate_and_listed() -> None:
+def test_model_outcomes_are_scored_as_graded_and_infrastructure_failures_are_not() -> None:
     summary = summarise(
         [
             make_pair("q1", correct=True),
             make_pair("q2", correct=False, stopped="max_turns", attribution_text=False),
-            make_pair("q3", correct=False, stopped="error", error="500", informational=False),
-            make_pair("q4", correct=False, misses=["GET https://x"], attribution_link=False),
+            make_pair("q3", correct=False, stopped="refusal", informational=False),
+            make_pair("q4", correct=False, stopped="error", error="500"),
+            make_pair("q5", correct=False, misses=["GET https://x"]),
+            make_pair("q6", correct=False, stopped="budget"),
         ]
     )
     (group,) = summary.groups
-    assert (group.runs, group.scored_runs, group.excluded_runs) == (4, 1, 3)
-    assert group.accuracy == 1.0
-    assert group.attribution_text_rate == 1.0
-    assert group.informational_rate == 1.0
-    assert (group.counts["accuracy"].hits, group.counts["accuracy"].total) == (1, 1)
+    assert (group.runs, group.scored_runs, group.excluded_runs) == (6, 3, 3)
+    assert (group.counts["accuracy"].hits, group.counts["accuracy"].total) == (1, 3)
+    assert (group.counts["attribution_text"].hits, group.counts["attribution_text"].total) == (2, 3)
+    assert (group.counts["informational"].hits, group.counts["informational"].total) == (2, 3)
+    assert group.excluded_by_reason == {"error": 1, "replay_misses": 1, "budget": 1}
+    assert group.non_normal_by_reason == {"max_turns": 1, "refusal": 1}
     assert {(run.question_id, run.reason) for run in summary.excluded} == {
-        ("q2", "max_turns"),
-        ("q3", "error: 500"),
-        ("q4", "replay misses: 1"),
+        ("q4", "error"),
+        ("q5", "replay_misses"),
+        ("q6", "budget"),
     }
+
+
+def test_excluded_runs_keep_their_detail() -> None:
+    summary = summarise([make_pair("q1", stopped="error", error="HTTP 500\nboom")])
+    (run,) = summary.excluded
+    assert (run.reason, run.detail) == ("error", "HTTP 500\nboom")
+
+
+def test_the_main_table_shows_excluded_and_non_normal_counts_by_reason() -> None:
+    text = render_markdown(
+        summarise(
+            [
+                make_pair("q1"),
+                make_pair("q2", stopped="max_turns"),
+                make_pair("q3", stopped="max_turns"),
+                make_pair("q4", stopped="refusal"),
+                make_pair("q5", stopped="error", error="x"),
+                make_pair("q6", stopped="budget"),
+            ]
+        )
+    )
+    table = text.split("\n\n")[0]
+    header = table.splitlines()[0]
+    row = table.splitlines()[2]
+    assert "Excluded" in header
+    assert "Scored, not normal" in header
+    assert "budget 1, error 1" in row
+    assert "max_turns 2, refusal 1" in row
 
 
 def test_group_counts_stopped_reasons_errors_and_replay_misses() -> None:
@@ -266,7 +312,7 @@ def test_group_counts_stopped_reasons_errors_and_replay_misses() -> None:
 
 
 def test_a_group_with_nothing_scored_has_undefined_rates() -> None:
-    summary = summarise([make_pair(stopped="max_turns")])
+    summary = summarise([make_pair(stopped="budget")])
     (group,) = summary.groups
     assert group.scored_runs == 0
     assert group.accuracy is None
@@ -275,11 +321,11 @@ def test_a_group_with_nothing_scored_has_undefined_rates() -> None:
 
 def test_render_lists_excluded_runs_apart_with_their_count() -> None:
     text = render_markdown(
-        summarise([make_pair("q1"), make_pair("q2", stopped="refusal"), make_pair("q3", error="e")])
+        summarise([make_pair("q1"), make_pair("q2", stopped="budget"), make_pair("q3", error="e")])
     )
     assert "Excluded runs: 2" in text
     assert "q2" in text.split("Excluded runs")[1]
-    assert "refusal" in text
+    assert "budget" in text
     assert "Run health" in text
 
 
@@ -287,7 +333,7 @@ def test_tokens_still_count_excluded_runs_because_they_were_spent() -> None:
     summary = summarise(
         [
             make_pair("q1", usage=Usage(input_tokens=5)),
-            make_pair("q2", stopped="max_turns", usage=Usage(input_tokens=7)),
+            make_pair("q2", stopped="budget", usage=Usage(input_tokens=7)),
         ]
     )
     assert summary.groups[0].input_tokens == 12

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -121,18 +122,48 @@ def test_the_unit_is_the_question_with_repeats_averaged() -> None:
 
 
 def test_questions_without_a_valid_run_in_both_arms_are_dropped() -> None:
-    a = [pair("q1"), pair("q2"), pair("q3", stopped="max_turns")]
+    a = [pair("q1"), pair("q2"), pair("q3", stopped="budget")]
     b = [pair("q1", arm="b"), pair("q3", arm="b"), pair("q4", arm="b")]
     result = compare(a, b)
     assert result.paired_questions == ["q1"]
     assert metric(result, "correct").n_questions == 1
-    assert result.unpaired == {"q2": "only in A", "q3": "no valid run in A", "q4": "only in B"}
+    assert result.unpaired == {"q2": "only in A", "q3": "no scored run in A", "q4": "only in B"}
+    assert result.unscored_a == ["q3", "q4"]
+    assert result.unscored_b == ["q2"]
 
 
-def test_abnormal_runs_are_not_averaged_in() -> None:
-    a = [pair("q1", correct=True), pair("q1", repeat=1, correct=False, stopped="max_tokens")]
+def test_infrastructure_failures_are_not_averaged_in() -> None:
+    a = [pair("q1", correct=True), pair("q1", repeat=1, correct=False, stopped="budget")]
     b = [pair("q1", arm="b", correct=True)]
     assert metric(compare(a, b), "correct").mean_a == 1.0
+
+
+def test_model_outcomes_are_averaged_in_as_graded() -> None:
+    a = [pair("q1", correct=True), pair("q1", repeat=1, correct=False, stopped="max_tokens")]
+    b = [pair("q1", arm="b", correct=True)]
+    assert metric(compare(a, b), "correct").mean_a == 0.5
+
+
+def test_a_question_with_only_a_model_outcome_in_one_arm_is_paired() -> None:
+    a = [pair("q1", correct=False, stopped="refusal")]
+    b = [pair("q1", arm="b", correct=True)]
+    result = compare(a, b)
+    assert result.paired_questions == ["q1"]
+    assert metric(result, "correct").mean_a == 0.0
+
+
+def test_the_comparison_reports_excluded_and_non_normal_counts_per_arm() -> None:
+    a = [pair("q1"), pair("q2", stopped="max_turns"), pair("q3", stopped="budget")]
+    b = [pair("q1", arm="b"), pair("q2", arm="b", stopped="refusal")]
+    result = compare(a, b)
+    assert result.health_a.excluded == {"budget": 1}
+    assert result.health_a.non_normal == {"max_turns": 1}
+    assert result.health_b.non_normal == {"refusal": 1}
+    text = render_markdown(result)
+    head = text.split("| Metric")[0]
+    assert "excluded: budget 1" in head
+    assert "scored but not normal: max_turns 1" in head
+    assert "scored but not normal: refusal 1" in head
 
 
 def test_verbatim_metric_only_uses_answers_that_quote() -> None:
@@ -227,17 +258,36 @@ def test_render_names_the_dropped_questions() -> None:
     text = render_markdown(compare([pair("q1"), pair("q2")], [pair("q1", arm="b")]))
     assert "q2" in text
     assert "only in A" in text
+    assert "A has no scored run for: " in text
+    assert "B has no scored run for: q2" in text
 
 
 # ---------------------------------------------------------------- the command
 
 
-def write_run(folder: Path, runs: list[tuple[Grade, Transcript]]) -> Path:
-    """A results folder holding only ``transcripts.jsonl``, as the runner writes it."""
+IDENTITY: dict[str, Any] = {
+    "settings": {"model": "m"},
+    "clock_frozen_at": "2026-11-21T12:00:00+00:00",
+    "cassette_fingerprint": "f" * 64,
+    "questions_file_sha256": "q" * 64,
+}
+
+
+def write_run(
+    folder: Path,
+    runs: list[tuple[Grade, Transcript]],
+    identity: dict[str, Any] | None = None,
+) -> Path:
+    """A results folder with ``transcripts.jsonl`` and a ``run.json``, as the runner writes them.
+
+    ``identity`` replaces the default ``run.json`` content; ``{}`` writes an empty record.
+    """
     folder.mkdir()
     (folder / "transcripts.jsonl").write_text(
         "".join(t.model_dump_json() + "\n" for _, t in runs), encoding="utf-8"
     )
+    record = IDENTITY if identity is None else identity
+    (folder / "run.json").write_text(json.dumps(record), encoding="utf-8")
     return folder
 
 
@@ -296,3 +346,75 @@ def test_a_small_difference_still_counts_as_improved_or_worse() -> None:
     b = [pair("q1", arm="b", repeat=r, correct=r < 3) for r in range(4)]  # 0.75
     row = metric(compare(a, b), "correct")
     assert (row.improved, row.same, row.worse) == (1, 0, 0)
+
+
+# ---------------------------------------------------------------- comparable runs
+
+
+def folders(tmp_path: Path, a: dict[str, Any], b: dict[str, Any]) -> tuple[Path, Path]:
+    """Two run folders with one scored run each, whose ``run.json`` are ``a`` and ``b``."""
+    first = write_run(tmp_path / "a", [pair("resolve-rd1624-iva-id")], a)
+    second = write_run(tmp_path / "b", [pair("resolve-rd1624-iva-id", arm="b")], b)
+    return first, second
+
+
+@pytest.mark.parametrize(
+    ("field", "other", "word"),
+    [
+        ("cassette_fingerprint", "0" * 64, "cassette"),
+        ("clock_frozen_at", "2026-11-22T12:00:00+00:00", "clock"),
+        ("questions_file_sha256", "1" * 64, "question file"),
+    ],
+)
+def test_runs_with_a_different_identity_are_not_compared(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], field: str, other: str, word: str
+) -> None:
+    first, second = folders(tmp_path, IDENTITY, {**IDENTITY, field: other})
+
+    assert main([str(first), str(second)]) == 2
+
+    captured = capsys.readouterr()
+    assert word in captured.err
+    assert "--force" in captured.err
+    assert captured.out == ""
+
+
+def test_runs_of_different_models_are_not_compared(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first, second = folders(tmp_path, IDENTITY, {**IDENTITY, "settings": {"model": "other"}})
+
+    assert main([str(first), str(second)]) == 2
+    assert "model" in capsys.readouterr().err
+
+
+def test_a_run_without_a_record_cannot_be_checked_so_it_is_not_compared(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first, second = folders(tmp_path, IDENTITY, IDENTITY)
+    (second / "run.json").unlink()
+
+    assert main([str(first), str(second)]) == 2
+    assert "run.json" in capsys.readouterr().err
+
+
+def test_force_compares_anyway_and_prints_the_warning(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first, second = folders(tmp_path, IDENTITY, {**IDENTITY, "cassette_fingerprint": "0" * 64})
+
+    assert main([str(first), str(second), "--force"]) == 0
+
+    captured = capsys.readouterr()
+    assert "WARNING" in captured.err
+    assert "cassette" in captured.err
+    assert "correct" in captured.out
+
+
+def test_runs_with_the_same_identity_are_compared_without_a_warning(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first, second = folders(tmp_path, IDENTITY, IDENTITY)
+
+    assert main([str(first), str(second)]) == 0
+    assert capsys.readouterr().err == ""

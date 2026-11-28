@@ -1,7 +1,7 @@
 """Command that records the BOE responses a list of tool calls needs into a cassette.
 
 Usage: ``uv run python -m evals.record CALLS.json [--cassette-dir DIR] [--max-requests N]
-[--dry-run]``, where ``CALLS.json`` is a list of ``{"tool": name, "arguments": {...}}``.
+[--dry-run | --check]``, where ``CALLS.json`` is a list of ``{"tool": name, "arguments": {...}}``.
 
 Each call runs, in order, against the real server in process
 (``Client(create_server(client=recording_client))``). The recording client is the project's own
@@ -9,12 +9,18 @@ Each call runs, in order, against the real server in process
 usual rate limiter, User-Agent and retries apply, and the transport refuses forbidden URLs and
 stops after ``--max-requests`` requests. The command prints one line per call and a total, never
 a response body. The recordings are what :func:`evals.replay.build_replay_client` serves later.
+
+``--check`` needs no network: :func:`check_calls` runs the same plan against a transport that
+sends nothing and reports, per call, the first URL the call would request and whether the
+recorder would refuse it (``refusal_reason``). Only the first request is knowable: what a call
+asks next depends on the response to the first, which a check does not have.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import json
 import sys
 from collections.abc import Callable, Sequence
@@ -27,6 +33,9 @@ from fastmcp import Client
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from boe_insights_mcp import clock
+from boe_insights_mcp.cache import MemoryCache
+from boe_insights_mcp.client import BoeClient
+from boe_insights_mcp.ratelimit import RateLimiter
 from boe_insights_mcp.server import create_server
 from evals.replay import (
     DEFAULT_CASSETTE_DIR,
@@ -35,13 +44,16 @@ from evals.replay import (
     build_recording_client,
     frozen_clock,
     frozen_instant,
+    refusal_reason,
 )
 
 __all__ = [
     "DEFAULT_MAX_REQUESTS",
+    "PlannedCall",
     "RecordSummary",
     "ToolCall",
     "build_parser",
+    "check_calls",
     "load_calls",
     "main",
     "record_calls",
@@ -67,6 +79,39 @@ class RecordSummary:
     requests_sent: int
     """Requests that reached the BOE (retries and repeats included)."""
     new_recordings: int
+
+
+@dataclass(frozen=True)
+class PlannedCall:
+    """What ``--check`` found out about one call: its first request, and whether it is refused."""
+
+    tool: str
+    request: str | None
+    """``"METHOD url"`` of the first request the call made, ``None`` when it made none."""
+    refusal: str | None
+    """Why the recorder would refuse that request, ``None`` when it would send it."""
+
+
+class _NotSent(Exception):
+    """Raised by the planning transport in place of a response; nothing was sent."""
+
+
+class _PlanningTransport(httpx.AsyncBaseTransport):
+    """A transport that never sends: it notes the first request of a call and then fails.
+
+    It does not wrap a real transport, so there is nothing it could fall through to. The failure
+    is not an ``httpx.TransportError``, so the client does not retry and the call ends at once.
+    """
+
+    def __init__(self) -> None:
+        """Start with no request seen."""
+        self.first: tuple[str, str | None] | None = None
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        """Note the first request (and the recorder's verdict on it), then refuse to send."""
+        if self.first is None:
+            self.first = (f"{request.method} {request.url}", refusal_reason(request))
+        raise _NotSent("--check never sends requests")
 
 
 def load_calls(path: Path) -> list[ToolCall]:
@@ -131,6 +176,47 @@ async def record_calls(
     )
 
 
+async def check_calls(
+    calls: Sequence[ToolCall],
+    cassette_dir: Path,
+    *,
+    out: Callable[[str], None] = print,
+) -> list[PlannedCall]:
+    """Plan ``calls`` without sending anything: the first request of each, and its verdict.
+
+    Runs each call against the real server over a transport that only notes the first request
+    and fails. Later requests of a call depend on the answer to the first one, so they cannot be
+    listed. The cassette directory is only read (for its date, so default-date URLs match the
+    ones a real recording would ask for).
+    """
+    transport = _PlanningTransport()
+    recorded_on = Cassette.load(cassette_dir).recorded_on or clock.madrid_today(clock.utc_now())
+    instant = frozen_instant(recorded_on)
+    assert instant is not None
+    planned: list[PlannedCall] = []
+    with frozen_clock(instant):
+        async with httpx.AsyncClient(transport=transport) as http:
+            # No retries and no politeness delay: nothing is sent, so nobody is waited for.
+            boe_client = BoeClient(
+                cache=MemoryCache(), limiter=RateLimiter(min_interval=0), http=http, max_retries=0
+            )
+            async with Client(create_server(client=boe_client)) as mcp:
+                for call in calls:
+                    transport.first = None
+                    # An unknown tool or bad arguments raise instead of returning an error result.
+                    with contextlib.suppress(Exception):
+                        await mcp.call_tool(call.tool, call.arguments, raise_on_error=False)
+                    request, refusal = transport.first or (None, None)
+                    planned.append(PlannedCall(tool=call.tool, request=request, refusal=refusal))
+                    if request is None:
+                        out(f"{call.tool}: no request (the call fails before asking the BOE)")
+                    elif refusal is None:
+                        out(f"{call.tool}: first request {request} would be sent")
+                    else:
+                        out(f"{call.tool}: first request {request} would be refused: {refusal}")
+    return planned
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The command-line parser."""
     parser = argparse.ArgumentParser(
@@ -144,7 +230,15 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_MAX_REQUESTS,
         help="stop sending after this many requests (default: %(default)s)",
     )
-    parser.add_argument("--dry-run", action="store_true", help="list the calls; use no network")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true", help="list the calls; use no network")
+    mode.add_argument(
+        "--check",
+        action="store_true",
+        help="use no network: run each call against a transport that sends nothing and print "
+        "its FIRST request and whether the recorder would refuse it (a call's later requests "
+        "depend on earlier responses, so they cannot be known)",
+    )
     return parser
 
 
@@ -162,6 +256,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"dry run: no request will be sent; cassette directory would be {args.cassette_dir}")
         for call in calls:
             print(f"{call.tool} {json.dumps(call.arguments, ensure_ascii=False)}")
+        return 0
+    if args.check:
+        print(f"check: nothing is sent; cassette directory is {args.cassette_dir} (read only)")
+        asyncio.run(check_calls(calls, args.cassette_dir))
         return 0
     summary = asyncio.run(record_calls(calls, args.cassette_dir, max_requests=args.max_requests))
     return 1 if summary.errors else 0

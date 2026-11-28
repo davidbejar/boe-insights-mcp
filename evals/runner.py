@@ -180,7 +180,8 @@ class RunSettings:
     max_turns: int = 15
     max_tool_calls: int = 25
     max_question_tokens: int = 400_000
-    """Ceiling on all tokens of a question (plain, cached and output, every turn)."""
+    """Ceiling on the tokens of a question that cost full price or more: uncached input, output
+    and cache writes, summed over every turn. Cache reads are not counted (see ``_Progress``)."""
     max_tokens: int = DEFAULT_MAX_TOKENS
     arms_dir: Path = ARMS_DIR
 
@@ -246,14 +247,17 @@ class _Progress:
     error: str | None = None
 
     def total_tokens(self) -> int:
-        """Every token used so far, whatever its price."""
+        """The tokens used so far that are billed at the full rate or more.
+
+        Cache reads are left out on purpose. Every turn re-reads the whole conversation from the
+        cache, so the cumulative read count grows with turns times context and a long, legitimate
+        run (25 tool calls over big articles) would hit the ceiling for doing nothing wrong, and
+        be stopped as ``token_ceiling``. They cost a tenth of the plain input rate, and the
+        dollar budget (``--max-usd``, checked before every request) is the real guard on them. The
+        ceiling then only bounds what grows with the model's own output and with new content.
+        """
         used = self.usage
-        return (
-            used.input_tokens
-            + used.output_tokens
-            + used.cache_read_input_tokens
-            + used.cache_creation_input_tokens
-        )
+        return used.input_tokens + used.output_tokens + used.cache_creation_input_tokens
 
 
 def _add_usage(total: Usage, step: Usage) -> None:

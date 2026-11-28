@@ -35,8 +35,10 @@ it grades:
   probably overstates the effect of the instruction text compared with real clients, whose own
   system prompts, other servers and long histories compete with it.
 - Compare arms only when they were run against the same cassette (the same `cassette_dir` and
-  `clock_frozen_at` in `run.json`), and only on the questions both arms completed: a run that
-  ended with an API error or was not run (budget, circuit breaker) has no grade to compare.
+  `clock_frozen_at`, `cassette_fingerprint`, model and `questions_file_sha256` in `run.json`;
+  `evals.compare` checks this and refuses otherwise), and only on the questions both arms have a
+  scored run for: a run that ended with an API error, was stopped by the budget or had replay
+  misses, or was not run (budget, circuit breaker) has no grade to compare.
 
 ## How the pieces fit
 
@@ -71,19 +73,48 @@ it grades:
 - Match kinds: `exact` (normalised: case, accents, quotes, trailing punctuation), `number`,
   `date`, `contains_all`. Polarity answers (sí/no/yes) must use `exact`; the question file is
   rejected otherwise, because a substring or a number match accepts "no derogada" for "derogada".
-- `number`: several integers in the answer are `ambiguous` (incorrect), after ignoring those that
-  also appear in the question and those inside dates, law numbers (`40/2015`) and identifiers.
-- `contains_all`: whole words only, and a match is rejected when a negator (`no`, `sin`, `fuera`,
-  `not`...) comes before it in the same clause. It catches the common flips, not every negation.
+- `exact` has two leniencies. If the expected value is a BOE-style identifier (`BOE-A-2015-10566`,
+  `DOGC-f-2017-90436`), the answer is correct when it contains exactly one identifier and it is
+  the expected one ("BOE-A-1992-28925 (Reglamento del IVA)"). If the expected values are polarity
+  words, the first word of the answer decides ("No (derogado en 1995)"). Anything else must match
+  whole.
+- `number`: the graded number is the first integer of the answer after removing BOE identifiers,
+  law numbers (`40/2015`), dates in any supported form and article references (`Article 46`,
+  `art. 46`); if only article references are left, the first of them (so "Artículo 135" is 135).
+  Nothing else is consulted: not the question, and there is no "ambiguous" outcome. So
+  "67 (BOE de 14 de marzo de 2020)" is 67 and "169, más 4 disposiciones adicionales" is 169, but
+  "Artículo 23 (antes 28 de la Ley 30/1992)" is graded as 28 (a known miss: lead with the number).
+- `contains_all`: every expected phrase on word boundaries, and none of the question's optional
+  `forbidden` phrases (also whole words, normalised). There is no generic negation guard: it
+  rejected correct answers ("No se computan los ingresos procedentes de operaciones
+  financieras") and could not know the wrong ones. Where a plausible wrong answer contains the
+  expected words, the question says so ("fuera" for "territorio de la Unión Europea").
 - `date`: the earliest date written in the answer wins, in any common notation.
+- The `ANSWER:` marker may also follow `#`, `-`, `*`, `+` or `>` prefixes (`## ANSWER:`).
 - Quotes: a span is text of 25 characters or more in « », “ ”, " " or a Markdown blockquote. It is
-  verbatim when it is in a successful tool result, ignoring whitespace, typographic quotes, `(...)`
-  and `[...]` ellipses, emphasis markers and a final `.,;:`. The `provenance` object of each result
-  (attribution, notice, dates) and strings that merely echo a call argument are not part of the
-  searchable text, and quoting the notice is neither a quotation nor a fabrication.
-- Runs that did not end normally (stopped by a limit, `max_tokens`, refusal, an API error, or
-  missing recordings) are listed apart in the summary and left out of every rate, so an
-  infrastructure failure is never scored as a model failure. Every rate is shown with its counts.
+  verbatim when it is in a successful tool result, ignoring whitespace, every quote mark (« » “ ”
+  " '), `(...)` and `[...]` ellipses, emphasis markers and a final `.,;:`. The `provenance`
+  object of each result (attribution, notice, dates) and the fields that only repeat the caller's
+  input (`law`, `article`, `reference`, `query`, as `schemas.py` documents them: "as given") are
+  not part of the searchable text. Values that merely equal an argument (the `matched_text` of an
+  exact `verify_citation`, a title passed to `resolve_reference`) stay: they are BOE text the tool
+  confirmed. Quoting the notice is neither a quotation nor a fabrication, and neither is quoting
+  the question's own wording (to discuss or refute it): such spans are not counted and do not
+  satisfy `must_quote`.
+- Informational label: the text must speak about the official or legal VALUE of the consolidated
+  text ("no tiene valor legal oficial", "no official legal value", "not the official text",
+  "solo hace fe el texto publicado") or about its informational CHARACTER ("carácter / título /
+  efectos informativos", "meramente informativo", "informational", "for information only").
+  Repeal and force language ("sin efecto legal", "carece de validez", "sin fuerza vinculante") and
+  "resumen informativo" or "an unofficial translation" are not the label.
+- Which runs are scored: only infrastructure failures are left out of every rate: an API error
+  (`error` set), a budget stop (`stopped_reason: budget`) and runs with replay misses. A run the
+  circuit breaker or the budget never started has no transcript. A run that ended by `refusal`,
+  `max_tokens`, `max_turns`, `max_tool_calls`, `token_ceiling` or any other non-normal stop is a
+  model outcome: it is scored over the text it wrote (no `ANSWER:` line is incorrect; a missing
+  attribution, label or quote counts against it), so a model cannot look better by never
+  finishing. The main table shows, per arm, the excluded runs by reason and the scored runs that
+  did not end normally by reason. Every rate is shown with its counts.
 
 ## Comparing two runs
 
@@ -92,7 +123,14 @@ results folders with the current graders and compares them question by question:
 question is the mean over its repeats, only questions with a valid run in both arms are used, and
 the report gives the mean per arm, the mean paired difference (B minus A), a bootstrap 95%
 interval over questions (10 000 resamples, fixed seed), an exact two-sided sign test and the
-counts of improved, same and worse questions.
+counts of improved, same and worse questions. It starts with one line per arm (scored runs,
+excluded runs by reason, scored runs that did not end normally by reason) and ends with the
+question ids that have no scored run in each arm.
+
+Both folders' `run.json` must agree on the model, `clock_frozen_at`, `cassette_fingerprint` (a
+SHA-256 over the sorted body file names of the cassette index) and `questions_file_sha256`.
+Otherwise the command prints the differences and exits with code 2; `--force` compares anyway and
+prints them as a warning.
 
 With about 30 questions only large differences (roughly 25 points or more) can be detected. Name
 one primary metric before running; read the others as descriptive.
@@ -101,7 +139,9 @@ one primary metric before running; read the others as descriptive.
 
 1. Record the BOE responses the questions need (the cassette in `evals/fixtures/` ships empty):
    `uv run python -m evals.record CALLS.json`. This is the only step that touches the BOE. The
-   index `cassette.json` is `{"recorded_on": "YYYY-MM-DD", "entries": [...]}`; the first
+   `--check` (no network) prints, for each call, the first URL it would request and whether the
+   recorder would refuse it; later requests of a call depend on earlier responses, so they cannot
+   be listed. The index `cassette.json` is `{"recorded_on": "YYYY-MM-DD", "entries": [...]}`; the first
    recording sets the date and later recordings keep it. Body files must have the exact names
    the recorder generates (24 hex digits and `.body`); anything else in the index is refused.
 2. Look at the plan; nothing is sent to any model:
@@ -114,13 +154,14 @@ never prints or stores it.
 
 Options: `--model` (required, no default), `--arm`, `--repeats`, `--questions` (ids or categories),
 `--limit N` (only the first N selected questions), `--max-usd` (2.00), `--max-turns` (15),
-`--max-tool-calls` (25), `--max-question-tokens` (400 000), `--max-tokens` (16 000 per response,
-at most 21 333, see below), `--max-consecutive-errors` (3), `--concurrency` (2), `--out`.
+`--max-tool-calls` (25), `--max-question-tokens` (400 000 of uncached input, output and cache
+writes; cache reads are not counted), `--max-tokens` (16 000 per response, at most 21 333, see
+below), `--max-consecutive-errors` (3), `--concurrency` (2), `--out`.
 
 The results folder (default `evals/results/<UTC time>-<arm>-<model>/`) holds `transcripts.jsonl`,
 `grades.jsonl`, `summary.md` and `run.json` (settings, the SDK version, `max_retries` and timeout of
-the client, `effort_and_thinking: API defaults`, the instant the clock was frozen at, token
-totals, estimated cost, runs not run).
+the client, `effort_and_thinking: API defaults`, the instant the clock was frozen at, the cassette
+fingerprint, the SHA-256 of the question file, token totals, estimated cost, runs not run).
 
 Exit codes: 0 done; 1 setup problem; 2 refused (no `--yes`, or an empty cassette); 3 the budget
 stopped the run; 4 some runs failed with an API error; 5 the circuit breaker stopped the run.
@@ -148,7 +189,10 @@ Do this once before any real run, with the cheapest model:
   and nothing more is started. The real spend can still pass the budget by the requests already
   in flight (about `--concurrency` times one response). The run then exits with code 3.
 - Each question is also bounded by turns, tool calls and a token ceiling, checked before every
-  request.
+  request. The ceiling counts uncached input, output and cache-write tokens only. Cache reads are
+  left out because every turn re-reads the whole conversation, so the cumulative count grows with
+  turns times context and a long legitimate run would hit the ceiling; they cost a tenth of the
+  input price and the dollar budget is the real guard on them.
 - Circuit breaker: after `--max-consecutive-errors` questions in a row end with an API error the
   suite stops, prints why, and exits with code 5. A deterministic error (a 400, a bad key) would
   otherwise pay the first request of every question.
@@ -190,6 +234,34 @@ require when tool results are returned. Compare models knowing that their defaul
 the Sonnet default also differs from the other two. Unverified: whether Sonnet 5.5 thinks
 adaptively by default is only implied by the thinking page ("on by default" for Claude 5 and
 later); the effort page says nothing more specific.
+
+## Checking the graders against real answers
+
+The graders are heuristics, and two reviews in a row found them wrong on ordinary answers. Do not
+trust any number until you have compared them with your own reading:
+
+1. After the first real run, read N transcripts by hand: 15 is a good number, at least two per
+   category (`resolve`, `read`, `history`, `amendments`, `citation`, `gazette`, `structure`).
+   For each, decide yourself whether the answer is right, whether the attribution and the label
+   are present, and whether each quotation is verbatim, then compare with `grades.jsonl`.
+2. Record every disagreement as a new test in `tests/evals/test_graders.py` (the real answer text,
+   the grade you expect) before changing a grader.
+
+Known limits of each grader:
+
+- `exact` polarity: the first word decides, so "No sé" is read as "no".
+- `number`: the first integer wins; "Artículo 23 (antes 28 de la Ley 30/1992)" is read as 28, and
+  numbers written as words ("veinte") are unparseable.
+- `contains_all`: it checks words, not meaning; only the question's `forbidden` list catches a
+  wrong answer that uses the right words.
+- `date`: the earliest date in the answer wins, so "desde el 1 de enero de 2021 (antes 2020-12-31)"
+  is read as 2021-01-01.
+- Informational label: a phrase list; unusual wording is missed, statements about legal force are
+  deliberately not accepted, and it cannot tell what the label is about ("esta nota es
+  informativa" counts).
+- Quotes: a span is any quoted text of 25 characters or more, so a short quotation is never
+  checked, and a verbatim quote of the wrong passage still counts as verbatim.
+- Attribution: a plain text match; it cannot tell whether the sentence is in a sensible place.
 
 ## Keeping results
 

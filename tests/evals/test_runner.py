@@ -253,7 +253,7 @@ async def test_max_tool_calls_stops_before_running_the_calls_over_the_limit(
 
 
 async def test_the_token_ceiling_stops_the_loop_before_the_next_tool_run(cassette: Path) -> None:
-    big = Usage(input_tokens=600, output_tokens=500, cache_read_input_tokens=100)
+    big = Usage(input_tokens=600, output_tokens=500, cache_creation_input_tokens=100)
     model = StubModel(tool_turn("t", "no_such_tool", {}, usage=big))
 
     transcript = await run_question(
@@ -267,6 +267,23 @@ async def test_the_token_ceiling_stops_the_loop_before_the_next_tool_run(cassett
     assert transcript.stopped_reason == "token_ceiling"
     assert transcript.turns == 1
     assert transcript.tool_calls == []
+
+
+async def test_cache_reads_do_not_count_toward_the_token_ceiling(cassette: Path) -> None:
+    # A long legitimate run re-reads its whole history from cache on every turn; those tokens cost
+    # a tenth of the plain rate, and the dollar budget is what guards them.
+    cached = Usage(input_tokens=10, output_tokens=10, cache_read_input_tokens=5_000_000)
+    model = StubModel(tool_turn("t", "no_such_tool", {}, usage=cached), final("1"))
+
+    transcript = await run_question(
+        question(),
+        settings=settings(max_question_tokens=1200),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    assert transcript.stopped_reason == "end_turn"
 
 
 async def test_usage_is_summed_over_the_turns(cassette: Path) -> None:

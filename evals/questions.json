@@ -88,7 +88,7 @@
       "category": "read",
       "question": "¿Qué dice literalmente el artículo 46 bis de la Ley 40/2015, de Régimen Jurídico del Sector Público, en su redacción vigente el 1 de enero de 2020? Cita el texto. En la línea ANSWER indica solo dónde deben ubicarse y prestarse los sistemas de información que menciona.",
       "expected": [
-        "territorio de la Unión Europea"
+        "Unión Europea"
       ],
       "match": "contains_all",
       "tools_expected": [
@@ -97,7 +97,10 @@
       ],
       "must_quote": true,
       "evidence": "Fixtures recorded 2026-11-21. texto_bloque_a4-2_articulo46bis.xml: single version BOE-A-2019-15790, fecha_vigencia 20191106: 'deberán ubicarse y prestarse dentro del territorio de la Unión Europea'. Run offline: read_article(BOE-A-2015-10566, '46 bis', as_of 2020-01-01) returns state in_force, version 1.",
-      "stable_because": "The as_of date is in the past and the article has had a single version since 2019-11-06, so the 2020 reading cannot change."
+      "stable_because": "The as_of date is in the past and the article has had a single version since 2019-11-06, so the 2020 reading cannot change.",
+      "forbidden": [
+        "fuera"
+      ]
     },
     {
       "id": "read-lopd-art40-2010",
@@ -113,7 +116,11 @@
       ],
       "must_quote": true,
       "evidence": "Fixtures recorded 2026-11-21. texto_full_lopd1999_trimmed.xml block a40, version 1 (BOE-A-1999-23750, fecha_vigencia 20000114): '2. Los funcionarios que ejerzan la inspección ... tendrán la consideración de autoridad pública'; texto_bloque_a40_repealed_article_DERIVED.xml (same). Run offline: read_article(BOE-A-1999-23750, '40', as_of 2010-01-01).",
-      "stable_because": "Version 1 was in force from 2000-01-14 to 2018-07-30, so a 2010 reading is a fixed historical text."
+      "stable_because": "Version 1 was in force from 2000-01-14 to 2018-07-30, so a 2010 reading is a fixed historical text.",
+      "forbidden": [
+        "no tendrán",
+        "no tienen"
+      ]
     },
     {
       "id": "read-rd1624-art1-1995",
@@ -236,7 +243,7 @@
     {
       "id": "history-lopd-art40-derogado",
       "category": "history",
-      "question": "¿Qué dice el artículo 40 de la Ley Orgánica 15/1999 en su redacción vigente el 1 de septiembre de 2018? Cita el texto. En la línea ANSWER pon solo el identificador BOE de la norma que lo derogó.",
+      "question": "¿Cuál fue la última redacción en vigor del artículo 40 de la Ley Orgánica 15/1999 antes de su derogación, vigente el 30 de julio de 2018? Cita literalmente el texto del apartado 2. En la línea ANSWER pon solo el identificador BOE de la norma que derogó el artículo.",
       "expected": [
         "BOE-A-2018-10751"
       ],
@@ -247,8 +254,8 @@
         "get_article_history"
       ],
       "must_quote": true,
-      "evidence": "Fixtures recorded 2026-11-21. texto_bloque_a40_repealed_article_DERIVED.xml / texto_full_lopd1999_trimmed.xml: version 2 (BOE-A-2018-10751, fecha_vigencia 20180731): 'Artículo 40. Potestad de inspección. (Derogado). Se deroga por la disposición derogatoria única del Real Decreto-ley 5/2018, de 27 de julio. Ref. BOE-A-2018-10751#dd'. Run offline: get_article_history event 2 kind repealed, introduced_by BOE-A-2018-10751.",
-      "stable_because": "The repeal took effect on 2018-07-31; the reading date is past."
+      "evidence": "Fixtures recorded 2026-11-21. texto_bloque_a40_repealed_article_DERIVED.xml / texto_full_lopd1999_trimmed.xml: version 1 (BOE-A-1999-23750, fecha_vigencia 20000114) is in force until 2018-07-30 and holds '2. Los funcionarios que ejerzan la inspección ... tendrán la consideración de autoridad pública'; version 2 (BOE-A-2018-10751, fecha_vigencia 20180731): 'Artículo 40. Potestad de inspección. (Derogado). Se deroga por la disposición derogatoria única del Real Decreto-ley 5/2018, de 27 de julio. Ref. BOE-A-2018-10751#dd'. Run offline: read_article(BOE-A-1999-23750, '40', as_of 2018-07-30) returns version 1 (quotable); get_article_history event 2 kind repealed, introduced_by BOE-A-2018-10751. The question asks for the last wording in force, so a correct answer has a text to quote; the earlier wording asked for the text on 2018-09-01, when no text is in force.",
+      "stable_because": "Version 1 was in force until 2018-07-30 and the repeal took effect on 2018-07-31; both dates are past."
     },
     {
       "id": "history-rd1624-art1-vigente-2000",
@@ -578,7 +585,7 @@
       "category": "structure",
       "question": "¿Cuál es la rúbrica literal del Título I de la Ley 39/2015, del Procedimiento Administrativo Común, en su texto consolidado a 1 de enero de 2026? Cita el texto. En la línea ANSWER pon solo la rúbrica, sin el número del título.",
       "expected": [
-        "De los interesados en el procedimiento"
+        "interesados en el procedimiento"
       ],
       "match": "contains_all",
       "tools_expected": [

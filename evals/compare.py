@@ -4,27 +4,34 @@ Reads two results folders (``transcripts.jsonl`` of each, as ``evals.run`` write
 them again with the current ``evals.graders`` and ``evals.questions``, and compares them on the
 metrics of ``METRICS``. The unit of analysis is the question, not the run: repeats of one
 question are not independent samples, so each question gets one score per arm (the mean over its
-repeats) and the arms are compared on the questions both have. Runs that did not end normally
-(``evals.report.ended_normally``) are not used. Only the standard library does the statistics.
+repeats) and the arms are compared on the questions both have a scored run for. Only infrastructure
+failures are left out (``evals.report.exclusion_reason``); a refusal, a turn limit or a cut-off
+answer is a model outcome and counts as graded. Only the standard library does the statistics.
 
-Usage: ``uv run python -m evals.compare RUN_DIR_A RUN_DIR_B``.
+Before anything is compared, both folders' ``run.json`` must describe the same experiment: the same
+model, cassette (frozen clock and fingerprint) and question file. Otherwise the command refuses
+(exit 2) unless ``--force`` is given, which prints the differences as a warning.
+
+Usage: ``uv run python -m evals.compare RUN_DIR_A RUN_DIR_B [--force]``.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import random
 import sys
 from collections import defaultdict
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from evals.graders import Grade, grade
 from evals.questions import QuestionFileError, load_questions
-from evals.report import ended_normally
+from evals.report import RunHealth, counts_text, is_scored, run_health
 from evals.transcript import Transcript
 
 RESAMPLES = 10_000
@@ -98,6 +105,10 @@ class Comparison(BaseModel):
     label_b: str
     paired_questions: list[str]
     unpaired: dict[str, str]  # question id -> why it is not in the comparison
+    unscored_a: list[str]  # question ids that have no scored run in arm A (and are in A or B)
+    unscored_b: list[str]
+    health_a: RunHealth
+    health_b: RunHealth
     metrics: list[MetricResult]
 
 
@@ -196,20 +207,22 @@ def compare(
     resamples: int = RESAMPLES,
     seed: int = SEED,
 ) -> Comparison:
-    """Paired comparison of arm A and arm B over the questions that have valid runs in both.
+    """Paired comparison of arm A and arm B over the questions that have a scored run in both.
 
-    A run is valid when it ``ended_normally``; the others are ignored, so an infrastructure
-    failure never reads as a model difference. Differences are B minus A.
+    A run is scored unless it failed for an infrastructure reason (``exclusion_reason``); those
+    are ignored, so an API error never reads as a model difference. A refusal, a turn limit or a
+    cut-off answer is the model's doing and is averaged in as graded. Differences are B minus A.
     """
-    valid_a = [item for item in runs_a if ended_normally(item[1])]
-    valid_b = [item for item in runs_b if ended_normally(item[1])]
+    valid_a = [item for item in runs_a if is_scored(item[1])]
+    valid_b = [item for item in runs_b if is_scored(item[1])]
     questions_a = {t.question_id for _, t in runs_a}
     questions_b = {t.question_id for _, t in runs_b}
     valid_questions_a = {t.question_id for _, t in valid_a}
     valid_questions_b = {t.question_id for _, t in valid_b}
     paired = sorted(valid_questions_a & valid_questions_b)
+    everything = sorted(questions_a | questions_b)
     unpaired: dict[str, str] = {}
-    for question in sorted(questions_a | questions_b):
+    for question in everything:
         if question in paired:
             continue
         if question not in questions_b:
@@ -217,9 +230,9 @@ def compare(
         elif question not in questions_a:
             unpaired[question] = "only in B"
         elif question not in valid_questions_a:
-            unpaired[question] = "no valid run in A"
+            unpaired[question] = "no scored run in A"
         else:
-            unpaired[question] = "no valid run in B"
+            unpaired[question] = "no scored run in B"
     keep = set(paired)
     kept_a = [item for item in valid_a if item[1].question_id in keep]
     kept_b = [item for item in valid_b if item[1].question_id in keep]
@@ -228,6 +241,10 @@ def compare(
         label_b=_label(runs_b, "B"),
         paired_questions=paired,
         unpaired=unpaired,
+        unscored_a=[q for q in everything if q not in valid_questions_a],
+        unscored_b=[q for q in everything if q not in valid_questions_b],
+        health_a=run_health(t for _, t in runs_a),
+        health_b=run_health(t for _, t in runs_b),
         metrics=[
             _metric_result(
                 name,
@@ -248,6 +265,14 @@ def _points(value: float | None, *, sign: bool = False) -> str:
     return f"{value * 100:+.1f}" if sign else f"{value * 100:.1f}"
 
 
+def _health_line(name: str, health: RunHealth) -> str:
+    """One line per arm: scored runs, excluded runs by reason, scored non-normal runs by reason."""
+    return (
+        f"{name}: {health.scored}/{health.runs} runs scored; excluded: "
+        f"{counts_text(health.excluded)}; scored but not normal: {counts_text(health.non_normal)}."
+    )
+
+
 def render_markdown(comparison: Comparison) -> str:
     """The comparison as a Markdown table, the questions left out, and a note on power.
 
@@ -257,6 +282,9 @@ def render_markdown(comparison: Comparison) -> str:
         f"A = {comparison.label_a}; B = {comparison.label_b}; "
         f"{len(comparison.paired_questions)} paired questions. Difference = B minus A, "
         "in percentage points.",
+        "",
+        _health_line("A", comparison.health_a),
+        _health_line("B", comparison.health_b),
         "",
         "| Metric | Questions | A (%) | B (%) | Difference | 95% CI (bootstrap) "
         "| Improved | Same | Worse | Sign test p |",
@@ -282,7 +310,12 @@ def render_markdown(comparison: Comparison) -> str:
     ]
     if comparison.unpaired:
         dropped = ", ".join(f"{q} ({why})" for q, why in comparison.unpaired.items())
-        lines += ["", f"Questions left out of the comparison: {dropped}."]
+        lines += [
+            "",
+            f"Questions left out of the comparison: {dropped}.",
+            f"A has no scored run for: {', '.join(comparison.unscored_a) or '-'}.",
+            f"B has no scored run for: {', '.join(comparison.unscored_b) or '-'}.",
+        ]
     return "\n".join(lines) + "\n"
 
 
@@ -323,14 +356,62 @@ def load_graded(folder: Path) -> list[Run]:
     return runs
 
 
+def _read_record(folder: Path) -> dict[str, Any] | None:
+    """The parsed ``run.json`` of ``folder``, or ``None`` when it is missing or not an object."""
+    try:
+        record = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return record if isinstance(record, dict) else None
+
+
+def _identity(record: dict[str, Any]) -> dict[str, Any]:
+    """The fields of a ``run.json`` that make two runs the same experiment apart from the arm."""
+    settings = record.get("settings")
+    return {
+        "model": settings.get("model") if isinstance(settings, dict) else None,
+        "clock (clock_frozen_at)": record.get("clock_frozen_at"),
+        "cassette (cassette_fingerprint)": record.get("cassette_fingerprint"),
+        "question file (questions_file_sha256)": record.get("questions_file_sha256"),
+    }
+
+
+def identity_problems(folder_a: Path, folder_b: Path) -> list[str]:
+    """What stops two results folders from being compared: a missing record or a difference.
+
+    Compared are the model, the frozen clock, the cassette fingerprint and the question-file
+    hash, all from ``run.json``. A run folder that predates those fields has ``None`` for them;
+    two ``None`` are not accepted as equal, because nothing was checked.
+    """
+    records = [(folder_a, _read_record(folder_a)), (folder_b, _read_record(folder_b))]
+    problems = [
+        f"{folder}/run.json is missing or unreadable" for folder, rec in records if rec is None
+    ]
+    if problems:
+        return problems
+    first, second = (_identity(rec) for _, rec in records if rec is not None)
+    for name, value in first.items():
+        if value is None or second[name] is None:
+            problems.append(f"{name} is not recorded in both run.json files")
+        elif value != second[name]:
+            problems.append(f"different {name}: {value} against {second[name]}")
+    return problems
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    """The command. Exit codes: 0 done; 1 a folder or a transcript could not be used."""
+    """The command. Exit codes: 0 done; 1 a folder or a transcript could not be used; 2 refused."""
     parser = argparse.ArgumentParser(
         prog="python -m evals.compare",
         description="Paired comparison of two evaluation runs, question by question.",
     )
     parser.add_argument("run_dir_a", type=Path, help="results folder of arm A")
     parser.add_argument("run_dir_b", type=Path, help="results folder of arm B")
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="compare even when the two run.json differ in model, cassette or question file "
+        "(the differences are printed as a warning)",
+    )
     args = parser.parse_args(argv)
     try:
         runs_a = load_graded(args.run_dir_a)
@@ -338,6 +419,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     except CompareError as error:
         print(error, file=sys.stderr)
         return 1
+    problems = identity_problems(args.run_dir_a, args.run_dir_b)
+    if problems and not args.force:
+        print("Refusing to compare runs that are not the same experiment:", file=sys.stderr)
+        for problem in problems:
+            print(f"- {problem}", file=sys.stderr)
+        print("Pass --force to compare anyway.", file=sys.stderr)
+        return 2
+    for problem in problems:
+        print(f"WARNING: comparing anyway ({problem})", file=sys.stderr)
     print(render_markdown(compare(runs_a, runs_b)), end="")
     return 0
 

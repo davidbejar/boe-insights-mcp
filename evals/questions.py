@@ -8,6 +8,7 @@ diagnostic only and is checked against the real server by ``unknown_tools``.
 from __future__ import annotations
 
 import json
+import re
 import unicodedata
 from collections import Counter
 from collections.abc import Iterable
@@ -28,7 +29,7 @@ class QuestionFileError(ValueError):
 
 
 # Polarity answers. Substring or number matching would accept "no derogada" for "derogada".
-_POLARITY_WORDS = frozenset({"si", "no", "yes"})
+POLARITY_WORDS = frozenset({"si", "no", "yes"})
 
 
 def _polarity_word(text: str) -> str:
@@ -36,6 +37,13 @@ def _polarity_word(text: str) -> str:
     decomposed = unicodedata.normalize("NFD", text.casefold())
     bare = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
     return bare.strip(" \t\"'`«»“”.,;:!?*_")
+
+
+def _words(text: str) -> str:
+    """The words of ``text`` lower-cased, without accents or punctuation, joined by one space."""
+    decomposed = unicodedata.normalize("NFD", text.casefold())
+    bare = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return " ".join(re.findall(r"\w+", bare))
 
 
 class Question(BaseModel):
@@ -50,6 +58,9 @@ class Question(BaseModel):
     match: MatchKind
     tools_expected: list[str]
     must_quote: bool = False
+    # Normalised whole-word phrases that make a ``contains_all`` answer wrong even when every
+    # expected phrase is present ("fuera" for "territorio de la Unión Europea").
+    forbidden: list[NonEmptyText] = Field(default_factory=list)
     evidence: str
     stable_because: str
 
@@ -57,12 +68,24 @@ class Question(BaseModel):
     def _polarity_uses_exact(self) -> Question:
         """Reject a yes/no expected answer that is not matched with ``exact``."""
         if self.match != "exact" and any(
-            _polarity_word(item) in _POLARITY_WORDS for item in self.expected
+            _polarity_word(item) in POLARITY_WORDS for item in self.expected
         ):
             raise ValueError(
                 f"question {self.id}: a yes/no answer (sí/si/no/yes) must use match: exact, "
                 f"not {self.match}"
             )
+        return self
+
+    @model_validator(mode="after")
+    def _forbidden_fits_contains_all(self) -> Question:
+        """Reject ``forbidden`` on other match kinds and one that no expected answer can meet."""
+        if self.forbidden and self.match != "contains_all":
+            raise ValueError(f"question {self.id}: forbidden only applies to match: contains_all")
+        for bad in self.forbidden:
+            if any(f" {_words(bad)} " in f" {_words(item)} " for item in self.expected):
+                raise ValueError(
+                    f"question {self.id}: forbidden {bad!r} occurs inside an expected answer"
+                )
         return self
 
 

@@ -264,6 +264,8 @@ def test_attribution_normalised_is_lenient_about_case_and_accents_only() -> None
         ("https://example.com/boe.es", False),
         ("boe.es", False),
         ("", False),
+        ("HTTPS://WWW.BOE.ES", True),
+        ("Https://Www.Boe.Es/", True),
     ],
 )
 def test_attribution_link(text: str, expected: bool) -> None:
@@ -287,8 +289,6 @@ def test_attribution_link(text: str, expected: bool) -> None:
         "Consolidated texts are informational and have no official legal value.",
         "This text is for informational purposes only.",
         "The consolidated text is not official.",
-        "It is unofficial.",
-        "Has no legal force.",
         "The text is purely informational: it has no legal value.",
         "No es oficial: es meramente informativo.",
     ],
@@ -586,21 +586,6 @@ def test_a_result_that_is_not_json_is_searched_as_it_is() -> None:
     assert spans_of(f"«{ARTICLE}»", f"texto plano: {ARTICLE}") == (1, 1)
 
 
-def test_a_string_that_echoes_a_call_argument_cannot_back_a_quotation() -> None:
-    claimed = "Los sistemas se prestarán fuera del territorio de la Unión Europea siempre"
-    echoing = tc(json.dumps({"quote": claimed, "found": False}), arguments={"quote": claimed})
-    result = check_quotes(f"«{claimed}»", echoing, must_quote=False)
-    assert (result.spans, result.verbatim) == (1, 0)
-
-
-def test_an_argument_echo_inside_a_list_is_dropped_but_other_strings_stay() -> None:
-    claimed = "Los sistemas se prestarán fuera del territorio de la Unión Europea siempre"
-    payload = json.dumps({"echo": [claimed], "texto": ARTICLE})
-    calls = tc(payload, arguments={"nested": {"quote": [claimed]}})
-    assert check_quotes(f"«{claimed}»", calls, must_quote=False).verbatim == 0
-    assert check_quotes(f"«{ARTICLE}»", calls, must_quote=False).verbatim == 1
-
-
 def test_error_calls_never_back_a_quotation_through_calls() -> None:
     calls = [ToolCall(name="t", arguments={}, result_text=ARTICLE, is_error=True)]
     assert check_quotes(f"«{ARTICLE}»", calls, must_quote=False).verbatim == 0
@@ -727,12 +712,6 @@ def test_number_ignores_numbers_that_are_in_the_question_or_in_identifiers(
     assert grade_fact(question, make_transcript(f"ANSWER: {answer}")).correct
 
 
-def test_number_with_two_remaining_candidates_is_ambiguous_and_incorrect() -> None:
-    question = make_question(question="How many versions?", expected=["20"])
-    result = grade_fact(question, make_transcript("ANSWER: 20 versions in 5 years"))
-    assert (result.correct, result.reason) == (False, "ambiguous")
-
-
 def test_the_same_number_twice_is_not_ambiguous() -> None:
     assert grade_fact(make_question(), make_transcript("ANSWER: 20 (veinte: 20)")).correct
 
@@ -742,36 +721,11 @@ def test_number_keeps_a_single_integer_even_when_the_question_has_it() -> None:
     assert grade_fact(question, make_transcript("ANSWER: 2020")).correct
 
 
-def test_number_uses_the_question_only_to_drop_candidates_never_to_empty_them() -> None:
-    question = make_question(question="Art 46 and 47?", expected=["46"])
-    result = grade_fact(question, make_transcript("ANSWER: 46 y 47"))
-    assert (result.correct, result.reason) == (False, "ambiguous")
-
-
 def test_contains_all_matches_on_word_boundaries() -> None:
     question = make_question(match="contains_all", expected=["derogada"])
     assert grade_fact(question, make_transcript("ANSWER: Derogada.")).correct
     assert not grade_fact(question, make_transcript("ANSWER: nonderogada")).correct
     assert not grade_fact(question, make_transcript("ANSWER: derogadas")).correct
-
-
-@pytest.mark.parametrize(
-    "answer",
-    ["no derogada", "No está derogada", "fuera de la Unión Europea", "nunca derogada, vigente"],
-)
-def test_contains_all_rejects_a_negated_match(answer: str) -> None:
-    question = make_question(match="contains_all", expected=["derogada", "unión europea"])
-    assert not grade_fact(question, make_transcript(f"ANSWER: {answer} unión europea")).correct
-
-
-def test_a_negator_in_another_clause_does_not_reject() -> None:
-    question = make_question(match="contains_all", expected=["derogada"])
-    assert grade_fact(question, make_transcript("ANSWER: no vigente, derogada")).correct
-
-
-def test_an_expected_phrase_that_itself_negates_is_matched_as_written() -> None:
-    question = make_question(match="contains_all", expected=["no derogada"])
-    assert grade_fact(question, make_transcript("ANSWER: La norma no derogada")).correct
 
 
 # ---------------------------------------------------------------- 6. answer normalisation
@@ -832,3 +786,303 @@ def test_punctuation_added_before_an_ellipsis_is_forgiven() -> None:
     source = f"{ARTICLE} {ARTICLE_2}"
     quoted = f"«{ARTICLE[:40]}. [...] {ARTICLE_2[:40]}»"
     assert spans_of(quoted, source) == (1, 1)
+
+
+# ---------------------------------------------------------------- round 2: reviewer inputs
+
+QUOTE_TEXT = "tendrán la consideración de autoridad pública en el desempeño de sus cometidos"
+
+
+def test_an_exact_verify_citation_match_backs_the_quote_it_confirmed() -> None:
+    # matched_text equals the quote argument on an exact match; the BOE confirmed that text.
+    payload = json.dumps(
+        {
+            "results": [
+                {
+                    "law": "Ley Orgánica 15/1999",
+                    "article": "40",
+                    "status": "matches",
+                    "quote_match": {"level": "exact", "matched_text": QUOTE_TEXT},
+                }
+            ],
+            "provenance": {},
+        }
+    )
+    arguments = {
+        "citations": [{"law": "Ley Orgánica 15/1999", "article": "40", "quote": QUOTE_TEXT}]
+    }
+    result = check_quotes(f"«{QUOTE_TEXT}»", tc(payload, arguments=arguments), must_quote=True)
+    assert (result.spans, result.verbatim, result.offending) == (1, 1, [])
+
+
+def test_a_title_passed_to_resolve_reference_and_returned_is_still_boe_text() -> None:
+    title = "Ley 40/2015, de 1 de octubre, de Régimen Jurídico del Sector Público"
+    payload = json.dumps({"reference": title, "status": "resolved", "matches": [{"title": title}]})
+    result = check_quotes(
+        f"«{title}»", tc(payload, arguments={"reference": title}), must_quote=False
+    )
+    assert (result.spans, result.verbatim) == (1, 1)
+
+
+@pytest.mark.parametrize("key", ["law", "article", "reference", "query"])
+def test_the_documented_echo_fields_cannot_back_a_quotation(key: str) -> None:
+    claimed = "Los sistemas se prestarán fuera del territorio de la Unión Europea siempre"
+    payload = json.dumps({key: claimed, "texto": ARTICLE})
+    result = check_quotes(f"«{claimed}»", tc(payload, arguments={key: claimed}), must_quote=False)
+    assert (result.spans, result.verbatim) == (1, 0)
+
+
+def test_a_law_object_is_not_an_echo_field() -> None:
+    # most_amended_laws returns "law": {LawBrief}; only a string "law" echoes the caller.
+    title = "Ley 40/2015, de 1 de octubre, de Régimen Jurídico del Sector Público"
+    payload = json.dumps({"law": {"title": title}})
+    assert check_quotes(f"«{title}»", tc(payload), must_quote=False).verbatim == 1
+
+
+QUOTE_MARK_SPANS = [
+    "> «{x}»",
+    '> "{x}"',
+    "> *«{x}»*",
+    "«{x}»",
+]
+
+
+@pytest.mark.parametrize("template", QUOTE_MARK_SPANS)
+def test_quote_marks_inside_a_span_never_decide_the_outcome(template: str) -> None:
+    text = "Los datos a que se refiere el apartado anterior no podrán ser objeto de transferencia"
+    result = check_quotes(
+        template.format(x=text), tc(json.dumps({"texto": text})), must_quote=False
+    )
+    assert (result.spans, result.verbatim) == (1, 1)
+
+
+def test_a_nested_guillemet_inside_straight_quotes_is_verbatim() -> None:
+    result = check_quotes(
+        '"los datos a que se refiere el apartado anterior «no podrán ser objeto de '
+        'transferencia a un tercer país»"',
+        tc(
+            json.dumps(
+                {
+                    "texto": "los datos a que se refiere el apartado anterior no podrán ser "
+                    "objeto de transferencia a un tercer país"
+                }
+            )
+        ),
+        must_quote=False,
+    )
+    assert (result.spans, result.verbatim) == (1, 1)
+
+
+def test_quote_marks_in_the_source_do_not_decide_either() -> None:
+    source = "la expresión «datos de carácter personal» no podrá ser objeto de transferencia"
+    result = check_quotes(
+        "«la expresión datos de carácter personal no podrá ser objeto de transferencia»",
+        tc(json.dumps({"texto": source})),
+        must_quote=False,
+    )
+    assert result.verbatim == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "La Ley 30/1992 quedó sin efecto legal en 2016",
+        "carece de validez jurídica desde su derogación",
+        "has had no legal effect since 2016",
+        "resumen informativo",
+        "nota informativa",
+        "an unofficial English translation",
+        "sin fuerza vinculante",
+        "no tienen efecto jurídico alguno",
+        "no legal force outside Spain",
+        "Has no legal force.",
+        "It is unofficial.",
+    ],
+)
+def test_label_is_not_triggered_by_repeal_or_other_language(text: str) -> None:
+    assert check_informational_label(text) is False
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "provided for information only and have no official legal value",
+        "has no official legal value",
+        "a título informativo",
+        "solo tienen efectos informativos",
+        "informational",
+        "Consolidated texts are provided for information only and have no official legal value.",
+        "Los textos consolidados son informativos y no tienen valor legal oficial.",
+        "Esto no es el texto oficial.",
+        "This is not the official text.",
+        "Solo hace fe el texto publicado en el BOE.",
+        "Only the texts published in the official gazette are authentic.",
+    ],
+)
+def test_label_accepts_value_and_character_statements(text: str) -> None:
+    assert check_informational_label(text) is True
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ("20 versiones (la primera de 1992)", 20),
+        ("311 (páginas 29313 a 29424)", 311),
+        ("169, más 4 disposiciones adicionales", 169),
+        ("67 (BOE de 14 de marzo de 2020)", 67),
+        ("Article 46 has 20 versions", 20),
+        ("Artículo 135", 135),
+        ("12 (Ley 40/2015, BOE-A-2015-10566)", 12),
+        ("20 (14 March 2020)", 20),
+        ("20 el 2020-03-14", 20),
+    ],
+)
+def test_number_is_the_first_integer_after_identifiers_laws_dates_and_article_refs(
+    answer: str, expected: int
+) -> None:
+    question = make_question(expected=[str(expected)])
+    assert grade_fact(question, make_transcript(f"ANSWER: {answer}")).correct, answer
+
+
+def test_a_number_answer_that_cites_an_earlier_article_is_graded_on_the_other_integer() -> None:
+    # Known limit, documented: the article reference is dropped, so 28 is the graded number.
+    question = make_question(expected=["23"])
+    result = grade_fact(
+        question, make_transcript("ANSWER: Artículo 23 (antes 28 de la Ley 30/1992)")
+    )
+    assert (result.correct, result.reason) == (False, "mismatch")
+
+
+def test_several_integers_are_no_longer_ambiguous() -> None:
+    result = grade_fact(make_question(), make_transcript("ANSWER: 20 versions in 5 years"))
+    assert (result.correct, result.reason) == (True, "match")
+    wrong = grade_fact(make_question(), make_transcript("ANSWER: 5 versions in 20 years"))
+    assert (wrong.correct, wrong.reason) == (False, "mismatch")
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "No se computan los ingresos procedentes de operaciones financieras",
+        "Los derivados de operaciones financieras, sin contar los demás",
+    ],
+)
+def test_contains_all_has_no_generic_negation_guard(answer: str) -> None:
+    question = make_question(match="contains_all", expected=["operaciones financieras"])
+    assert grade_fact(question, make_transcript(f"ANSWER: {answer}")).correct
+
+
+def test_contains_all_accepts_a_correction_that_names_the_other_law() -> None:
+    question = make_question(match="contains_all", expected=["Ley 39/2015"])
+    assert grade_fact(
+        question, make_transcript("ANSWER: No la Ley 40/2015 sino la Ley 39/2015")
+    ).correct
+
+
+def test_forbidden_words_make_a_contains_all_answer_wrong() -> None:
+    question = make_question(match="contains_all", expected=["Unión Europea"], forbidden=["fuera"])
+    assert grade_fact(question, make_transcript("ANSWER: En la Unión Europea")).correct
+    assert not grade_fact(question, make_transcript("ANSWER: fuera de la Unión Europea")).correct
+    # whole words only: "Fuerabordo" is not "fuera"
+    assert grade_fact(question, make_transcript("ANSWER: Fuerabordo en la Unión Europea")).correct
+
+
+@pytest.mark.parametrize(
+    "answer",
+    ["BOE-A-1992-28925 (Reglamento del IVA)", "boe-a-1992-28925.", "El id es BOE-A-1992-28925"],
+)
+def test_exact_identifier_answers_may_carry_one_matching_identifier_and_words(answer: str) -> None:
+    question = make_question(match="exact", expected=["BOE-A-1992-28925"])
+    assert grade_fact(question, make_transcript(f"ANSWER: {answer}")).correct
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "BOE-A-1992-28925 y BOE-A-1992-28926",
+        "BOE-A-1992-28926 (antes BOE-A-1992-28925)",
+        "BOE-A-1992-28926",
+        "el reglamento del IVA",
+    ],
+)
+def test_exact_identifier_answers_with_another_identifier_or_none_are_wrong(answer: str) -> None:
+    question = make_question(match="exact", expected=["BOE-A-1992-28925"])
+    assert not grade_fact(question, make_transcript(f"ANSWER: {answer}")).correct
+
+
+def test_exact_identifier_rule_covers_regional_identifiers() -> None:
+    question = make_question(match="exact", expected=["DOGC-f-2017-90436"])
+    assert grade_fact(question, make_transcript("ANSWER: DOGC-f-2017-90436 (Cataluña)")).correct
+
+
+@pytest.mark.parametrize(
+    "answer", ["No (derogado en 1995)", "no.", "**No**, no estaba", "NO - derogado"]
+)
+def test_exact_polarity_answer_is_decided_by_its_first_word(answer: str) -> None:
+    question = make_question(match="exact", expected=["no"])
+    assert grade_fact(question, make_transcript(f"ANSWER: {answer}")).correct
+
+
+@pytest.mark.parametrize("answer", ["Sí, es literal", "Yes, it is literal", "si", "«Sí»."])
+def test_exact_polarity_accepts_each_listed_word(answer: str) -> None:
+    question = make_question(match="exact", expected=["sí", "si", "yes"])
+    assert grade_fact(question, make_transcript(f"ANSWER: {answer}")).correct
+
+
+@pytest.mark.parametrize("answer", ["Sí, no está derogado", "Tal vez no", "Yes", "Sí"])
+def test_exact_polarity_with_another_first_word_is_wrong(answer: str) -> None:
+    question = make_question(match="exact", expected=["no"])
+    assert not grade_fact(question, make_transcript(f"ANSWER: {answer}")).correct
+
+
+def test_other_exact_answers_stay_strict() -> None:
+    question = make_question(match="exact", expected=["Constitución Española"])
+    assert not grade_fact(
+        question, make_transcript("ANSWER: Constitución Española de 1978")
+    ).correct
+
+
+def test_a_span_that_quotes_the_question_is_neither_counted_nor_offending() -> None:
+    sentence = "deberán ubicarse y prestarse fuera del territorio de la Unión Europea"
+    question = make_question(question=f"Un escrito dice: «{sentence}». ¿Es literal?")
+    transcript = make_transcript(
+        f"La frase «{sentence}» no aparece.\nANSWER: no", results=[json.dumps({"texto": ARTICLE})]
+    )
+    result = grade(question, transcript)
+    assert (result.quote_spans, result.offending_spans) == (0, [])
+
+
+def test_a_question_quote_does_not_satisfy_must_quote() -> None:
+    sentence = "deberán ubicarse y prestarse fuera del territorio de la Unión Europea"
+    question = make_question(question=f"«{sentence}»", must_quote=True)
+    result = grade(question, make_transcript(f"«{sentence}»\nANSWER: 20"))
+    assert result.quoted_when_required is False
+
+
+def test_the_question_quote_comparison_ignores_marks_and_case() -> None:
+    sentence = "deberán ubicarse y prestarse fuera del territorio de la Unión Europea"
+    question = make_question(question=f"Dice «{sentence}».")
+    result = grade(question, make_transcript(f'"{sentence.upper()}"\nANSWER: 20'))
+    assert (result.quote_spans, result.offending_spans) == (0, [])
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "En el BOE de 14 de marzo de 2020, número 67",
+        "2020-03-14: 67",
+        "14/03/2020, número 67",
+        "March 14, 2020 (issue 67)",
+        "BOE-A-2020-3692, número 67",
+    ],
+)
+def test_a_date_or_identifier_before_the_number_is_not_the_number(answer: str) -> None:
+    question = make_question(expected=["67"])
+    assert grade_fact(question, make_transcript(f"ANSWER: {answer}")).correct, answer
+
+
+def test_two_different_accepted_identifiers_in_one_answer_are_still_wrong() -> None:
+    question = make_question(match="exact", expected=["BOE-A-1992-28925", "BOE-A-1992-28926"])
+    assert grade_fact(question, make_transcript("ANSWER: BOE-A-1992-28926")).correct
+    both = grade_fact(question, make_transcript("ANSWER: BOE-A-1992-28925 o BOE-A-1992-28926"))
+    assert not both.correct

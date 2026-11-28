@@ -56,6 +56,7 @@ __all__ = [
     "build_recording_client",
     "build_replay_client",
     "canonical_url",
+    "cassette_fingerprint",
     "frozen_clock",
     "frozen_instant",
     "refusal_reason",
@@ -138,6 +139,19 @@ class _Index(BaseModel):
 
     recorded_on: date | None
     entries: list[CassetteEntry]
+
+
+def cassette_fingerprint(cassette: Cassette) -> str:
+    """SHA-256 over the sorted body file names of the cassette's index entries.
+
+    A body file name is itself a hash of the request key (``_body_file``), so this identifies the
+    set of recorded requests; cheap, stable, and independent of the order of the index. It does
+    not hash the response bytes: the recorder never overwrites an entry, so a changed body means
+    a new file name or a different cassette folder. ``run.json`` stores it so that ``evals.compare``
+    can refuse runs made on different cassettes.
+    """
+    names = sorted(entry.body_file for entry in cassette.entries)
+    return hashlib.sha256("\n".join(names).encode("ascii")).hexdigest()
 
 
 class Cassette:

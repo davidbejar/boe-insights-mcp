@@ -166,7 +166,7 @@ async def test_committed_questions_only_expect_real_tools(router: respx.MockRout
     assert unknown_tools(load_questions(QUESTIONS_PATH), real) == {}
 
 
-def test_committed_contains_all_questions_accept_their_answer_and_reject_a_negated_one() -> None:
+def test_committed_contains_all_questions_accept_their_answer_and_reject_a_forbidden_one() -> None:
     from evals.graders import grade_fact
     from evals.transcript import Transcript, Usage
 
@@ -193,6 +193,56 @@ def test_committed_contains_all_questions_accept_their_answer_and_reject_a_negat
         checked += 1
         answer = ", ".join(question.expected)
         assert grade_fact(question, transcript(answer)).correct, question.id
-        assert not grade_fact(question, transcript(f"no {answer}")).correct, question.id
-        assert not grade_fact(question, transcript(f"fuera de {answer}")).correct, question.id
+        for word in question.forbidden:
+            assert not grade_fact(question, transcript(f"{word} {answer}")).correct, question.id
     assert checked
+
+
+def test_the_article_46_bis_question_accepts_the_short_answer_and_rejects_fuera() -> None:
+    from evals.graders import grade_fact
+    from evals.transcript import Transcript, Usage
+
+    question = next(
+        q for q in load_questions(QUESTIONS_PATH).questions if q.id == "read-ley40-art46bis-2020"
+    )
+
+    def verdict(answer: str) -> bool:
+        """Whether ``answer`` on the ANSWER line is graded correct."""
+        return grade_fact(
+            question,
+            Transcript(
+                question_id=question.id,
+                arm="a",
+                model="m",
+                repeat=0,
+                final_text=f"ANSWER: {answer}",
+                tool_calls=[],
+                usage=Usage(),
+                turns=1,
+                duration_seconds=0.0,
+                stopped_reason="end_turn",
+                error=None,
+            ),
+        ).correct
+
+    assert verdict("En la Unión Europea")
+    assert verdict("Dentro del territorio de la Unión Europea")
+    assert not verdict("Fuera del territorio de la Unión Europea")
+
+
+def test_forbidden_defaults_to_empty_and_only_applies_to_contains_all(tmp_path: Path) -> None:
+    ok = load_questions(
+        _write(tmp_path, [_question(match="contains_all", expected=["a b"], forbidden=["fuera"])])
+    )
+    assert ok.questions[0].forbidden == ["fuera"]
+    assert load_questions(_write(tmp_path, [_question()])).questions[0].forbidden == []
+    with pytest.raises(QuestionFileError, match="forbidden only applies"):
+        load_questions(_write(tmp_path, [_question(forbidden=["fuera"])]))
+
+
+def test_a_forbidden_phrase_inside_an_expected_one_is_rejected(tmp_path: Path) -> None:
+    bad = _question(match="contains_all", expected=["fuera de plazo"], forbidden=["Fuera"])
+    with pytest.raises(QuestionFileError, match="occurs inside an expected"):
+        load_questions(_write(tmp_path, [bad]))
+    fine = _question(match="contains_all", expected=["fuerabordo"], forbidden=["fuera"])
+    assert load_questions(_write(tmp_path, [fine]))
