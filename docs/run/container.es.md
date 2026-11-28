@@ -7,7 +7,7 @@ La imagen de contenedor ejecuta el servidor por HTTP. Se construye a partir del 
 La imagen es pública en GitHub Container Registry, para linux/amd64 y linux/arm64. No hace falta iniciar sesión para descargarla:
 
 ```bash
-podman pull ghcr.io/davidbejar/boe-insights-mcp:0.1.0
+podman pull ghcr.io/davidbejar/boe-insights-mcp:0.1.1
 ```
 
 También existen las etiquetas `0.1` y `latest`. `0.1` sigue la última versión 0.1.x y `latest` sigue la versión más reciente. Usa la etiqueta de versión exacta, como en esta página, para que una actualización no te sorprenda.
@@ -31,7 +31,7 @@ Los comandos `podman run` de esta página usan la imagen publicada. Si construis
 ```bash
 podman run --rm --name boe-insights -p 127.0.0.1:8000:8000 \
     --read-only --tmpfs /tmp --cap-drop=all --security-opt no-new-privileges \
-    -v boe-insights-data:/data ghcr.io/davidbejar/boe-insights-mcp:0.1.0
+    -v boe-insights-data:/data ghcr.io/davidbejar/boe-insights-mcp:0.1.1
 ```
 
 Qué hace cada parte:
@@ -76,7 +76,7 @@ El servidor se ejecuta como usuario y grupo `10001`, no como root. Un volumen co
 
 ```bash
 mkdir -p "$PWD/boe-data" && podman unshare chown 10001:10001 "$PWD/boe-data"
-podman run --rm --name boe-insights -p 127.0.0.1:8000:8000 -v "$PWD/boe-data":/data ghcr.io/davidbejar/boe-insights-mcp:0.1.0
+podman run --rm --name boe-insights -p 127.0.0.1:8000:8000 -v "$PWD/boe-data":/data ghcr.io/davidbejar/boe-insights-mcp:0.1.1
 ```
 
 Indica una ruta absoluta del host para el bind mount, como hace `"$PWD/boe-data"`: algunas versiones de Docker rechazan una relativa. `podman unshare` es para Podman sin privilegios de root (rootless). Con Docker o con Podman como root, usa `sudo chown 10001:10001 "$PWD/boe-data"`. Los comandos del bind mount no se ejecutaron para esta página.
@@ -101,7 +101,7 @@ Si cambias `BOE_INSIGHTS_PORT`, cambia también la parte derecha de `-p` para qu
 Pon los secretos (el secreto de cliente de GitHub y la clave de firma) en un archivo de entorno en lugar de en la línea de comandos, para que no queden en el historial de tu shell ni se vean en `ps`:
 
 ```bash
-podman run --rm --name boe-insights -p 127.0.0.1:8000:8000 --env-file boe.env -v boe-insights-data:/data ghcr.io/davidbejar/boe-insights-mcp:0.1.0
+podman run --rm --name boe-insights -p 127.0.0.1:8000:8000 --env-file boe.env -v boe-insights-data:/data ghcr.io/davidbejar/boe-insights-mcp:0.1.1
 ```
 
 Mantén ese archivo privado (`chmod 600 boe.env`).
