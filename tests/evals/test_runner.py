@@ -1,0 +1,819 @@
+"""Tests of the tool loop and the suite, with a scripted model and the real in-process server.
+
+The server runs over a tiny cassette recorded in ``tmp_path`` (see ``support``); no model API and
+no BOE are ever reached.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import subprocess
+import sys
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastmcp import Client
+from mcp_types import TextContent
+
+from boe_insights_mcp.server import create_server
+from evals.graders import grade
+from evals.prompt import FRAME, build_system_text
+from evals.replay import build_replay_client
+from evals.runner import (
+    CostMeter,
+    RunSettings,
+    Session,
+    open_replay_session,
+    run_question,
+    run_suite,
+)
+from evals.transcript import Usage
+from tests.evals.support import (
+    LEY_40,
+    READ_ARTICLE,
+    Loader,
+    StubModel,
+    final,
+    question,
+    record_tiny_cassette,
+    reply,
+    text_block,
+    tool_turn,
+)
+
+MODEL = "claude-haiku-5-5"
+
+
+@pytest.fixture
+async def cassette(tmp_path: Path, load_fixture: Loader) -> Path:
+    """A cassette with ``read_article`` and ``get_law_overview`` of Ley 40/2015."""
+    directory = tmp_path / "cassette"
+    await record_tiny_cassette(directory, load_fixture)
+    return directory
+
+
+def settings(**changes: Any) -> RunSettings:
+    """Settings for the ``current`` arm of the test model, with changes applied."""
+    return RunSettings(model=MODEL, arm="current", **changes)
+
+
+async def server_facts(cassette: Path) -> tuple[str | None, list[Any]]:
+    """The instructions and tool list a fresh server reports (the expected values of a test)."""
+    async with (
+        build_replay_client(cassette) as boe,
+        Client(create_server(client=boe)) as mcp,
+    ):
+        return mcp.instructions, await mcp.list_tools()
+
+
+async def test_a_two_step_tool_conversation_ends_graded_correct(cassette: Path) -> None:
+    model = StubModel(tool_turn("t1", "read_article", READ_ARTICLE), final("42"))
+
+    transcript = await run_question(
+        question(),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    assert transcript.stopped_reason == "end_turn"
+    assert transcript.error is None
+    assert transcript.turns == 2
+    assert [call.name for call in transcript.tool_calls] == ["read_article"]
+    assert transcript.tool_calls[0].is_error is False
+    assert '"outcome":"found"' in transcript.tool_calls[0].result_text.replace(" ", "")
+    assert transcript.answer_line() == "42"
+    assert grade(question(), transcript).correct is True
+    assert transcript.replay_misses == []
+    assert (transcript.arm, transcript.model, transcript.repeat) == ("current", MODEL, 0)
+
+
+async def test_the_model_receives_exactly_the_text_recorded_as_the_result(cassette: Path) -> None:
+    model = StubModel(tool_turn("t1", "read_article", READ_ARTICLE), final("42"))
+
+    transcript = await run_question(
+        question(),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    sent = model.requests[1]["messages"]
+    assert sent[1]["role"] == "assistant"
+    assert sent[2] == {
+        "role": "user",
+        "content": [
+            {
+                "type": "tool_result",
+                "tool_use_id": "t1",
+                "content": transcript.tool_calls[0].result_text,
+            }
+        ],
+    }
+    assert transcript.tool_calls[0].result_text != ""
+
+
+async def test_a_tool_error_is_passed_back_recorded_and_the_run_continues(cassette: Path) -> None:
+    model = StubModel(tool_turn("t1", "no_such_tool", {"x": 1}), final("7"))
+
+    transcript = await run_question(
+        question(),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    call = transcript.tool_calls[0]
+    assert call.is_error is True
+    assert call.name == "no_such_tool"
+    assert call.result_text != ""
+    block = model.requests[1]["messages"][2]["content"][0]
+    assert block["is_error"] is True
+    assert block["content"] == call.result_text
+    assert transcript.stopped_reason == "end_turn"
+    assert transcript.answer_line() == "7"
+
+
+async def test_an_exception_from_the_tool_call_becomes_an_error_result(cassette: Path) -> None:
+    class Exploding:
+        async def list_tools(self) -> list[Any]:
+            return []
+
+        async def call_tool(self, name: str, arguments: Any = None, **_: Any) -> Any:
+            raise RuntimeError("transport closed")
+
+    @asynccontextmanager
+    async def factory() -> AsyncIterator[Session]:
+        yield Session(Exploding(), None, "fake", lambda: [])
+
+    model = StubModel(tool_turn("t1", "anything", {}), final("1"))
+
+    transcript = await run_question(
+        question(), settings=settings(), repeat=0, model_client=model, session_factory=factory
+    )
+
+    assert transcript.tool_calls[0].is_error is True
+    assert transcript.tool_calls[0].result_text == "RuntimeError: transport closed"
+
+
+async def test_every_result_of_a_turn_goes_back_in_one_user_message_in_order(
+    cassette: Path,
+) -> None:
+    model = StubModel(
+        reply(
+            {"type": "tool_use", "id": "a", "name": "read_article", "input": READ_ARTICLE},
+            {"type": "tool_use", "id": "b", "name": "no_such_tool", "input": {}},
+            stop="tool_use",
+        ),
+        final("1"),
+    )
+
+    transcript = await run_question(
+        question(),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    content = model.requests[1]["messages"][2]["content"]
+    assert [block["tool_use_id"] for block in content] == ["a", "b"]
+    assert [call.name for call in transcript.tool_calls] == ["read_article", "no_such_tool"]
+
+
+async def test_max_turns_stops_a_model_that_never_stops(cassette: Path) -> None:
+    model = StubModel(tool_turn("t", "no_such_tool", {}))
+
+    transcript = await run_question(
+        question(),
+        settings=settings(max_turns=3),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    assert transcript.stopped_reason == "max_turns"
+    assert transcript.turns == 3
+    assert len(model.requests) == 3
+    assert len(transcript.tool_calls) == 3
+
+
+async def test_max_tool_calls_stops_before_running_the_calls_over_the_limit(
+    cassette: Path,
+) -> None:
+    three = reply(
+        *(
+            {"type": "tool_use", "id": str(i), "name": "no_such_tool", "input": {}}
+            for i in range(3)
+        ),
+        stop="tool_use",
+    )
+    model = StubModel(three)
+
+    transcript = await run_question(
+        question(),
+        settings=settings(max_tool_calls=2),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    assert transcript.stopped_reason == "max_tool_calls"
+    assert transcript.tool_calls == []
+    assert len(model.requests) == 1
+
+
+async def test_the_token_ceiling_stops_the_loop_before_the_next_tool_run(cassette: Path) -> None:
+    big = Usage(input_tokens=600, output_tokens=500, cache_read_input_tokens=100)
+    model = StubModel(tool_turn("t", "no_such_tool", {}, usage=big))
+
+    transcript = await run_question(
+        question(),
+        settings=settings(max_question_tokens=1200),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    assert transcript.stopped_reason == "token_ceiling"
+    assert transcript.turns == 1
+    assert transcript.tool_calls == []
+
+
+async def test_usage_is_summed_over_the_turns(cassette: Path) -> None:
+    model = StubModel(
+        tool_turn(
+            "t1",
+            "no_such_tool",
+            {},
+            usage=Usage(
+                input_tokens=1,
+                output_tokens=2,
+                cache_read_input_tokens=3,
+                cache_creation_input_tokens=4,
+            ),
+        ),
+        final(
+            "1",
+            usage=Usage(
+                input_tokens=10,
+                output_tokens=20,
+                cache_read_input_tokens=30,
+                cache_creation_input_tokens=40,
+            ),
+        ),
+    )
+
+    transcript = await run_question(
+        question(),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    assert transcript.usage == Usage(
+        input_tokens=11,
+        output_tokens=22,
+        cache_read_input_tokens=33,
+        cache_creation_input_tokens=44,
+    )
+
+
+async def test_max_tokens_stops_and_never_runs_a_cut_off_tool_call(cassette: Path) -> None:
+    model = StubModel(
+        reply(
+            text_block("I will look it up"),
+            {"type": "tool_use", "id": "t", "name": "read_article", "input": {"law_id": "BO"}},
+            stop="max_tokens",
+        )
+    )
+
+    transcript = await run_question(
+        question(),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    assert transcript.stopped_reason == "max_tokens"
+    assert transcript.tool_calls == []
+    assert transcript.final_text == "I will look it up"
+    assert transcript.error is None
+
+
+async def test_a_refusal_ends_the_run_and_keeps_the_category(cassette: Path) -> None:
+    model = StubModel(reply(text_block("No."), stop="refusal", detail="cyber"))
+
+    transcript = await run_question(
+        question(),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    assert transcript.stopped_reason == "refusal:cyber"
+    assert len(model.requests) == 1
+
+
+async def test_pause_turn_resumes_with_the_content_and_no_user_message(cassette: Path) -> None:
+    paused = reply(text_block("working"), stop="pause_turn")
+    model = StubModel(paused, final("5"))
+
+    transcript = await run_question(
+        question(),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    resumed = model.requests[1]["messages"]
+    assert [m["role"] for m in resumed] == ["user", "assistant"]
+    assert resumed[1]["content"] == paused.content
+    assert transcript.stopped_reason == "end_turn"
+    assert transcript.turns == 2
+
+
+async def test_pause_turn_counts_against_max_turns(cassette: Path) -> None:
+    model = StubModel(reply(text_block("again"), stop="pause_turn"))
+
+    transcript = await run_question(
+        question(),
+        settings=settings(max_turns=4),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    assert transcript.stopped_reason == "max_turns"
+    assert transcript.turns == 4
+
+
+@pytest.mark.parametrize(
+    ("stop", "expected"),
+    [
+        ("stop_sequence", "stop_sequence"),
+        ("model_context_window_exceeded", "model_context_window_exceeded"),
+        ("something_new", "something_new"),
+        (None, "no_stop_reason"),
+    ],
+)
+async def test_other_stop_reasons_end_the_run_under_their_own_name(
+    cassette: Path, stop: str | None, expected: str
+) -> None:
+    model = StubModel(reply(text_block("x"), stop=stop))
+
+    transcript = await run_question(
+        question(),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    assert transcript.stopped_reason == expected
+    assert len(model.requests) == 1
+
+
+async def test_a_tool_use_stop_without_a_tool_block_ends_the_run(cassette: Path) -> None:
+    model = StubModel(reply(text_block("hm"), stop="tool_use"))
+
+    transcript = await run_question(
+        question(),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    assert transcript.stopped_reason == "tool_use_without_blocks"
+
+
+async def test_an_api_exception_is_recorded_not_raised(cassette: Path) -> None:
+    model = StubModel(tool_turn("t1", "no_such_tool", {}), RuntimeError("overloaded"))
+
+    transcript = await run_question(
+        question(),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    assert transcript.error == "RuntimeError: overloaded"
+    assert transcript.stopped_reason == "error"
+    assert len(transcript.tool_calls) == 1
+    assert transcript.turns == 1
+
+
+async def test_a_run_cancelled_from_outside_is_not_swallowed(cassette: Path) -> None:
+    async def hang() -> Any:
+        await asyncio.sleep(60)
+
+    task = asyncio.create_task(
+        run_question(
+            question(),
+            settings=settings(),
+            repeat=0,
+            model_client=StubModel(hang),
+            session_factory=open_replay_session(cassette),
+        )
+    )
+    await asyncio.sleep(0.05)
+    task.cancel()
+
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+
+async def test_a_call_that_needs_an_unrecorded_request_is_listed_as_a_replay_miss(
+    cassette: Path,
+) -> None:
+    other = {"law_id": "BOE-A-1999-1", "article": "1", "as_of": "2020-01-01"}
+    model = StubModel(tool_turn("t1", "read_article", other), final("1"))
+
+    transcript = await run_question(
+        question(),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    assert transcript.tool_calls[0].is_error is True
+    assert transcript.replay_misses != []
+    assert all(miss.startswith("GET ") for miss in transcript.replay_misses)
+
+
+# Arms and the system prompt.
+
+
+async def test_the_current_arm_sends_the_servers_own_instructions_byte_for_byte(
+    cassette: Path,
+) -> None:
+    instructions, _ = await server_facts(cassette)
+    assert instructions
+    model = StubModel(final("1"))
+
+    await run_question(
+        question(),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    system = model.requests[0]["system"]
+    assert len(system) == 1
+    assert system[0]["text"] == build_system_text(instructions, "boe-insights")
+    assert system[0]["text"].startswith(FRAME)
+    assert instructions in system[0]["text"]
+
+
+async def test_a_file_arm_replaces_the_servers_instructions(cassette: Path, tmp_path: Path) -> None:
+    arms = tmp_path / "arms"
+    arms.mkdir()
+    (arms / "mine.txt").write_text("Only this.\n", encoding="utf-8")
+    instructions, _ = await server_facts(cassette)
+    assert instructions
+    model = StubModel(final("1"))
+
+    transcript = await run_question(
+        question(),
+        settings=RunSettings(model=MODEL, arm="mine", arms_dir=arms),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    text = model.requests[0]["system"][0]["text"]
+    assert text == build_system_text("Only this.", "boe-insights")
+    assert instructions not in text
+    assert transcript.arm == "mine"
+
+
+async def test_the_none_arm_sends_no_instructions(cassette: Path) -> None:
+    instructions, _ = await server_facts(cassette)
+    assert instructions
+    model = StubModel(final("1"))
+
+    await run_question(
+        question(),
+        settings=RunSettings(model=MODEL, arm="none"),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    text = model.requests[0]["system"][0]["text"]
+    assert "boe-insights" not in text
+    assert "Basado en datos" not in text
+    assert instructions[:40] not in text
+
+
+async def test_an_unknown_arm_is_an_error_for_the_caller_not_a_recorded_failure(
+    cassette: Path,
+) -> None:
+    from evals.prompt import ArmError
+
+    with pytest.raises(ArmError):
+        await run_question(
+            question(),
+            settings=RunSettings(model=MODEL, arm="no-such-arm"),
+            repeat=0,
+            model_client=StubModel(final("1")),
+            session_factory=open_replay_session(cassette),
+        )
+
+
+async def test_the_tool_definitions_are_the_servers_names_descriptions_and_schemas(
+    cassette: Path,
+) -> None:
+    _, tools = await server_facts(cassette)
+    model = StubModel(final("1"))
+
+    await run_question(
+        question(),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    sent = model.requests[0]["tools"]
+    assert [t["name"] for t in sent] == [t.name for t in tools]
+    assert [t.get("description") for t in sent] == [t.description for t in tools]
+    assert [t["input_schema"] for t in sent] == [t.input_schema for t in tools]
+    assert len(sent) > 10
+
+
+async def test_only_the_system_block_and_the_last_tool_carry_a_cache_breakpoint(
+    cassette: Path,
+) -> None:
+    model = StubModel(tool_turn("t1", "no_such_tool", {}), final("1"))
+
+    await run_question(
+        question(),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    for request in model.requests:
+        marked = [t["name"] for t in request["tools"] if "cache_control" in t]
+        assert marked == [request["tools"][-1]["name"]]
+        assert request["system"][0]["cache_control"] == {"type": "ephemeral"}
+        assert "cache_control" not in str(request["messages"])
+    assert model.requests[0]["tools"] == model.requests[1]["tools"]
+    assert model.requests[0]["system"] == model.requests[1]["system"]
+
+
+async def test_the_request_carries_the_model_and_max_tokens(cassette: Path) -> None:
+    model = StubModel(final("1"))
+
+    await run_question(
+        question(text="Which law?"),
+        settings=settings(max_tokens=1234),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    request = model.requests[0]
+    assert (request["model"], request["max_tokens"]) == (MODEL, 1234)
+    assert request["messages"] == [{"role": "user", "content": "Which law?"}]
+
+
+def test_the_modules_that_grade_and_replay_import_without_the_anthropic_package() -> None:
+    code = (
+        "import sys; sys.modules['anthropic'] = None\n"
+        "import evals.questions, evals.transcript, evals.graders, evals.report, evals.replay\n"
+        "import evals.prices, evals.prompt, evals.runner, evals.run\n"
+    )
+
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
+
+    assert done.returncode == 0, done.stderr
+
+
+# Isolation between questions.
+
+
+async def test_a_saved_search_of_one_question_is_absent_in_the_next(cassette: Path) -> None:
+    # The first question saves and lists; the second only lists.
+    first_model = StubModel(
+        tool_turn("s", "save_search", {"name": "mine", "law_id": LEY_40}),
+        tool_turn("l", "list_saved_searches", {}),
+        final("1"),
+    )
+    second_model = StubModel(tool_turn("l", "list_saved_searches", {}), final("1"))
+    factory = open_replay_session(cassette)
+
+    kwargs: dict[str, Any] = {"settings": settings(), "repeat": 0, "session_factory": factory}
+    one = await run_question(question("q-one"), model_client=first_model, **kwargs)
+    two = await run_question(question("q-two"), model_client=second_model, **kwargs)
+
+    assert one.tool_calls[0].is_error is False, one.tool_calls[0].result_text
+    assert "mine" in one.tool_calls[1].result_text
+    assert "mine" not in two.tool_calls[0].result_text
+
+
+# The suite.
+
+
+def usage_costing(dollars: float) -> Usage:
+    """Output usage that the haiku price turns into about ``dollars`` (0.50 per million)."""
+    return Usage(output_tokens=int(dollars / 0.50 * 1_000_000))
+
+
+async def test_the_budget_stops_new_questions_and_lists_the_rest_as_not_run(
+    cassette: Path,
+) -> None:
+    questions = [question(f"q-{i}") for i in range(4)]
+    model = StubModel(final("1", usage=usage_costing(0.30)))
+
+    result = await run_suite(
+        questions,
+        settings=settings(),
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+        concurrency=1,
+        max_usd=0.50,
+    )
+
+    assert [t.question_id for t in result.transcripts] == ["q-0", "q-1"]
+    assert result.not_run == [("q-2", 0), ("q-3", 0)]
+    assert result.budget_exhausted is True
+    assert result.cost_usd == pytest.approx(0.60)
+    assert len(model.requests) == 2
+
+
+async def test_a_suite_within_budget_runs_everything(cassette: Path) -> None:
+    result = await run_suite(
+        [question("a"), question("b")],
+        settings=settings(),
+        model_client=StubModel(final("1")),
+        session_factory=open_replay_session(cassette),
+        max_usd=1.0,
+    )
+
+    assert len(result.transcripts) == 2
+    assert result.not_run == []
+    assert result.budget_exhausted is False
+
+
+async def test_the_budget_counts_runs_still_in_flight(cassette: Path) -> None:
+    # Two slots: the second question starts while the first is still answering. Its cost is
+    # added the moment the response arrives, so the third question sees the spend of both.
+    questions = [question(f"q-{i}") for i in range(3)]
+    model = StubModel(final("1", usage=usage_costing(0.30)))
+
+    result = await run_suite(
+        questions,
+        settings=settings(),
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+        concurrency=2,
+        max_usd=0.50,
+    )
+
+    assert result.not_run == [("q-2", 0)]
+
+
+async def test_repeats_run_each_question_that_many_times(cassette: Path) -> None:
+    result = await run_suite(
+        [question("a"), question("b")],
+        settings=settings(),
+        model_client=StubModel(final("1")),
+        session_factory=open_replay_session(cassette),
+        repeats=3,
+    )
+
+    assert [(t.question_id, t.repeat) for t in result.transcripts] == [
+        ("a", 0),
+        ("a", 1),
+        ("a", 2),
+        ("b", 0),
+        ("b", 1),
+        ("b", 2),
+    ]
+
+
+async def test_an_api_error_in_one_run_does_not_stop_the_suite(cassette: Path) -> None:
+    model = StubModel(RuntimeError("boom"), final("1"))
+
+    result = await run_suite(
+        [question("a"), question("b")],
+        settings=settings(),
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+        concurrency=1,
+    )
+
+    assert [t.error for t in result.transcripts] == ["RuntimeError: boom", None]
+    assert result.not_run == []
+
+
+async def test_at_most_the_given_number_of_questions_run_at_once(cassette: Path) -> None:
+    running = 0
+    peak = 0
+
+    async def slow() -> Any:
+        nonlocal running, peak
+        running += 1
+        peak = max(peak, running)
+        await asyncio.sleep(0.02)
+        running -= 1
+        return final("1")
+
+    result = await run_suite(
+        [question(f"q-{i}") for i in range(6)],
+        settings=settings(),
+        model_client=StubModel(slow),
+        session_factory=open_replay_session(cassette),
+        concurrency=2,
+    )
+
+    assert len(result.transcripts) == 6
+    assert peak == 2
+
+
+async def test_each_finished_transcript_is_reported_as_it_completes(cassette: Path) -> None:
+    seen: list[str] = []
+
+    await run_suite(
+        [question("a"), question("b")],
+        settings=settings(),
+        model_client=StubModel(final("1")),
+        session_factory=open_replay_session(cassette),
+        concurrency=1,
+        on_transcript=lambda t: seen.append(t.question_id),
+    )
+
+    assert seen == ["a", "b"]
+
+
+async def test_a_model_without_a_price_cannot_run_a_suite(cassette: Path) -> None:
+    with pytest.raises(ValueError, match="no price"):
+        await run_suite(
+            [question()],
+            settings=RunSettings(model="claude-unknown", arm="current"),
+            model_client=StubModel(final("1")),
+            session_factory=open_replay_session(cassette),
+        )
+
+
+def test_the_cost_meter_prices_each_response_on_its_own() -> None:
+    meter = CostMeter(MODEL)
+
+    meter.add(Usage(output_tokens=1_000_000))  # 0.50 at the normal tier
+    meter.add(Usage(input_tokens=200_000))  # a prompt over 100k: the whole request is long tier
+
+    assert meter.spent == pytest.approx(0.50 + 200_000 * 0.50 / 1_000_000)
+
+
+async def test_the_default_session_is_fresh_every_time(cassette: Path) -> None:
+    factory: Callable[..., Any] = open_replay_session(cassette)
+
+    async with factory() as first, factory() as second:
+        assert first.server is not second.server
+        assert first.instructions == second.instructions
+
+
+def without_timestamp(text: str) -> dict[str, Any]:
+    """A tool result parsed from its text, minus the assembly time, which differs per call."""
+    document = json.loads(text)
+    document["provenance"].pop("generated_at", None)
+    return document
+
+
+async def test_the_recorded_result_text_is_what_the_server_itself_returned(cassette: Path) -> None:
+    async with (
+        build_replay_client(cassette) as boe,
+        Client(create_server(client=boe)) as mcp,
+    ):
+        direct = await mcp.call_tool("read_article", READ_ARTICLE)
+    expected = "\n".join(b.text for b in direct.content if isinstance(b, TextContent))
+    model = StubModel(tool_turn("t1", "read_article", READ_ARTICLE), final("42"))
+
+    transcript = await run_question(
+        question(),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    recorded = transcript.tool_calls[0].result_text
+    assert without_timestamp(recorded) == without_timestamp(expected)

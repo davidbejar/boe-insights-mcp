@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 # Models often bold the marker ("**ANSWER: 20**"), so leading emphasis characters are tolerated.
 _ANSWER_LINE = re.compile(r"^[\s*_]*ANSWER:(.*)$")
@@ -54,6 +54,9 @@ class Transcript(BaseModel):
     duration_seconds: float
     stopped_reason: str
     error: str | None
+    # "METHOD url" of each request the replay had no recording for. The server masks that failure
+    # as a generic tool error, so this is the only place a missing recording shows up.
+    replay_misses: list[str] = Field(default_factory=list)
 
     def answer_line(self) -> str | None:
         """The text after ``ANSWER:`` on the last line that starts with it, stripped.

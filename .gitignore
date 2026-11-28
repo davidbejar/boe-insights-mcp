@@ -45,3 +45,7 @@ htmlcov/
 *.swp
 *.swo
 *~
+
+# Evaluation results: raw transcripts stay local. To commit one summary on purpose, force-add it:
+#   git add -f evals/results/<run folder>/summary.md
+evals/results/

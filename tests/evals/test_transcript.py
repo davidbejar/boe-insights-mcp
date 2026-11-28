@@ -74,3 +74,19 @@ def test_json_round_trip_keeps_everything() -> None:
 def test_unknown_fields_are_rejected() -> None:
     with pytest.raises(ValueError, match="surprise"):
         Transcript.model_validate({**_transcript().model_dump(), "surprise": 1})
+
+
+def test_replay_misses_default_to_empty_and_survive_a_round_trip() -> None:
+    assert _transcript().replay_misses == []
+
+    original = _transcript(replay_misses=["GET https://www.boe.es/x"])
+    restored = Transcript.model_validate_json(original.model_dump_json())
+
+    assert restored.replay_misses == ["GET https://www.boe.es/x"]
+
+
+def test_a_transcript_written_before_replay_misses_existed_still_loads() -> None:
+    fields = _transcript().model_dump()
+    del fields["replay_misses"]
+
+    assert Transcript.model_validate(fields).replay_misses == []
