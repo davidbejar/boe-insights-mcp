@@ -26,11 +26,15 @@ import httpx
 from fastmcp import Client
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
+from boe_insights_mcp import clock
 from boe_insights_mcp.server import create_server
 from evals.replay import (
     DEFAULT_CASSETTE_DIR,
+    Cassette,
     RecordingTransport,
     build_recording_client,
+    frozen_clock,
+    frozen_instant,
 )
 
 __all__ = [
@@ -91,22 +95,29 @@ async def record_calls(
     )
     out(f"cassette: {cassette_dir}")
     ok = 0
+    # The calls run under the clock a replay will have: the cassette's own date (today for a new
+    # cassette). A call with a default date ("latest issue", omitted as_of) then asks for the same
+    # URLs now as in every later replay, even when this run extends an older cassette.
+    recorded_on = Cassette.load(cassette_dir).recorded_on or clock.madrid_today(clock.utc_now())
+    instant = frozen_instant(recorded_on)
+    assert instant is not None
     # One server for all calls: they share the client's in-memory cache, so a request that an
     # earlier call already made is not sent again (the cassette keeps it for the replay).
-    async with (
-        build_recording_client(cassette_dir, transport=transport) as boe_client,
-        Client(create_server(client=boe_client)) as mcp,
-    ):
-        for call in calls:
-            before = transport.new_recordings
-            try:
-                result = await mcp.call_tool(call.tool, call.arguments, raise_on_error=False)
-                failed = result.is_error
-            except Exception:  # an unknown tool or bad arguments raise instead of returning
-                failed = True
-            ok += not failed
-            added = transport.new_recordings - before
-            out(f"{call.tool} {'error' if failed else 'ok'} new recordings: {added}")
+    with frozen_clock(instant):
+        async with (
+            build_recording_client(cassette_dir, transport=transport) as boe_client,
+            Client(create_server(client=boe_client)) as mcp,
+        ):
+            for call in calls:
+                before = transport.new_recordings
+                try:
+                    result = await mcp.call_tool(call.tool, call.arguments, raise_on_error=False)
+                    failed = result.is_error
+                except Exception:  # an unknown tool or bad arguments raise instead of returning
+                    failed = True
+                ok += not failed
+                added = transport.new_recordings - before
+                out(f"{call.tool} {'error' if failed else 'ok'} new recordings: {added}")
     out(
         f"requests made: {transport.requests_sent} (limit {max_requests}), "
         f"new recordings: {transport.new_recordings}"

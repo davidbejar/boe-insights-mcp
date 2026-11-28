@@ -49,6 +49,18 @@ def test_usage_defaults_to_zero() -> None:
         ("ANSWER: BOE-A-2015-10566\n", "BOE-A-2015-10566"),
         ("ANSWER: one\n\nthanks", "one"),
         ("ANSWER:", ""),
+        ("`ANSWER: 20`", "20"),
+        ("**ANSWER**: 20", "20"),
+        ("**ANSWER:** 20", "20"),
+        ("Answer: 20", "20"),
+        ("> ANSWER: 20", "20"),
+        ("> **ANSWER:** `20`", "20"),
+        ("ANSWER:\n\n20", "20"),
+        ("ANSWER: **Sí**", "Sí"),
+        ("ANSWER: _Sí_", "Sí"),
+        ("ANSWER: 1\nANSWER:\n2", "2"),
+        ("ANSWER:\nANSWER: 3", "3"),
+        ("ANSWER: 4\nANSWER:", ""),
     ],
 )
 def test_answer_line(text: str, expected: str | None) -> None:
@@ -90,3 +102,13 @@ def test_a_transcript_written_before_replay_misses_existed_still_loads() -> None
     del fields["replay_misses"]
 
     assert Transcript.model_validate(fields).replay_misses == []
+
+
+def test_assistant_text_defaults_to_empty_and_survives_a_round_trip() -> None:
+    assert _transcript().assistant_text == ""
+
+    restored = Transcript.model_validate_json(
+        _transcript("last", assistant_text="first\nlast").model_dump_json()
+    )
+
+    assert (restored.final_text, restored.assistant_text) == ("last", "first\nlast")

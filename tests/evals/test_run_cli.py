@@ -17,6 +17,7 @@ from evals import run
 from evals.prompt import text_digest
 from evals.run import (
     EXIT_BUDGET,
+    EXIT_CIRCUIT,
     EXIT_ERRORS,
     EXIT_OK,
     EXIT_REFUSED,
@@ -335,7 +336,7 @@ def test_api_errors_are_recorded_listed_and_exit_with_their_own_code(
     record = json.loads((out / "run.json").read_text())
     assert code == EXIT_ERRORS
     assert record["runs_failed"] == [["q-a", 0, "RuntimeError: down"]]
-    assert len((out / "grades.jsonl").read_text().splitlines()) == 2
+    assert len((out / "grades.jsonl").read_text().splitlines()) == 3
     assert "1 failed with an API error" in (out / "summary.md").read_text()
 
 
@@ -357,3 +358,147 @@ def test_an_empty_question_file_and_zero_repeats_are_setup_errors(
     args, lines = command(cassette, questions_file, tmp_path, "--dry-run", "--repeats", "0")
     assert main(args, out=lines.append) == EXIT_SETUP
     assert "--repeats" in "\n".join(lines)
+
+
+# --limit: the smoke run.
+
+
+def test_limit_runs_only_the_first_n_selected_questions(
+    cassette: Path, questions_file: Path, tmp_path: Path
+) -> None:
+    args, lines = command(cassette, questions_file, tmp_path, "--dry-run", "--limit", "2")
+
+    assert main(args, out=lines.append) == EXIT_OK
+    assert "2 questions x 1 repeats = 2" in "\n".join(lines)
+
+
+def test_limit_applies_after_the_selection(
+    cassette: Path, questions_file: Path, tmp_path: Path
+) -> None:
+    args, lines = command(
+        cassette,
+        questions_file,
+        tmp_path,
+        "--yes",
+        "--questions",
+        "history",
+        "read",
+        "--limit",
+        "1",
+    )
+    model = Calls()
+
+    main(
+        args,
+        model_client_factory=model,
+        session_factory=open_replay_session(cassette),
+        out=lines.append,
+    )
+
+    record = json.loads((tmp_path / "out" / "run.json").read_text())
+    assert record["settings"]["questions"] == ["q-a"]
+    assert record["settings"]["limit"] == 1
+
+
+@pytest.mark.parametrize("value", ["0", "-1"])
+def test_a_limit_below_one_is_a_setup_error(
+    cassette: Path, questions_file: Path, tmp_path: Path, value: str
+) -> None:
+    args, lines = command(cassette, questions_file, tmp_path, "--dry-run", "--limit", value)
+
+    assert main(args, out=lines.append) == EXIT_SETUP
+    assert "--limit" in "\n".join(lines)
+
+
+# --max-tokens above what the SDK sends without streaming.
+
+
+def test_max_tokens_above_the_non_streaming_limit_is_refused_up_front(
+    cassette: Path, questions_file: Path, tmp_path: Path
+) -> None:
+    args, lines = command(cassette, questions_file, tmp_path, "--dry-run", "--max-tokens", "21334")
+
+    assert main(args, out=lines.append) == EXIT_SETUP
+    assert "21,333" in "\n".join(lines)
+
+
+def test_the_limit_itself_is_accepted(cassette: Path, questions_file: Path, tmp_path: Path) -> None:
+    args, lines = command(cassette, questions_file, tmp_path, "--dry-run", "--max-tokens", "21333")
+
+    assert main(args, out=lines.append) == EXIT_OK
+
+
+# The circuit breaker.
+
+
+def test_repeated_api_errors_stop_the_run_with_their_own_exit_code_and_message(
+    cassette: Path, questions_file: Path, tmp_path: Path
+) -> None:
+    args, lines = command(cassette, questions_file, tmp_path, "--yes", "--concurrency", "1")
+    model = Calls(StubModel(RuntimeError("400 bad request")))
+    args += ["--max-consecutive-errors", "2"]
+
+    code = main(
+        args,
+        model_client_factory=model,
+        session_factory=open_replay_session(cassette),
+        out=lines.append,
+    )
+
+    record = json.loads((tmp_path / "out" / "run.json").read_text())
+    assert code == EXIT_CIRCUIT != EXIT_ERRORS
+    assert len(model.model.requests) == 2
+    assert record["circuit_broken"] is True
+    assert record["not_run"] == [["q-hist", 0]]
+    assert "2 runs in a row ended with an API error" in "\n".join(lines)
+    assert "STOPPED" in (tmp_path / "out" / "summary.md").read_text()
+
+
+# What run.json records about the client, the clock and the limit.
+
+
+class DescribedStub(StubModel):
+    """A scripted model that describes its client settings like the real adapter."""
+
+    def describe(self) -> dict[str, Any]:
+        """Fixed settings."""
+        return {"sdk_version": "9.9", "max_retries": 3, "timeout_seconds": 900.0}
+
+
+def test_run_json_records_the_client_settings_and_the_frozen_clock(
+    cassette: Path, questions_file: Path, tmp_path: Path
+) -> None:
+    index = cassette / "cassette.json"
+    document = json.loads(index.read_text())
+    document["recorded_on"] = "2020-06-15"
+    index.write_text(json.dumps(document))
+    args, lines = command(cassette, questions_file, tmp_path, "--yes", "--limit", "1")
+
+    main(
+        args,
+        model_client_factory=lambda: DescribedStub(final("42")),
+        session_factory=open_replay_session(cassette),
+        out=lines.append,
+    )
+
+    record = json.loads((tmp_path / "out" / "run.json").read_text())
+    assert record["client"] == {"sdk_version": "9.9", "max_retries": 3, "timeout_seconds": 900.0}
+    assert record["clock_frozen_at"] == "2020-06-15T12:00:00+00:00"
+    assert "2020-06-15" in "\n".join(lines)
+
+
+def test_run_json_says_when_the_client_cannot_describe_itself(
+    cassette: Path, questions_file: Path, tmp_path: Path
+) -> None:
+    args, lines = command(cassette, questions_file, tmp_path, "--yes", "--limit", "1")
+
+    main(
+        args,
+        model_client_factory=Calls(),
+        session_factory=open_replay_session(cassette),
+        out=lines.append,
+    )
+
+    record = json.loads((tmp_path / "out" / "run.json").read_text())
+    assert "client" in record
+    assert "sdk_version" not in record["client"]

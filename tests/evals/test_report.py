@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
+
 from evals.graders import Grade
-from evals.report import GroupSummary, Summary, render_markdown, summarise
+from evals.report import GroupSummary, Summary, ended_normally, render_markdown, summarise
 from evals.transcript import ToolCall, Transcript, Usage
 
 
@@ -22,6 +24,9 @@ def make_pair(
     calls: int = 0,
     usage: Usage | None = None,
     repeat: int = 0,
+    stopped: str = "end_turn",
+    error: str | None = None,
+    misses: list[str] | None = None,
 ) -> tuple[Grade, Transcript]:
     """A grade and its transcript with the fields the report reads."""
     grade = Grade(
@@ -49,8 +54,9 @@ def make_pair(
         usage=usage or Usage(),
         turns=1,
         duration_seconds=1.0,
-        stopped_reason="end_turn",
-        error=None,
+        stopped_reason=stopped,
+        error=error,
+        replay_misses=misses or [],
     )
     return grade, transcript
 
@@ -144,7 +150,7 @@ def test_render_markdown_has_one_row_per_group_and_dashes_for_missing_rates() ->
         ]
     )
     text = render_markdown(summary)
-    lines = text.strip().splitlines()
+    lines = text.split("\n\n")[0].strip().splitlines()  # the main table, before the sections
     assert lines[0].startswith("| Arm | Model |")
     assert set(lines[1]) <= {"|", "-", " ", ":"}
     assert len(lines) == 2 + 2
@@ -162,3 +168,126 @@ def test_render_markdown_of_nothing_is_a_notice() -> None:
 
 def test_group_summary_is_a_model() -> None:
     assert GroupSummary.model_fields["arm"].annotation is str
+
+
+# ---------------------------------------------------------------- counts and denominators
+
+
+def test_every_rate_carries_its_counts() -> None:
+    summary = summarise(
+        [
+            make_pair("q1", correct=True, spans=1, verbatim=1, required=True),
+            make_pair("q2", correct=False, spans=2, verbatim=1, required=True),
+            make_pair("q3", correct=True, spans=0, required=False),
+            make_pair("q4", correct=True),
+        ]
+    )
+    counts = summary.groups[0].counts
+    assert (counts["accuracy"].hits, counts["accuracy"].total) == (3, 4)
+    assert (counts["verbatim"].hits, counts["verbatim"].total) == (1, 2)
+    assert (counts["quoted_when_required"].hits, counts["quoted_when_required"].total) == (2, 3)
+    assert (counts["attribution_text"].hits, counts["attribution_text"].total) == (4, 4)
+
+
+def test_render_shows_k_over_n_and_names_the_verbatim_denominator() -> None:
+    summary = summarise(
+        [
+            make_pair("q1", correct=True, spans=1, verbatim=1),
+            make_pair("q2", correct=False, spans=2, verbatim=1),
+            make_pair("q3", correct=True),
+        ]
+    )
+    text = render_markdown(summary)
+    assert "67% (2/3)" in text
+    assert "50% (1/2)" in text
+    assert "answers with quotes" in text.lower()
+
+
+# ---------------------------------------------------------------- runs that did not end normally
+
+
+@pytest.mark.parametrize(
+    ("stopped", "error", "misses", "normal"),
+    [
+        ("end_turn", None, [], True),
+        ("stop_sequence", None, [], True),
+        ("max_tokens", None, [], False),
+        ("max_turns", None, [], False),
+        ("max_tool_calls", None, [], False),
+        ("token_ceiling", None, [], False),
+        ("refusal", None, [], False),
+        ("refusal:cyber", None, [], False),
+        ("tool_use_without_blocks", None, [], False),
+        ("error", "boom", [], False),
+        ("end_turn", "boom", [], False),
+        ("end_turn", None, ["GET https://x"], False),
+    ],
+)
+def test_ended_normally(stopped: str, error: str | None, misses: list[str], normal: bool) -> None:
+    _, transcript = make_pair(stopped=stopped, error=error, misses=misses)
+    assert ended_normally(transcript) is normal
+
+
+def test_abnormal_runs_are_excluded_from_every_rate_and_listed() -> None:
+    summary = summarise(
+        [
+            make_pair("q1", correct=True),
+            make_pair("q2", correct=False, stopped="max_turns", attribution_text=False),
+            make_pair("q3", correct=False, stopped="error", error="500", informational=False),
+            make_pair("q4", correct=False, misses=["GET https://x"], attribution_link=False),
+        ]
+    )
+    (group,) = summary.groups
+    assert (group.runs, group.scored_runs, group.excluded_runs) == (4, 1, 3)
+    assert group.accuracy == 1.0
+    assert group.attribution_text_rate == 1.0
+    assert group.informational_rate == 1.0
+    assert (group.counts["accuracy"].hits, group.counts["accuracy"].total) == (1, 1)
+    assert {(run.question_id, run.reason) for run in summary.excluded} == {
+        ("q2", "max_turns"),
+        ("q3", "error: 500"),
+        ("q4", "replay misses: 1"),
+    }
+
+
+def test_group_counts_stopped_reasons_errors_and_replay_misses() -> None:
+    summary = summarise(
+        [
+            make_pair("q1"),
+            make_pair("q2"),
+            make_pair("q3", stopped="max_turns"),
+            make_pair("q4", stopped="error", error="x"),
+            make_pair("q5", misses=["a", "b"]),
+        ]
+    )
+    (group,) = summary.groups
+    assert group.stopped_reasons == {"end_turn": 3, "max_turns": 1, "error": 1}
+    assert (group.error_runs, group.replay_miss_runs) == (1, 1)
+
+
+def test_a_group_with_nothing_scored_has_undefined_rates() -> None:
+    summary = summarise([make_pair(stopped="max_turns")])
+    (group,) = summary.groups
+    assert group.scored_runs == 0
+    assert group.accuracy is None
+    assert "n/a" in render_markdown(summary)
+
+
+def test_render_lists_excluded_runs_apart_with_their_count() -> None:
+    text = render_markdown(
+        summarise([make_pair("q1"), make_pair("q2", stopped="refusal"), make_pair("q3", error="e")])
+    )
+    assert "Excluded runs: 2" in text
+    assert "q2" in text.split("Excluded runs")[1]
+    assert "refusal" in text
+    assert "Run health" in text
+
+
+def test_tokens_still_count_excluded_runs_because_they_were_spent() -> None:
+    summary = summarise(
+        [
+            make_pair("q1", usage=Usage(input_tokens=5)),
+            make_pair("q2", stopped="max_turns", usage=Usage(input_tokens=7)),
+        ]
+    )
+    assert summary.groups[0].input_tokens == 12

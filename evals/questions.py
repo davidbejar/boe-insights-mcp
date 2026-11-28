@@ -8,6 +8,7 @@ diagnostic only and is checked against the real server by ``unknown_tools``.
 from __future__ import annotations
 
 import json
+import unicodedata
 from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
@@ -26,6 +27,17 @@ class QuestionFileError(ValueError):
     """The question file cannot be read, is not JSON, or does not follow the schema."""
 
 
+# Polarity answers. Substring or number matching would accept "no derogada" for "derogada".
+_POLARITY_WORDS = frozenset({"si", "no", "yes"})
+
+
+def _polarity_word(text: str) -> str:
+    """``text`` lower-cased without accents, quotes or ``.,;:!?`` around it."""
+    decomposed = unicodedata.normalize("NFD", text.casefold())
+    bare = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return bare.strip(" \t\"'`«»“”.,;:!?*_")
+
+
 class Question(BaseModel):
     """One evaluation question with its verifiable answer."""
 
@@ -40,6 +52,18 @@ class Question(BaseModel):
     must_quote: bool = False
     evidence: str
     stable_because: str
+
+    @model_validator(mode="after")
+    def _polarity_uses_exact(self) -> Question:
+        """Reject a yes/no expected answer that is not matched with ``exact``."""
+        if self.match != "exact" and any(
+            _polarity_word(item) in _POLARITY_WORDS for item in self.expected
+        ):
+            raise ValueError(
+                f"question {self.id}: a yes/no answer (sí/si/no/yes) must use match: exact, "
+                f"not {self.match}"
+            )
+        return self
 
 
 class QuestionSet(BaseModel):

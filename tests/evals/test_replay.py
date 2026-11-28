@@ -6,10 +6,13 @@ The "real" network is always an ``httpx.MockTransport`` here, so nothing leaves 
 from __future__ import annotations
 
 import json
+import re
+from datetime import date
 from pathlib import Path
 
 import httpx
 import pytest
+from pydantic import ValidationError
 
 from boe_insights_mcp.client import BASE_URL
 from evals.replay import (
@@ -181,10 +184,10 @@ async def test_index_format_and_body_file_names(
 ) -> None:
     await send(recorder, get(f"{SEARCH}?limit=5"))
 
-    entries = json.loads((tmp_path / CASSETTE_INDEX).read_text("utf-8"))
+    index = json.loads((tmp_path / CASSETTE_INDEX).read_text("utf-8"))
 
-    assert isinstance(entries, list)
-    [entry] = entries
+    assert set(index) == {"recorded_on", "entries"}
+    [entry] = index["entries"]
     assert set(entry) == {
         "method",
         "url",
@@ -338,3 +341,95 @@ def test_refusal_reason_names_the_rule() -> None:
 
 def test_a_missing_cassette_directory_is_an_empty_cassette(tmp_path: Path) -> None:
     assert ReplayTransport(tmp_path / "nowhere").unused() == []
+
+
+# The body file name comes from the index, which is a file on disk: it must never leave the folder.
+
+
+def write_index(directory: Path, body_file: str) -> None:
+    """Write a one-entry index naming ``body_file``."""
+    entry = {
+        "method": "GET",
+        "url": f"{SEARCH}?limit=5",
+        "accept": JSON,
+        "status": 200,
+        "content_type": JSON,
+        "body_file": body_file,
+        "recorded_at": "2026-01-01T00:00:00Z",
+    }
+    index = {"recorded_on": "2026-01-01", "entries": [entry]}
+    (directory / CASSETTE_INDEX).write_text(json.dumps(index), encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "../outside.txt",
+        "../" + "a" * 24 + ".body",
+        "/etc/passwd",
+        "sub/" + "a" * 24 + ".body",
+        "a" * 24 + ".txt",
+        "A" * 24 + ".body",
+        "abc.body",
+        "",
+    ],
+)
+def test_a_body_file_that_is_not_a_recorder_name_is_rejected_on_load(
+    tmp_path: Path, name: str
+) -> None:
+    (tmp_path.parent / "outside.txt").write_text("secret")
+    write_index(tmp_path, name)
+
+    with pytest.raises(ValidationError):
+        Cassette.load(tmp_path)
+
+
+async def test_a_replay_never_serves_a_file_outside_the_cassette_directory(
+    tmp_path: Path,
+) -> None:
+    cassette_dir = tmp_path / "cassette"
+    cassette_dir.mkdir()
+    secret = tmp_path / ("a" * 24 + ".body")
+    secret.write_text("secret")
+    # A symlink with a valid name that points out of the folder passes the name pattern, so only
+    # the resolved-path check can stop it.
+    (cassette_dir / ("a" * 24 + ".body")).symlink_to(secret)
+    write_index(cassette_dir, "a" * 24 + ".body")
+
+    with pytest.raises(ValueError, match="outside"):
+        await send(ReplayTransport(cassette_dir), get(f"{SEARCH}?limit=5"))
+
+
+def test_the_names_the_recorder_generates_match_the_pattern(tmp_path: Path) -> None:
+    from evals.replay import BODY_FILE_PATTERN
+
+    cassette = Cassette(tmp_path, [])
+    cassette.add(
+        method="GET", url=f"{SEARCH}?limit=5", accept=JSON, status=200, content_type="", body=b"x"
+    )
+
+    assert re.fullmatch(BODY_FILE_PATTERN, cassette.entries[0].body_file)
+
+
+# One date for the whole cassette: the clock of a replay.
+
+
+async def test_the_first_recording_sets_recorded_on_and_later_ones_keep_it(
+    tmp_path: Path, recorder: RecordingTransport
+) -> None:
+    await send(recorder, get(f"{SEARCH}?limit=5"))
+    first = Cassette.load(tmp_path).recorded_on
+    index = json.loads((tmp_path / CASSETTE_INDEX).read_text("utf-8"))
+    index["recorded_on"] = "2020-06-15"
+    (tmp_path / CASSETTE_INDEX).write_text(json.dumps(index), encoding="utf-8")
+
+    await send(
+        RecordingTransport(httpx.MockTransport(Upstream()), tmp_path), get(f"{SEARCH}?limit=6")
+    )
+
+    assert isinstance(first, date)
+    assert Cassette.load(tmp_path).recorded_on == date(2020, 6, 15)
+
+
+def test_a_cassette_without_an_index_has_no_recorded_on(tmp_path: Path) -> None:
+    assert Cassette.load(tmp_path).recorded_on is None

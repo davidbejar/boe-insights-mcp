@@ -28,9 +28,18 @@ def test_the_neutral_frame_says_nothing_about_what_the_experiment_measures(frame
     assert "boe.es" not in lowered
 
 
-def test_the_frame_asks_for_the_answer_line() -> None:
-    assert "ANSWER: <short answer>" in FRAME
-    assert "ANSWER: <short answer>" in FRAME_WITHOUT_INSTRUCTIONS
+@pytest.mark.parametrize("frame", [FRAME, FRAME_WITHOUT_INSTRUCTIONS])
+def test_the_frame_shows_the_answer_format_on_its_own_line_without_backticks(frame: str) -> None:
+    # Backticks invite the model to copy them, which breaks the "line starts with ANSWER:" parse.
+    assert "`" not in frame
+    assert frame.endswith("in exactly this form:\nANSWER: <short answer>")
+    assert frame.splitlines()[-1] == "ANSWER: <short answer>"
+
+
+def test_the_two_frames_differ_only_in_how_they_name_the_server() -> None:
+    assert FRAME.replace("the MCP server described below", "an MCP server") == (
+        FRAME_WITHOUT_INSTRUCTIONS
+    )
 
 
 def test_current_returns_the_servers_text_unchanged(tmp_path: Path) -> None:

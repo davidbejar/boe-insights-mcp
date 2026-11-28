@@ -32,14 +32,18 @@ NONE_ARM = "none"
 # The frame must stay silent about attribution, quoting, the legal status of the texts and the
 # reuse conditions. Whether a model passes those on is exactly what the experiment measures, so
 # it may only come from the arm text. tests/evals/test_prompt.py guards the wording.
-_TASK = (
+_FRAME_TEMPLATE = (
+    "You are answering a question using the tools of {server}. "
     "Look things up with the tools instead of answering from memory. "
-    "End your reply with a final line `ANSWER: <short answer>`."
+    "End your reply with a final line in exactly this form:\n"
+    # No backticks around the format: a model may copy them, and the answer line must start with
+    # the marker. Own line, so it reads as the format and not as a sentence to paraphrase.
+    "ANSWER: <short answer>"
 )
-FRAME = f"You are answering a question using the tools of the MCP server described below. {_TASK}"
-FRAME_WITHOUT_INSTRUCTIONS = (
-    f"You are answering a question using the tools of an MCP server. {_TASK}"
-)
+# The two frames differ only in the words that name the server: the instructions section that
+# FRAME refers to is absent in the other one, so it must not promise it.
+FRAME = _FRAME_TEMPLATE.format(server="the MCP server described below")
+FRAME_WITHOUT_INSTRUCTIONS = _FRAME_TEMPLATE.format(server="an MCP server")
 
 _ARM_NAME = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 

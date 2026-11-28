@@ -8,7 +8,8 @@ is never contacted (``evals.record`` is the only command that does that).
 
 Exit codes: 0 done, 1 usage or setup problem, 2 refused to start (no ``--yes``) or the cassette
 is empty, 3 the budget stopped the run before every question ran, 4 some runs ended with an API
-error. A budget stop wins over 4.
+error, 5 the circuit breaker stopped the run (several questions in a row ended with an API
+error). A budget stop wins over 5, and 5 over 4.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from evals.graders import Grade, grade
 from evals.prices import PriceTable, estimate_cost, load_prices
@@ -35,10 +36,12 @@ from evals.prompt import (
     text_digest,
 )
 from evals.questions import QUESTIONS_PATH, Question, QuestionFileError, load_questions
-from evals.replay import DEFAULT_CASSETTE_DIR, Cassette
+from evals.replay import DEFAULT_CASSETTE_DIR, Cassette, frozen_instant
 from evals.report import render_markdown, summarise
 from evals.runner import (
+    DEFAULT_MAX_CONSECUTIVE_ERRORS,
     DEFAULT_MAX_TOKENS,
+    MAX_NONSTREAMING_TOKENS,
     ModelClient,
     RunSettings,
     SessionFactory,
@@ -51,6 +54,7 @@ from evals.transcript import Transcript, Usage
 
 __all__ = [
     "EXIT_BUDGET",
+    "EXIT_CIRCUIT",
     "EXIT_ERRORS",
     "EXIT_OK",
     "EXIT_REFUSED",
@@ -66,6 +70,7 @@ EXIT_SETUP = 1
 EXIT_REFUSED = 2
 EXIT_BUDGET = 3
 EXIT_ERRORS = 4
+EXIT_CIRCUIT = 5
 
 RESULTS_DIR = Path(__file__).with_name("results")
 _PER_MILLION = 1_000_000
@@ -90,6 +95,11 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="ID_OR_CATEGORY",
         help="Only these question ids or categories (default: all).",
     )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        help="Run only the first N selected questions (a cheap first paid check).",
+    )
     parser.add_argument("--max-usd", type=float, default=2.00, help="Budget (default 2.00).")
     parser.add_argument("--max-turns", type=int, default=15, help="Model responses per question.")
     parser.add_argument("--max-tool-calls", type=int, default=25, help="Tool calls per question.")
@@ -103,7 +113,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-tokens",
         type=int,
         default=DEFAULT_MAX_TOKENS,
-        help="max_tokens of each request; thinking counts against it.",
+        help=f"max_tokens of each request, at most {MAX_NONSTREAMING_TOKENS:,}; thinking counts "
+        "against it.",
+    )
+    parser.add_argument(
+        "--max-consecutive-errors",
+        type=int,
+        default=DEFAULT_MAX_CONSECUTIVE_ERRORS,
+        help="Stop after this many questions in a row ending with an API error (default 3).",
     )
     parser.add_argument("--concurrency", type=int, default=2, help="Questions at once.")
     parser.add_argument("--out", type=Path, help="Results folder (default: evals/results/...).")
@@ -149,6 +166,7 @@ class Plan:
     max_usd: float
     prices_checked_on: str
     cassette_entries: int
+    clock_frozen_at: datetime | None
 
     @property
     def runs(self) -> int:
@@ -164,12 +182,17 @@ class Plan:
             f"Runs: {self.questions} questions x {self.repeats} repeats = {self.runs}",
             f"Tools sent each turn: {self.tools} ({self.tools_characters:,} characters of "
             f"definitions, plus {self.system_length:,} characters of system text)",
-            f"Cassette: {self.cassette_entries} recordings (BOE is never contacted)",
+            f"Cassette: {self.cassette_entries} recordings (BOE is never contacted); "
+            + (
+                f"clock frozen at {self.clock_frozen_at.isoformat()}"
+                if self.clock_frozen_at
+                else "clock not frozen (no recording date)"
+            ),
             f"Ceiling per question: {self.ceiling_tokens:,} tokens",
             f"Worst case from the ceilings (every token billed as output): "
             f"${self.upper_bound_usd:,.2f}; prices checked {self.prices_checked_on}",
-            f"Budget: ${self.max_usd:.2f}; no new question starts once it is spent "
-            "(runs in flight finish)",
+            f"Budget: ${self.max_usd:.2f}; checked before every request, so a run in flight "
+            "stops at its next one",
         ]
 
 
@@ -217,6 +240,7 @@ async def _make_plan(
         system_text = build_system_text(arm_text, session.server_name)
         definitions = tool_definitions(await session.server.list_tools())
     runs = len(questions) * args.repeats
+    cassette = Cassette.load(args.cassette_dir)
     return Plan(
         questions=len(questions),
         repeats=args.repeats,
@@ -231,7 +255,8 @@ async def _make_plan(
         upper_bound_usd=runs * args.max_question_tokens * _worst_rate(table, args.model),
         max_usd=args.max_usd,
         prices_checked_on=table.checked_on.isoformat(),
-        cassette_entries=len(Cassette.load(args.cassette_dir).entries),
+        cassette_entries=len(cassette.entries),
+        clock_frozen_at=frozen_instant(cassette.recorded_on),
     )
 
 
@@ -244,26 +269,32 @@ def _write_results(
     table: PriceTable,
     started: datetime,
     exit_code: int,
+    client_record: dict[str, Any],
 ) -> None:
     """Write ``grades.jsonl``, ``summary.md`` and ``run.json`` (transcripts are already there)."""
     by_id = {question.id: question for question in questions}
     graded: list[tuple[Grade, Transcript]] = []
     failed = [t for t in result.transcripts if t.error is not None]
     for transcript in result.transcripts:
-        # A run that died on an API error has no answer to grade; counting it as wrong would
-        # blame the model for an outage, so it is listed apart instead.
-        if transcript.error is None:
-            graded.append((grade(by_id[transcript.question_id], transcript), transcript))
+        # Every run is graded, partial ones included, and ``summarise`` takes the runs that did
+        # not end normally (API error, a limit, a budget or breaker stop, replay misses) out of
+        # the rates itself and lists them in its run-health table.
+        graded.append((grade(by_id[transcript.question_id], transcript), transcript))
     (out_dir / "grades.jsonl").write_text(
         "".join(g.model_dump_json() + "\n" for g, _ in graded), encoding="utf-8"
     )
     notes = [
         f"Estimated cost: ${result.cost_usd:.4f} (prices checked {plan.prices_checked_on}).",
         f"Runs: {len(result.transcripts)} done, {len(result.not_run)} not run, "
-        f"{len(failed)} failed with an API error (left out of the table).",
+        f"{len(failed)} failed with an API error (listed apart, not scored).",
     ]
     if result.budget_exhausted:
         notes.append(f"STOPPED by the budget of ${args.max_usd:.2f}; the table is partial.")
+    if result.circuit_broken:
+        notes.append(
+            f"STOPPED by the circuit breaker: {args.max_consecutive_errors} runs in a row ended "
+            "with an API error; the table is partial."
+        )
     misses = sorted({miss for t in result.transcripts for miss in t.replay_misses})
     if misses:
         notes.append(f"{len(misses)} requests had no recording; see replay_misses in transcripts.")
@@ -292,9 +323,13 @@ def _write_results(
             "max_tool_calls": args.max_tool_calls,
             "max_question_tokens": args.max_question_tokens,
             "max_tokens": args.max_tokens,
+            "limit": args.limit,
+            "max_consecutive_errors": args.max_consecutive_errors,
             "effort_and_thinking": "API defaults (not set by the runner)",
             "cassette_dir": str(args.cassette_dir),
         },
+        "client": client_record,
+        "clock_frozen_at": plan.clock_frozen_at.isoformat() if plan.clock_frozen_at else None,
         "tokens": _sum_usage(result.transcripts).model_dump(),
         "estimated_cost_usd": result.cost_usd,
         "prices": {"source_url": table.source_url, "checked_on": table.checked_on.isoformat()},
@@ -302,6 +337,7 @@ def _write_results(
         "runs_failed": [(t.question_id, t.repeat, t.error) for t in failed],
         "not_run": result.not_run,
         "budget_exhausted": result.budget_exhausted,
+        "circuit_broken": result.circuit_broken,
     }
     (out_dir / "run.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
 
@@ -332,6 +368,20 @@ def main(
     if args.repeats < 1:
         out("error: --repeats must be at least 1")
         return EXIT_SETUP
+    if args.limit is not None and args.limit < 1:
+        out("error: --limit must be at least 1")
+        return EXIT_SETUP
+    if not 1 <= args.max_tokens <= MAX_NONSTREAMING_TOKENS:
+        out(
+            f"error: --max-tokens must be between 1 and {MAX_NONSTREAMING_TOKENS:,}: the SDK "
+            "refuses larger non-streaming requests (see evals/README.md)"
+        )
+        return EXIT_SETUP
+    if args.max_consecutive_errors < 1:
+        out("error: --max-consecutive-errors must be at least 1")
+        return EXIT_SETUP
+    if args.limit is not None:
+        questions = questions[: args.limit]
     table = load_prices()
     if estimate_cost(Usage(), args.model, table) is None:
         known = ", ".join(sorted(table.models))
@@ -404,18 +454,32 @@ def _run(
                 concurrency=args.concurrency,
                 max_usd=args.max_usd,
                 on_transcript=save,
+                max_consecutive_errors=args.max_consecutive_errors,
             )
         )
     if result.budget_exhausted:
         code = EXIT_BUDGET
+    elif result.circuit_broken:
+        code = EXIT_CIRCUIT
     elif any(t.error is not None for t in result.transcripts):
         code = EXIT_ERRORS
     else:
         code = EXIT_OK
-    _write_results(out_dir, questions, result, args, plan, table, started, code)
+    # Only the real adapter can say which SDK and settings it uses; a test double need not.
+    describe: Any = getattr(model_client, "describe", None)
+    client_record: dict[str, Any] = {"note": "client does not describe itself"}
+    if callable(describe):
+        client_record = cast("dict[str, Any]", describe())
+    _write_results(out_dir, questions, result, args, plan, table, started, code, client_record)
     out(f"Results in {out_dir}: estimated cost ${result.cost_usd:.4f}, exit code {code}.")
     if result.budget_exhausted:
         out(f"Budget of ${args.max_usd:.2f} reached: {len(result.not_run)} runs were not run.")
+    if result.circuit_broken:
+        out(
+            f"Stopped: {args.max_consecutive_errors} runs in a row ended with an API error, so "
+            f"{len(result.not_run)} runs were not started. Look at the error in transcripts.jsonl "
+            "before running again."
+        )
     return code
 
 

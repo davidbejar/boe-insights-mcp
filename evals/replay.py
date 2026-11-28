@@ -4,8 +4,12 @@ An evaluation runs a language model against the server in process. To keep runs 
 free of BOE traffic, the HTTP responses a question needs are recorded once into a *cassette* and
 served from it afterwards.
 
-Cassette format: a directory holding ``cassette.json`` (a list of :class:`CassetteEntry`) and one
-body file per entry, named from a hash of the canonical request. Bodies are stored byte for byte.
+Cassette format: a directory holding ``cassette.json`` (``{"recorded_on": date, "entries":
+[CassetteEntry, ...]}``) and one body file per entry, named from a hash of the canonical request.
+Bodies are stored byte for byte. ``recorded_on`` is the one calendar date of the cassette: tool
+results depend on "today" (default ``as_of``, the latest gazette issue, ``generated_at``), so a
+replay freezes the clock at that date (:func:`frozen_clock`) and the recorder works under the same
+frozen clock, which keeps default-date requests identical in both.
 An entry matches on method, canonical URL (query parameters sorted) and the request ``Accept``
 header: the BOE selects the format by ``Accept`` (api-notes 9), so the same URL asked for JSON and
 for XML are different recordings.
@@ -22,21 +26,24 @@ from __future__ import annotations
 import hashlib
 import json
 import posixpath
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager
+from datetime import UTC, date, datetime, time
 from pathlib import Path
+from unittest import mock
 from urllib.parse import parse_qsl, quote, unquote, urlencode
 
 import httpx
-from pydantic import BaseModel, TypeAdapter
+from pydantic import BaseModel, Field
 
+from boe_insights_mcp import clock
 from boe_insights_mcp.cache import MemoryCache
 from boe_insights_mcp.client import BASE_URL, BoeClient
 from boe_insights_mcp.ratelimit import RateLimiter
 from boe_insights_mcp.settings import Settings
 
 __all__ = [
+    "BODY_FILE_PATTERN",
     "CASSETTE_INDEX",
     "DEFAULT_CASSETTE_DIR",
     "Cassette",
@@ -49,6 +56,8 @@ __all__ = [
     "build_recording_client",
     "build_replay_client",
     "canonical_url",
+    "frozen_clock",
+    "frozen_instant",
     "refusal_reason",
 ]
 
@@ -68,7 +77,9 @@ _TRANSIENT_STATUSES = frozenset({429, 502, 503, 504})
 # Headers that describe how the original body travelled; the replayed body is already decoded.
 _BODY_HEADERS = frozenset({"content-encoding", "content-length", "transfer-encoding"})
 
-_ENTRIES = TypeAdapter(list["CassetteEntry"])
+# Exactly what ``_body_file`` generates: 24 lowercase hex digits and ``.body``. The index is a
+# file on disk, so a name read from it is never trusted as a path.
+BODY_FILE_PATTERN = r"[0-9a-f]{24}\.body"
 
 
 class UnrecordedRequest(Exception):
@@ -98,8 +109,8 @@ class CassetteEntry(BaseModel):
     status: int
     content_type: str
     """The response ``Content-Type``, ``""`` when absent."""
-    body_file: str
-    """File name of the body inside the cassette directory."""
+    body_file: str = Field(pattern=rf"^{BODY_FILE_PATTERN}$")
+    """File name of the body inside the cassette directory (a recorder-generated name only)."""
     recorded_at: datetime
 
 
@@ -122,13 +133,26 @@ def _body_file(key: tuple[str, str, str]) -> str:
     return f"{digest[:24]}.body"
 
 
+class _Index(BaseModel):
+    """The content of ``cassette.json``."""
+
+    recorded_on: date | None
+    entries: list[CassetteEntry]
+
+
 class Cassette:
     """The recordings in one directory: the index in memory, the bodies on disk."""
 
-    def __init__(self, directory: Path, entries: list[CassetteEntry]) -> None:
-        """Wrap ``entries`` already read from ``directory``; use :meth:`load` to read them."""
+    def __init__(
+        self, directory: Path, entries: list[CassetteEntry], recorded_on: date | None = None
+    ) -> None:
+        """Wrap ``entries`` already read from ``directory``; use :meth:`load` to read them.
+
+        ``recorded_on`` is the cassette's one date (``None`` until the first recording).
+        """
         self.directory = directory
         self.entries = entries
+        self.recorded_on = recorded_on
         self._by_key = {_key(entry.method, entry.url, entry.accept): entry for entry in entries}
 
     @classmethod
@@ -137,15 +161,23 @@ class Cassette:
         index = directory / CASSETTE_INDEX
         if not index.is_file():
             return cls(directory, [])
-        return cls(directory, _ENTRIES.validate_json(index.read_bytes()))
+        document = _Index.model_validate_json(index.read_bytes())
+        return cls(directory, document.entries, document.recorded_on)
 
     def find(self, method: str, url: str, accept: str) -> CassetteEntry | None:
         """The entry recorded for this request, or ``None``."""
         return self._by_key.get(_key(method, url, accept))
 
     def read_body(self, entry: CassetteEntry) -> bytes:
-        """The stored bytes of ``entry``'s response body."""
-        return (self.directory / entry.body_file).read_bytes()
+        """The stored bytes of ``entry``'s response body.
+
+        Raises ``ValueError`` when the file resolves outside the cassette directory (a symlink,
+        say): the name pattern already rules out ``..`` and separators, this rules out the rest.
+        """
+        path = (self.directory / entry.body_file).resolve()
+        if not path.is_relative_to(self.directory.resolve()):
+            raise ValueError(f"body file {entry.body_file!r} is outside the cassette directory")
+        return path.read_bytes()
 
     def add(
         self,
@@ -175,15 +207,78 @@ class Cassette:
             recorded_at=datetime.now(UTC),
         )
         self.directory.mkdir(parents=True, exist_ok=True)
+        if self.recorded_on is None:
+            self.recorded_on = clock.madrid_today(clock.utc_now())
         # Body first, index second, index through a rename: an interrupted run leaves either the
         # old index or the new one, never an index entry whose body is missing.
         (self.directory / entry.body_file).write_bytes(body)
         self.entries.append(entry)
         self._by_key[key] = entry
         scratch = self.directory / f"{CASSETTE_INDEX}.tmp"
-        scratch.write_bytes(_ENTRIES.dump_json(self.entries, indent=2))
+        document = _Index(recorded_on=self.recorded_on, entries=self.entries)
+        scratch.write_bytes(document.model_dump_json(indent=2).encode("utf-8"))
         scratch.replace(self.directory / CASSETTE_INDEX)
         return True
+
+
+def frozen_instant(recorded_on: date | None) -> datetime | None:
+    """The instant a replay's clock is frozen at: noon UTC on ``recorded_on``, or ``None``.
+
+    Noon UTC is the same calendar day in Madrid (one or two hours ahead), so the Madrid "today" of
+    the frozen clock is exactly ``recorded_on`` whatever the season.
+    """
+    if recorded_on is None:
+        return None
+    return datetime.combine(recorded_on, time(12, 0), tzinfo=UTC)
+
+
+class _FrozenClock:
+    """The refcounted state of the process-wide clock patch."""
+
+    instant: datetime | None = None
+    users = 0
+    patcher: mock._patch[type[datetime]] | None = None  # pyright: ignore[reportPrivateUsage]
+
+
+@contextmanager
+def frozen_clock(instant: datetime) -> Iterator[None]:
+    """Make the server's clock (``boe_insights_mcp.clock``) read ``instant`` for the duration.
+
+    Every ``utc_now`` and ``madrid_today`` default (``generated_at``, an omitted ``as_of``, the
+    latest gazette issue) then answers from the cassette's own date. The patch replaces the
+    ``datetime`` name inside ``boe_insights_mcp.clock`` (the only place under ``src`` that reads
+    the wall clock) and nothing in ``src`` changes.
+
+    The patch is process wide, not per task: questions of one suite run concurrently on one
+    event loop and all replay the same cassette, so they all want the same instant. The patch
+    is reference counted, so overlapping sessions share it and the last one out restores the
+    real clock. Two different instants at once are refused rather than silently mixed.
+    """
+    state = _FrozenClock
+    if state.users and state.instant != instant:
+        raise RuntimeError(f"the clock is already frozen at {state.instant}, not {instant}")
+    if not state.users:
+
+        class Frozen(datetime):
+            """``datetime`` whose ``now`` returns the frozen instant."""
+
+            @classmethod
+            def now(cls, tz=None):  # type: ignore[no-untyped-def,override]
+                """The frozen instant, in ``tz`` when given (naive UTC otherwise, as ``now()``)."""
+                return instant.astimezone(tz) if tz is not None else instant.replace(tzinfo=None)
+
+        state.patcher = mock.patch.object(clock, "datetime", Frozen)
+        state.patcher.start()
+        state.instant = instant
+    state.users += 1
+    try:
+        yield
+    finally:
+        state.users -= 1
+        if not state.users and state.patcher is not None:
+            state.patcher.stop()
+            state.patcher = None
+            state.instant = None
 
 
 def _accept(request: httpx.Request) -> str:
@@ -197,6 +292,8 @@ class ReplayTransport(httpx.AsyncBaseTransport):
     def __init__(self, cassette_dir: Path) -> None:
         """Load the cassette in ``cassette_dir`` (a missing one is empty)."""
         self._cassette = Cassette.load(cassette_dir)
+        self.recorded_on = self._cassette.recorded_on
+        """The cassette's date, which a session freezes the clock at (``None`` when empty)."""
         self.hits: dict[str, int] = {}
         """Number of times each entry was served, by body file name."""
         self.misses: list[str] = []

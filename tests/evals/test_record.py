@@ -323,3 +323,39 @@ def test_the_default_request_limit_is_100(
 
     assert args.max_requests == 100
     assert args.dry_run is False
+
+
+# The recorder and the replay share one frozen clock, so a default-date request is the same in both.
+
+
+def set_recorded_on(directory: Path, day: str) -> None:
+    """Rewrite the cassette's one date, as if it had been recorded on ``day``."""
+    path = directory / "cassette.json"
+    index = json.loads(path.read_text("utf-8"))
+    index["recorded_on"] = day
+    path.write_text(json.dumps(index), encoding="utf-8")
+
+
+async def test_a_recording_extending_an_old_cassette_asks_for_the_date_of_that_cassette(
+    tmp_path: Path, boe: FakeBoe
+) -> None:
+    transport = httpx.MockTransport(boe)
+    await record_calls(
+        [ToolCall(tool="get_law_overview", arguments={"law_id": LEY_40})],
+        tmp_path,
+        inner=transport,
+        out=lambda _: None,
+    )
+    set_recorded_on(tmp_path, "2020-06-15")
+
+    # A call whose date is "today": the latest daily issue.
+    await record_calls(
+        [ToolCall(tool="get_daily_summary", arguments={})],
+        tmp_path,
+        inner=transport,
+        out=lambda _: None,
+    )
+
+    urls = [entry.url for entry in Cassette.load(tmp_path).entries]
+    assert any("20200615" in url for url in urls), urls
+    assert Cassette.load(tmp_path).recorded_on.isoformat() == "2020-06-15"  # type: ignore[union-attr]

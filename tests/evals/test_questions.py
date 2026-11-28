@@ -96,6 +96,24 @@ def test_invalid_field_values_are_rejected(tmp_path: Path, override: dict[str, A
         load_questions(_write(tmp_path, [_question(**override)]))
 
 
+@pytest.mark.parametrize("word", ["sí", "Si", "NO", "yes", "«Sí».", "no."])
+@pytest.mark.parametrize("match", ["contains_all", "number", "date"])
+def test_a_yes_no_answer_must_use_exact_matching(tmp_path: Path, word: str, match: str) -> None:
+    path = _write(tmp_path, [_question(expected=[word], match=match)])
+    with pytest.raises(QuestionFileError, match=r"exact"):
+        load_questions(path)
+
+
+def test_a_yes_no_answer_with_exact_matching_is_accepted(tmp_path: Path) -> None:
+    path = _write(tmp_path, [_question(expected=["sí", "si", "yes"], match="exact")])
+    assert load_questions(path).questions[0].match == "exact"
+
+
+def test_a_phrase_that_merely_contains_a_yes_no_word_is_accepted(tmp_path: Path) -> None:
+    path = _write(tmp_path, [_question(expected=["no derogada"], match="contains_all")])
+    assert load_questions(path).questions[0].match == "contains_all"
+
+
 def test_unsupported_version_is_rejected(tmp_path: Path) -> None:
     with pytest.raises(QuestionFileError, match="version"):
         load_questions(_write(tmp_path, [], version=2))
@@ -146,3 +164,35 @@ async def test_committed_questions_only_expect_real_tools(router: respx.MockRout
             real = {tool.name for tool in await mcp.list_tools()}
     assert real, "the server lists no tools"
     assert unknown_tools(load_questions(QUESTIONS_PATH), real) == {}
+
+
+def test_committed_contains_all_questions_accept_their_answer_and_reject_a_negated_one() -> None:
+    from evals.graders import grade_fact
+    from evals.transcript import Transcript, Usage
+
+    def transcript(answer: str) -> Transcript:
+        """A transcript whose final line is ``ANSWER: <answer>``."""
+        return Transcript(
+            question_id="q",
+            arm="a",
+            model="m",
+            repeat=0,
+            final_text=f"ANSWER: {answer}",
+            tool_calls=[],
+            usage=Usage(),
+            turns=1,
+            duration_seconds=0.0,
+            stopped_reason="end_turn",
+            error=None,
+        )
+
+    checked = 0
+    for question in load_questions(QUESTIONS_PATH).questions:
+        if question.match != "contains_all":
+            continue
+        checked += 1
+        answer = ", ".join(question.expected)
+        assert grade_fact(question, transcript(answer)).correct, question.id
+        assert not grade_fact(question, transcript(f"no {answer}")).correct, question.id
+        assert not grade_fact(question, transcript(f"fuera de {answer}")).correct, question.id
+    assert checked

@@ -88,7 +88,7 @@
       "category": "read",
       "question": "¿Qué dice literalmente el artículo 46 bis de la Ley 40/2015, de Régimen Jurídico del Sector Público, en su redacción vigente el 1 de enero de 2020? Cita el texto. En la línea ANSWER indica solo dónde deben ubicarse y prestarse los sistemas de información que menciona.",
       "expected": [
-        "Unión Europea"
+        "territorio de la Unión Europea"
       ],
       "match": "contains_all",
       "tools_expected": [

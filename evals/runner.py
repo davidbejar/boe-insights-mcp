@@ -16,7 +16,7 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import AsyncIterator, Callable, Sequence
-from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from contextlib import AbstractAsyncContextManager, asynccontextmanager, nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
@@ -28,14 +28,22 @@ from boe_insights_mcp.server import create_server
 from evals.prices import PriceTable, estimate_cost, load_prices
 from evals.prompt import ARMS_DIR, ArmError, build_system_text, resolve_arm_text
 from evals.questions import Question
-from evals.replay import DEFAULT_CASSETTE_DIR, ReplayTransport, build_replay_client
+from evals.replay import (
+    DEFAULT_CASSETTE_DIR,
+    ReplayTransport,
+    build_replay_client,
+    frozen_clock,
+    frozen_instant,
+)
 from evals.transcript import ToolCall, Transcript, Usage
 
 if TYPE_CHECKING:
     from mcp_types import Tool
 
 __all__ = [
+    "DEFAULT_MAX_CONSECUTIVE_ERRORS",
     "DEFAULT_MAX_TOKENS",
+    "MAX_NONSTREAMING_TOKENS",
     "CostMeter",
     "ModelClient",
     "ModelResponse",
@@ -52,8 +60,21 @@ __all__ = [
 
 DEFAULT_MAX_TOKENS = 16_000
 """Per response. Thinking tokens count against it, so a small value would show up as
-``max_tokens`` stops that look like model failures; 16 000 also stays under the size at which the
-SDK refuses a non-streaming request."""
+``max_tokens`` stops that look like model failures; 16 000 also stays under
+:data:`MAX_NONSTREAMING_TOKENS`."""
+
+MAX_NONSTREAMING_TOKENS = 21_333
+"""The largest ``max_tokens`` the adapter can send without streaming. The SDK refuses more, in
+``anthropic._base_client.BaseClient._calculate_nonstreaming_timeout`` (anthropic 2.14): it takes
+the expected time as ``3600 s * max_tokens / 128_000`` and raises "Streaming is required" when
+that is over 600 s, i.e. when ``max_tokens > 21_333.33``. The rule does not depend on the model
+(the per-model table ``MODEL_NONSTREAMING_TOKENS`` only lists old Opus 4 ids at 8 192). The SDK
+skips that check when the client has a custom timeout, which :mod:`evals.anthropic_client` sets,
+so the limit is enforced here instead: a request above it would be an unmeasured risk of
+connections that outlive the ten minutes the SDK considers safe."""
+
+DEFAULT_MAX_CONSECUTIVE_ERRORS = 3
+"""Questions in a row that end with an API error before the suite stops (circuit breaker)."""
 
 _CACHE = {"type": "ephemeral"}
 
@@ -121,25 +142,31 @@ def open_replay_session(cassette_dir: Path = DEFAULT_CASSETTE_DIR) -> SessionFac
     """A factory of fresh sessions: each builds its own server, replay client and cache.
 
     A new session per question is what keeps saved searches and cached responses from leaking
-    from one question into the next.
+    from one question into the next. Each session also runs with the server's clock frozen at the
+    cassette's date (see :func:`evals.replay.frozen_clock`), so results do not depend on the day
+    the suite runs.
     """
 
     @asynccontextmanager
     async def open_session() -> AsyncIterator[Session]:
         """Build the server over a new replay client and yield it as a :class:`Session`."""
+        # A new transport (and so a new ``misses`` list) per session: a shared one would leak the
+        # misses of one question into the transcript of the next.
         transport = ReplayTransport(cassette_dir)
-        async with (
-            build_replay_client(cassette_dir, transport=transport) as boe,
-            Client(create_server(client=boe)) as mcp,
-        ):
-            # The era-neutral properties: ``initialize_result`` is None on a modern connection.
-            info = mcp.server_info
-            yield Session(
-                server=mcp,
-                instructions=mcp.instructions,
-                server_name=info.name if info and info.name else "server",
-                misses=lambda: list(transport.misses),
-            )
+        instant = frozen_instant(transport.recorded_on)
+        with nullcontext() if instant is None else frozen_clock(instant):
+            async with (
+                build_replay_client(cassette_dir, transport=transport) as boe,
+                Client(create_server(client=boe)) as mcp,
+            ):
+                # The era-neutral properties: ``initialize_result`` is None on a modern connection.
+                info = mcp.server_info
+                yield Session(
+                    server=mcp,
+                    instructions=mcp.instructions,
+                    server_name=info.name if info and info.name else "server",
+                    misses=lambda: list(transport.misses),
+                )
 
     return open_session
 
@@ -156,6 +183,14 @@ class RunSettings:
     """Ceiling on all tokens of a question (plain, cached and output, every turn)."""
     max_tokens: int = DEFAULT_MAX_TOKENS
     arms_dir: Path = ARMS_DIR
+
+    def __post_init__(self) -> None:
+        """Refuse a ``max_tokens`` the non-streaming adapter cannot send (see the constant)."""
+        if not 1 <= self.max_tokens <= MAX_NONSTREAMING_TOKENS:
+            raise ValueError(
+                f"max_tokens must be between 1 and {MAX_NONSTREAMING_TOKENS:,} "
+                f"(the most the SDK sends without streaming), not {self.max_tokens}"
+            )
 
 
 @dataclass
@@ -206,6 +241,7 @@ class _Progress:
     usage: Usage = field(default_factory=Usage)
     turns: int = 0
     final_text: str = ""
+    turn_texts: list[str] = field(default_factory=list)
     stopped_reason: str = "not_started"
     error: str | None = None
 
@@ -229,8 +265,42 @@ def _add_usage(total: Usage, step: Usage) -> None:
 
 
 def _text_of(content: list[dict[str, Any]]) -> str:
-    """The text blocks of a response joined; thinking and tool-use blocks are left out."""
-    return "".join(str(block.get("text", "")) for block in content if block.get("type") == "text")
+    """The text blocks of a response joined with newlines; thinking and tool use are left out.
+
+    A newline, not nothing: a reply that is ``[attribution sentence, "ANSWER: 20"]`` must keep
+    the answer on a line of its own, or ``Transcript.answer_line`` would never find it.
+    """
+    return "\n".join(str(block.get("text", "")) for block in content if block.get("type") == "text")
+
+
+def _with_message_breakpoint(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A copy of ``messages`` whose last block carries the conversation's cache breakpoint.
+
+    Prompt caching docs (platform.claude.com/docs/en/build-with-claude/prompt-caching): at most
+    four breakpoints per request; here the system block, the last tool and this one use three.
+    A breakpoint on the last block makes the whole conversation so far a cached prefix, so the
+    next request (which only appends) reads it from cache. The marker is put on a copy, never on
+    ``messages`` itself, because the loop re-sends the same list next turn and the old marker
+    would then count as a second, third, ... breakpoint. The API's automatic top-level
+    ``cache_control`` would move the marker the same way; the explicit form is used because it is
+    visible in the request the tests inspect and does not depend on the SDK passing it through.
+
+    A string message becomes one text block. A last block that cannot carry the marker (the docs:
+    no ``cache_control`` directly on a thinking block) gets none: that request is simply
+    cached from the earlier breakpoints only. Prompts under the model's minimum cacheable length
+    (512 tokens for the 5.5 models) are not cached and cost nothing extra.
+    """
+    if not messages:
+        return messages
+    *earlier, last = messages
+    content = last["content"]
+    blocks: list[dict[str, Any]] = (
+        [{"type": "text", "text": content}] if isinstance(content, str) else list(content)
+    )
+    if not blocks or blocks[-1].get("type") in ("thinking", "redacted_thinking"):
+        return messages
+    blocks[-1] = {**blocks[-1], "cache_control": dict(_CACHE)}
+    return [*earlier, {**last, "content": blocks}]
 
 
 async def _call_tool(server: ToolServer, name: str, arguments: dict[str, Any]) -> ToolCall:
@@ -283,6 +353,7 @@ async def _converse(
     model_client: ModelClient,
     meter: CostMeter | None,
     progress: _Progress,
+    max_usd: float | None,
 ) -> None:
     """The loop proper; fills ``progress`` as it goes so a failure keeps what was gathered."""
     arm_text = resolve_arm_text(settings.arm, session.instructions, settings.arms_dir)
@@ -297,10 +368,18 @@ async def _converse(
     messages: list[dict[str, Any]] = [{"role": "user", "content": question.question}]
 
     for _ in range(settings.max_turns):
+        # Both limits are checked before EVERY request. Checking only on the tool path would let
+        # a paused turn, or the first request of a question that starts at the edge, pass them.
+        if progress.total_tokens() >= settings.max_question_tokens:
+            progress.stopped_reason = "token_ceiling"
+            return
+        if max_usd is not None and meter is not None and meter.spent >= max_usd:
+            progress.stopped_reason = "budget"
+            return
         response = await model_client.create(
             system=system,
             tools=tools,
-            messages=messages,
+            messages=_with_message_breakpoint(messages),
             model=settings.model,
             max_tokens=settings.max_tokens,
         )
@@ -309,6 +388,8 @@ async def _converse(
         if meter is not None:
             meter.add(response.usage)
         progress.final_text = _text_of(response.content)
+        if progress.final_text:
+            progress.turn_texts.append(progress.final_text)
         messages.append({"role": "assistant", "content": response.content})
 
         ended = _stop_after(response)
@@ -355,6 +436,7 @@ async def run_question(
     model_client: ModelClient,
     session_factory: SessionFactory | None = None,
     meter: CostMeter | None = None,
+    max_usd: float | None = None,
 ) -> Transcript:
     """Run one question once on a fresh server and return what happened.
 
@@ -363,6 +445,9 @@ async def run_question(
     there. There is deliberately no retry layer here: the Anthropic SDK already retries 429 and
     5xx responses, and a second layer would multiply the attempts and hide the real failure
     rate. A bad arm name is a mistake of the caller and propagates as :class:`ArmError`.
+
+    With a ``meter`` and ``max_usd`` the running budget is checked before every request, and a
+    question that finds it spent ends with ``stopped_reason == "budget"``.
     """
     factory = session_factory if session_factory is not None else open_replay_session()
     progress = _Progress()
@@ -371,7 +456,7 @@ async def run_question(
     try:
         async with factory() as session:
             try:
-                await _converse(session, question, settings, model_client, meter, progress)
+                await _converse(session, question, settings, model_client, meter, progress, max_usd)
             finally:
                 misses = session.misses()
     except (asyncio.CancelledError, ArmError):
@@ -392,6 +477,7 @@ async def run_question(
         stopped_reason=progress.stopped_reason,
         error=progress.error,
         replay_misses=misses,
+        assistant_text="\n".join(progress.turn_texts),
     )
 
 
@@ -405,6 +491,8 @@ class SuiteResult:
     budget_exhausted: bool
     cost_usd: float
     """The estimated cost of everything that ran."""
+    circuit_broken: bool = False
+    """The suite stopped because too many questions in a row ended with an API error."""
 
 
 async def run_suite(
@@ -417,6 +505,7 @@ async def run_suite(
     concurrency: int = 2,
     max_usd: float = 2.0,
     on_transcript: Callable[[Transcript], None] | None = None,
+    max_consecutive_errors: int = DEFAULT_MAX_CONSECUTIVE_ERRORS,
 ) -> SuiteResult:
     """Run every question ``repeats`` times, ``concurrency`` at a time, within ``max_usd``.
 
@@ -426,17 +515,31 @@ async def run_suite(
     spend can exceed ``max_usd`` by about ``concurrency`` times the cost of one question
     (bounded by ``max_question_tokens``). Raises ``ValueError`` for a model without a price.
     ``on_transcript`` is called as each run finishes, so a caller can save results as they come.
+
+    A question that finds the budget spent between its requests ends with ``stopped_reason ==
+    "budget"``, which also sets ``budget_exhausted``. After ``max_consecutive_errors`` runs in a
+    row end with an API error (in the order they finish) the suite stops starting runs and sets
+    ``circuit_broken``: an error that repeats (a 400 for a bad request, an expired key) would
+    otherwise be paid for once per question.
     """
     meter = CostMeter(settings.model)
     gate = asyncio.Semaphore(max(1, concurrency))
     units = [(question, repeat) for question in questions for repeat in range(repeats)]
     finished: dict[int, Transcript] = {}
     skipped: list[tuple[int, str, int]] = []
+    over_budget = False
+    errors_in_a_row = 0
+    tripped = False
 
     async def work(index: int, question: Question, repeat: int) -> None:
-        """Run one unit once a slot is free, unless the budget is already spent."""
+        """Run one unit once a slot is free, unless the budget is spent or the breaker tripped."""
+        nonlocal over_budget, errors_in_a_row, tripped
         async with gate:
+            if tripped:
+                skipped.append((index, question.id, repeat))
+                return
             if meter.spent >= max_usd:
+                over_budget = True
                 skipped.append((index, question.id, repeat))
                 return
             transcript = await run_question(
@@ -446,8 +549,14 @@ async def run_suite(
                 model_client=model_client,
                 session_factory=session_factory,
                 meter=meter,
+                max_usd=max_usd,
             )
             finished[index] = transcript
+            if transcript.stopped_reason == "budget":
+                over_budget = True
+            errors_in_a_row = errors_in_a_row + 1 if transcript.error is not None else 0
+            if errors_in_a_row >= max_consecutive_errors:
+                tripped = True
             if on_transcript is not None:
                 on_transcript(transcript)
 
@@ -455,6 +564,7 @@ async def run_suite(
     return SuiteResult(
         transcripts=[finished[index] for index in sorted(finished)],
         not_run=[(qid, repeat) for _, qid, repeat in sorted(skipped)],
-        budget_exhausted=bool(skipped),
+        budget_exhausted=over_budget,
         cost_usd=meter.spent,
+        circuit_broken=tripped,
     )
