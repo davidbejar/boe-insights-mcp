@@ -12,7 +12,8 @@
 # pypi AND image, so the MCP Registry never lists a version whose package or image is missing).
 # The image is built from the wheel the build job produced, the same file pypi uploads, and gets
 # a build provenance attestation and an SBOM. A failure after pypi leaves the package published:
-# PyPI versions can never be reused, so the fix is a new version (RELEASING.md).
+# PyPI versions can never be reused, so a bug in the published package or image needs a new
+# version; a failed registry job can be re-run or done by hand (RELEASING.md).
 #
 # Every action is pinned to a full commit SHA, GitHub-owned ones included; the version is in the
 # trailing comment. This is the release path, so a moved tag must not be able to change what runs.
@@ -130,6 +131,18 @@ jobs:
       - name: Check package metadata
         run: uvx twine check --strict dist/*
 
+      # The wheel's METADATA is the exact text PyPI will serve as the description, and the MCP
+      # Registry's ownership check reads the marker from it. Catch a missing marker here, before
+      # anything is published: PyPI versions cannot be reused. The name comes from server.json so
+      # it is written once.
+      - name: Check the wheel carries the registry ownership marker
+        run: |
+          name=$(jq -r .name server.json)
+          if ! unzip -p dist/*.whl '*/METADATA' | grep -qF -- "mcp-name: $name"; then
+            echo "::error::The wheel's METADATA has no 'mcp-name: $name' line (check README.md)"
+            exit 1
+          fi
+
       # A fresh virtual environment outside the project, so the test sees only what the wheel
       # declares (a missing dependency or data file shows up here, not on PyPI).
       - name: Smoke test the built wheel
@@ -175,7 +188,8 @@ jobs:
       packages: write # push to ghcr.io with GITHUB_TOKEN
       id-token: write # actions/attest requests a Sigstore signing certificate via OIDC
       attestations: write # actions/attest stores the attestation
-      artifact-metadata: write # actions/attest (its README) creates the artifact storage record
+      # No artifact-metadata: write: actions/attest skips the storage record for repositories not
+      # owned by an organisation, and this one is user-owned.
 
     steps:
       - name: Check out repository
@@ -351,6 +365,28 @@ jobs:
             "$archive"
           tar xzf "$archive" mcp-publisher
           rm -f "$archive" "$archive.sigstore.json"
+
+      # The registry fetches https://pypi.org/pypi/<package>/<version>/json once and does not
+      # retry, and PyPI's description can lag behind the upload. Wait until it serves the marker.
+      # A different CDN edge may still lag when the registry asks; if so, re-running this job is
+      # safe. The version arrives through the environment, never interpolated into the script.
+      - name: Wait until PyPI serves this version
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          name=$(jq -r .name server.json)
+          url="https://pypi.org/pypi/boe-insights-mcp/$VERSION/json"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error "$url" \
+                | jq -e --arg m "mcp-name: $name" '.info.description | contains($m)' >/dev/null; then
+              echo "PyPI serves $VERSION with the marker (attempt $attempt)"
+              exit 0
+            fi
+            echo "Attempt $attempt of 30: not served yet, waiting 20 s"
+            sleep 20
+          done
+          echo "::error::PyPI did not serve boe-insights-mcp $VERSION with 'mcp-name: $name' within 10 minutes"
+          exit 1
 
       # Schema check first, so a malformed server.json stops before the login and the publish.
       - name: Validate server.json

@@ -60,7 +60,10 @@ needed only before the first final version (`0.1.0`), because pre-releases do no
    `0.1.0-rc1`); the workflow refuses anything else.
 2. Update `CHANGELOG.md`: give the new version a section with its release date. The date is set
    in this pull request, because the tag goes on the merged commit.
-3. Open a pull request and merge it once the checks pass.
+3. Open a pull request and merge it once the checks pass. Besides the tests, lint and docs build,
+   CI has a "Container image build" job: it builds the wheel, builds the image the way the
+   release does (`WHEEL_STAGE=release-wheel`, without pushing), starts it with the lock-down
+   flags and requires `/health` to answer, and also builds the default source path once.
 4. Update `main`, then tag the merge commit and push the tag. The tag is the version with a `v`
    in front, for example `v0.1.0rc1` or `v0.1.0`:
 
@@ -114,18 +117,20 @@ not supported by the workflow yet; release a new patch version instead.
 PyPI version numbers can never be reused, even after deleting a release or a file.
 
 - If the `pypi` job did not start publishing (the build failed, or you rejected the review), fix
-  the problem and delete the tag (`git push origin :refs/tags/vX.Y.Z`), then tag again. The
-  `protect-release-tags` ruleset blocks this: first open Settings -> Rules -> Rulesets ->
-  `protect-release-tags`, set Enforcement status to Disabled and save. Delete and re-push the
-  tag, then set the status back to Active. Never leave it disabled.
+  the problem and delete the tag (`git push origin :refs/tags/vX.Y.Z`), then tag again. Once the
+  ruleset from setup step 6 exists, `protect-release-tags` blocks this: first open Settings ->
+  Rules -> Rulesets -> `protect-release-tags`, set Enforcement status to Disabled and save.
+  Delete and re-push the tag, then set the status back to Active. Never leave it disabled. Until
+  that ruleset exists, the tag can be deleted directly.
 - If the PyPI upload fails part-way (some files uploaded, some not), that version is burned:
   release a new version.
 - If the package was published and a later job (image, GitHub release, site, registry) failed, use
   "Re-run failed jobs" in the Actions tab. Never use "Re-run all jobs": it runs the publish step again and
   fails with "File already exists".
 - A re-run uses the workflow file and `Containerfile` as they were at the tag, so it can only
-  recover transient failures (a network error, a registry outage). A bug in either needs a fix and
-  a new version.
+  recover transient failures (a network error, a registry outage). A bug in the image job or the
+  `Containerfile` needs a fix and a new version, because the image tag is already public. A bug
+  in the `registry` job does not: see "The MCP Registry entry".
 
 ## The MCP Registry entry
 
@@ -134,8 +139,22 @@ that `server.json` matches the release version before anything is published, to 
 happening.
 
 If only the registry job failed (for example a network error), "Re-run failed jobs" is safe: the
-publish step has not created the entry yet. If it failed after the entry was created, do not
-re-run it; check the listing first.
+registry checks that the package belongs to this server before it stores anything, and a version
+that is already listed is rejected without changing the entry. Its "Wait until PyPI serves this
+version" step may time out if PyPI or its CDN is slow; re-running is the fix.
+
+If the job itself is broken (a bug in the workflow, or `mcp-publisher` failing), the listing can
+be published by hand, so no new version is needed: PyPI and the image are already correct. From a
+checkout of the tag (`git switch --detach vX.Y.Z`), with `mcp-publisher` installed at the version
+pinned in `release.yml`:
+
+```bash
+mcp-publisher login github
+mcp-publisher publish
+```
+
+`login github` asks you to authorise in the browser as `davidbejar`, the owner of the namespace.
+Check the listing afterwards, as described above.
 
 ## Hardening in place, and what is not done
 
@@ -144,14 +163,33 @@ In place:
 - Every action is pinned by full commit SHA; Dependabot proposes updates weekly
   (`.github/dependabot.yml`).
 - uv is pinned in all workflows and its download is checked against a bundled checksum.
+- Every pull request builds the container image the way the release does and starts it
+  ("Container image build" in `ci.yml`).
+- The release build fails if the wheel lacks the registry ownership marker, and the registry job
+  waits until PyPI serves it.
 - The base images in the `Containerfile` are pinned by digest, and so is the SBOM generator.
 - The image is built from the same wheel that is published to PyPI.
 - The image has a build provenance attestation (verify it as described above) and an SBOM.
 - `mcp-publisher` is pinned to one release and verified with cosign before it runs.
-- Release tags are protected by the `protect-release-tags` ruleset (once step 6 is done).
+- Release tags are protected by the `protect-release-tags` ruleset (once step 6 is done; the
+  ruleset does not exist yet).
 
 Not done:
 
 - The image is not signed with a key or with cosign; only the GitHub attestation exists.
 - There is no vulnerability scan of the image in the release workflow.
 - The SBOM generator digest is not updated by Dependabot; refresh it by hand.
+
+## Raising the uv version
+
+uv is pinned by hand in the `Containerfile` and in three workflows, which must always agree. Dependabot is told to ignore the uv
+image (`.github/dependabot.yml`), because it cannot update the workflows' `version:` input, and
+setup-uv must bundle the SHA-256 for the version (`require-checksums: true`). To raise it:
+
+1. Check that the setup-uv release pinned in the workflows lists the new version in its
+   `known-checksums.json`; if not, raise setup-uv first.
+2. Change `version:` in `.github/workflows/ci.yml` (the `test`, `docs` and `image` jobs),
+   `.github/workflows/docs.yml` and `.github/workflows/release.yml`, and the comments next to them.
+3. Change the `ghcr.io/astral-sh/uv:<version>@sha256:...` line in the `Containerfile`. Get the
+   digest of the multi-architecture index as described in its header.
+4. Run the "Container image build" job (open a pull request) before releasing.

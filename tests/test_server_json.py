@@ -18,8 +18,21 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 SCHEMA_URL = "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json"
 EXPECTED_NAME = "io.github.davidbejar/boe-insights-mcp"
-# The registry's matcher needs whitespace or "-->" after the name: a trailing period is rejected.
-MARKER = re.compile(r"mcp-name:\s*(\S+?)(?=\s|-->)")
+PYPI_URL = "https://pypi.org"
+
+
+def has_ownership_marker(text: str, name: str) -> bool:
+    """Return whether ``text`` carries the marker the way the MCP Registry looks for it.
+
+    The registry (v1.8.21, ``internal/validators/registries/mcpname.go``) searches PyPI's
+    description for the literal ``"mcp-name: " + name``: exactly one space after the colon. The
+    name must then be followed by end of text, a character that cannot continue a name, or
+    ``-->``. The boundary set below is the characters of a registry name plus ``-``; a trailing
+    period therefore also counts as part of the name and is rejected, as is a longer name that
+    merely starts with ours.
+    """
+    pattern = re.escape(f"mcp-name: {name}") + r"(?=$|[^A-Za-z0-9._/-]|-->)"
+    return re.search(pattern, text) is not None
 
 
 @pytest.fixture(scope="module")
@@ -78,9 +91,56 @@ def test_pypi_package_over_stdio(server: dict[str, Any], project: dict[str, Any]
     assert all(p["transport"]["type"] == "stdio" for p in matches)
 
 
+def test_pypi_package_has_a_version(server: dict[str, Any]) -> None:
+    """The PyPI entry pins a version, so the listing names a concrete release."""
+    pypi = [p for p in server["packages"] if p["registryType"] == "pypi"]
+    assert pypi
+    assert all(p.get("version") for p in pypi)
+
+
+def test_pypi_package_uses_the_default_index(server: dict[str, Any]) -> None:
+    """The PyPI entry has no registryBaseUrl other than pypi.org (absent is fine).
+
+    The marker is read from pypi.org, so pointing the entry at another index would break the
+    ownership check.
+    """
+    for package in server["packages"]:
+        if package["registryType"] == "pypi":
+            assert package.get("registryBaseUrl", PYPI_URL).rstrip("/") == PYPI_URL, package
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        f"mcp-name: {EXPECTED_NAME}",
+        f"intro\nmcp-name: {EXPECTED_NAME}\nmore",
+        f"<!-- mcp-name: {EXPECTED_NAME} -->",
+        f"<!-- mcp-name: {EXPECTED_NAME}-->",
+        f"mcp-name: {EXPECTED_NAME}\r\n",
+    ],
+)
+def test_marker_accepted(text: str) -> None:
+    """Forms the registry accepts: end of text, whitespace or ``-->`` after the name."""
+    assert has_ownership_marker(text, EXPECTED_NAME)
+
+
+@pytest.mark.parametrize(
+    ("label", "text"),
+    [
+        ("no space after the colon", f"<!-- mcp-name:{EXPECTED_NAME} -->"),
+        ("two spaces after the colon", f"<!-- mcp-name:  {EXPECTED_NAME} -->"),
+        ("trailing period", f"mcp-name: {EXPECTED_NAME}."),
+        ("longer name with the same prefix", f"mcp-name: {EXPECTED_NAME}-extra"),
+        ("longer path with the same prefix", f"mcp-name: {EXPECTED_NAME}/sub"),
+        ("different owner", "mcp-name: io.github.someoneelse/boe-insights-mcp"),
+    ],
+)
+def test_marker_rejected(label: str, text: str) -> None:
+    """Forms the registry would not match are rejected here too."""
+    assert not has_ownership_marker(text, EXPECTED_NAME), label
+
+
 def test_readme_ownership_marker(server: dict[str, Any]) -> None:
-    """README.md carries the ownership marker, and its name is the listed name."""
+    """README.md carries the ownership marker for the listed name."""
     text = (REPO / "README.md").read_text(encoding="utf-8")
-    found = MARKER.search(text)
-    assert found, "README.md has no valid 'mcp-name:' marker"
-    assert found.group(1) == server["name"]
+    assert has_ownership_marker(text, server["name"]), "README.md has no valid 'mcp-name:' marker"

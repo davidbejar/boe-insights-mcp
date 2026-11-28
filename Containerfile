@@ -30,8 +30,10 @@
 ARG WHEEL_STAGE=source-wheel
 
 # ---------------------------------------------------------------------------------------
-# Base images. The uv version equals the one release.yml and ci.yml install, so the wheel is
-# built and checked by the same uv everywhere.
+# Base images. The uv version equals the one ci.yml, docs.yml and release.yml install, so the
+# wheel is built and checked by the same uv everywhere. Dependabot is told to ignore the uv image
+# (.github/dependabot.yml): raise the version by hand, here and in those three workflows together
+# (RELEASING.md, "Raising the uv version").
 # ---------------------------------------------------------------------------------------
 FROM docker.io/library/python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS python-base
 
@@ -88,10 +90,11 @@ RUN uv sync --frozen --no-dev --no-install-project --no-editable
 # --no-deps: every dependency is already installed at its locked version, and the wheel must not
 # be able to pull in anything else. `uv pip check` then fails the build if the wheel's declared
 # requirements are not satisfied by those locked versions. The wheel count check guards against
-# a stale second wheel left in a local dist/.
+# a stale second wheel left in a local dist/; it says so on stderr, because a bare failed `[`
+# would leave the build log without any explanation.
 COPY --from=wheel /wheel /wheel
 RUN set -- /wheel/*.whl \
- && [ "$#" -eq 1 ] \
+ && { [ "$#" -eq 1 ] || { echo "error: expected exactly one wheel in /wheel, found $# (with WHEEL_STAGE=release-wheel they come from dist/*.whl): clean dist/ and rebuild" >&2; exit 1; }; } \
  && uv pip install --python /app/.venv/bin/python --no-deps "$1" \
  && uv pip check --python /app/.venv/bin/python
 

@@ -13,6 +13,8 @@ No changes to the tools.
 - Listing in the official MCP Registry: `server.json`, the ownership marker in the README, and a
   release step that publishes the listing after PyPI and the image.
 - Signed build provenance and a software bill of materials for the container image.
+- The image carries the `io.modelcontextprotocol.server.name` label.
+- Pull requests now build the container image and smoke-test it.
 
 ### Changed
 
