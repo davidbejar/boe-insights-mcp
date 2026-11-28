@@ -1,0 +1,468 @@
+[
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Ley 40/2015"
+  }
+ },
+ {
+  "tool": "search_legislation",
+  "arguments": {
+   "title": "Régimen Jurídico del Sector Público",
+   "rank": "ley",
+   "limit": 10
+  }
+ },
+ {
+  "tool": "get_law_overview",
+  "arguments": {
+   "law_id": "BOE-A-2015-10566"
+  }
+ },
+ {
+  "tool": "get_law_structure",
+  "arguments": {
+   "law_id": "BOE-A-2015-10566",
+   "as_of": "2026-01-01",
+   "detail": "all",
+   "limit": 400
+  }
+ },
+ {
+  "tool": "read_article",
+  "arguments": {
+   "law_id": "BOE-A-2015-10566",
+   "article": "46 bis",
+   "as_of": "2020-01-01"
+  }
+ },
+ {
+  "tool": "read_article",
+  "arguments": {
+   "law_id": "BOE-A-2015-10566",
+   "article": "48",
+   "as_of": "2021-06-01"
+  }
+ },
+ {
+  "tool": "get_article_history",
+  "arguments": {
+   "law_id": "BOE-A-2015-10566",
+   "article": "48"
+  }
+ },
+ {
+  "tool": "compare_article_versions",
+  "arguments": {
+   "law_id": "BOE-A-2015-10566",
+   "article": "48",
+   "from_date": "2017-01-01",
+   "to_date": "2021-06-01"
+  }
+ },
+ {
+  "tool": "get_article_history",
+  "arguments": {
+   "law_id": "BOE-A-2015-10566",
+   "article": "50"
+  }
+ },
+ {
+  "tool": "get_amendment_history",
+  "arguments": {
+   "law_id": "BOE-A-2015-10566",
+   "limit": 50
+  }
+ },
+ {
+  "tool": "verify_citation",
+  "arguments": {
+   "citations": [
+    {
+     "law": "Ley 40/2015",
+     "article": "46 bis",
+     "quote": "deberán ubicarse y prestarse fuera del territorio de la Unión Europea",
+     "as_of": "2020-01-01"
+    }
+   ]
+  }
+ },
+ {
+  "tool": "verify_citation",
+  "arguments": {
+   "citations": [
+    {
+     "law": "Ley 40/2015",
+     "article": "48",
+     "quote": "Previamente y con carácter facultativo, se podrán publicar en el Boletín Oficial de la Comunidad Autónoma",
+     "as_of": "2022-01-01"
+    }
+   ]
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Ley 30/1992"
+  }
+ },
+ {
+  "tool": "get_law_overview",
+  "arguments": {
+   "law_id": "BOE-A-1992-26318"
+  }
+ },
+ {
+  "tool": "read_article",
+  "arguments": {
+   "law_id": "BOE-A-1992-26318",
+   "article": "1",
+   "as_of": "2015-06-01"
+  }
+ },
+ {
+  "tool": "verify_citation",
+  "arguments": {
+   "citations": [
+    {
+     "law": "Ley 30/1992",
+     "article": "1",
+     "as_of": "2023-01-01"
+    }
+   ]
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Ley 39/2015"
+  }
+ },
+ {
+  "tool": "get_law_overview",
+  "arguments": {
+   "law_id": "BOE-A-2015-10565"
+  }
+ },
+ {
+  "tool": "get_law_structure",
+  "arguments": {
+   "law_id": "BOE-A-2015-10565",
+   "as_of": "2026-01-01",
+   "detail": "headings",
+   "limit": 400
+  }
+ },
+ {
+  "tool": "read_article",
+  "arguments": {
+   "law_id": "BOE-A-2015-10565",
+   "block_id": "ti",
+   "as_of": "2026-01-01"
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Ley Orgánica 15/1999"
+  }
+ },
+ {
+  "tool": "search_legislation",
+  "arguments": {
+   "title": "protección de datos",
+   "rank": "ley_organica",
+   "limit": 10
+  }
+ },
+ {
+  "tool": "get_law_overview",
+  "arguments": {
+   "law_id": "BOE-A-1999-23750"
+  }
+ },
+ {
+  "tool": "read_article",
+  "arguments": {
+   "law_id": "BOE-A-1999-23750",
+   "article": "40",
+   "as_of": "2010-01-01"
+  }
+ },
+ {
+  "tool": "get_article_history",
+  "arguments": {
+   "law_id": "BOE-A-1999-23750",
+   "article": "40"
+  }
+ },
+ {
+  "tool": "verify_citation",
+  "arguments": {
+   "citations": [
+    {
+     "law": "Ley Orgánica 15/1999",
+     "article": "40",
+     "quote": "tendrán la consideración de autoridad pública en el desempeño de sus cometidos",
+     "as_of": "2015-01-01"
+    }
+   ]
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Ley Orgánica 3/2018"
+  }
+ },
+ {
+  "tool": "get_law_overview",
+  "arguments": {
+   "law_id": "BOE-A-2018-16673"
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Real Decreto 1624/1992"
+  }
+ },
+ {
+  "tool": "get_law_overview",
+  "arguments": {
+   "law_id": "BOE-A-1992-28925"
+  }
+ },
+ {
+  "tool": "read_article",
+  "arguments": {
+   "law_id": "BOE-A-1992-28925",
+   "article": "1"
+  }
+ },
+ {
+  "tool": "read_article",
+  "arguments": {
+   "law_id": "BOE-A-1992-28925",
+   "block_id": "a1-2",
+   "as_of": "1995-01-01"
+  }
+ },
+ {
+  "tool": "get_article_history",
+  "arguments": {
+   "law_id": "BOE-A-1992-28925",
+   "block_id": "a1-2"
+  }
+ },
+ {
+  "tool": "read_article",
+  "arguments": {
+   "law_id": "BOE-A-1992-28925",
+   "block_id": "a1",
+   "as_of": "1995-01-01"
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Código Civil"
+  }
+ },
+ {
+  "tool": "get_law_overview",
+  "arguments": {
+   "law_id": "BOE-A-1889-4763"
+  }
+ },
+ {
+  "tool": "read_article",
+  "arguments": {
+   "law_id": "BOE-A-1889-4763",
+   "article": "17",
+   "as_of": "1985-01-01"
+  }
+ },
+ {
+  "tool": "get_article_history",
+  "arguments": {
+   "law_id": "BOE-A-1889-4763",
+   "article": "17"
+  }
+ },
+ {
+  "tool": "read_article",
+  "arguments": {
+   "law_id": "BOE-A-1889-4763",
+   "block_id": "lsegundo",
+   "as_of": "2022-06-01"
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Constitución Española"
+  }
+ },
+ {
+  "tool": "get_law_overview",
+  "arguments": {
+   "law_id": "BOE-A-1978-31229"
+  }
+ },
+ {
+  "tool": "get_law_structure",
+  "arguments": {
+   "law_id": "BOE-A-1978-31229",
+   "as_of": "2026-01-01",
+   "detail": "all",
+   "limit": 400
+  }
+ },
+ {
+  "tool": "read_article",
+  "arguments": {
+   "law_id": "BOE-A-1978-31229",
+   "article": "56",
+   "as_of": "2026-01-01"
+  }
+ },
+ {
+  "tool": "verify_citation",
+  "arguments": {
+   "citations": [
+    {
+     "law": "Constitución Española",
+     "article": "170"
+    }
+   ]
+  }
+ },
+ {
+  "tool": "get_amendment_history",
+  "arguments": {
+   "law_id": "BOE-A-1978-31229",
+   "limit": 50
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Ley 30/2007"
+  }
+ },
+ {
+  "tool": "get_law_overview",
+  "arguments": {
+   "law_id": "BOE-A-2007-18874"
+  }
+ },
+ {
+  "tool": "search_legislation",
+  "arguments": {
+   "title": "Código tributario de Cataluña",
+   "scope": "regional",
+   "limit": 10
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Ley 17/2017"
+  }
+ },
+ {
+  "tool": "get_law_overview",
+  "arguments": {
+   "law_id": "DOGC-f-2017-90436"
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Ley 11/2002"
+  }
+ },
+ {
+  "tool": "get_amendment_history",
+  "arguments": {
+   "law_id": "BOE-A-2002-8628",
+   "limit": 50
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Ley 19/2003"
+  }
+ },
+ {
+  "tool": "get_amendment_history",
+  "arguments": {
+   "law_id": "BOE-A-2003-13471",
+   "limit": 50
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Ley 14/2011"
+  }
+ },
+ {
+  "tool": "get_amendment_history",
+  "arguments": {
+   "law_id": "BOE-A-2011-9617",
+   "limit": 50
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1978-12-29"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "2020-03-14",
+   "words": "estado alarma"
+  }
+ },
+ {
+  "tool": "scan_gazette",
+  "arguments": {
+   "words": "estado alarma",
+   "from_date": "2020-03-13",
+   "to_date": "2020-03-15"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "2020-06-10",
+   "section": "1"
+  }
+ },
+ {
+  "tool": "scan_gazette",
+  "arguments": {
+   "words": "crisis sanitaria",
+   "from_date": "2020-06-09",
+   "to_date": "2020-06-11"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-01",
+   "section": "1"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "2026-11-15"
+  }
+ }
+]
