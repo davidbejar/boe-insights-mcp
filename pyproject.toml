@@ -115,12 +115,18 @@ src = ["src"]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["boe_insights_mcp", "tests"]
+known-first-party = ["boe_insights_mcp", "evals", "tests"]
+
+# The graders and their tests deal with typographic quotes, dashes and full-width characters on
+# purpose, so the ambiguous-character rule does not apply there.
+[tool.ruff.lint.per-file-ignores]
+"evals/graders.py" = ["RUF001"]
+"tests/evals/test_graders.py" = ["RUF001"]
 
 [tool.ruff.format]
 
 [tool.pyright]
-include = ["src", "tests", "docs_build"]
+include = ["src", "tests", "docs_build", "evals"]
 typeCheckingMode = "standard"
 pythonVersion = "3.11"
 
