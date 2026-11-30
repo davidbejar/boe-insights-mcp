@@ -10,7 +10,9 @@ be tested against locally (body text and subject), by asking the API for exactly
 Layering: ``trends`` calls the store; the store calls ``client.search_laws`` and
 ``query.build_search_query``; the counting itself lives in ``analytics``. The pages are also
 cached by the client's own (disk) cache for the same day, so a restart does not repeat the
-download.
+download. Each new snapshot is also passed to an optional ``on_download`` callback, through which
+``server`` copies it into the optional on-disk store (``storework``); the counting never depends on
+that copy.
 """
 
 from __future__ import annotations
@@ -166,10 +168,22 @@ async def _notify(listeners: Sequence[_Listener], done: int, message: str) -> No
 class CatalogueStore:
     """Downloads, de-duplicates and remembers the catalogue, and runs API-side selections."""
 
-    def __init__(self, client: SearchClient, *, clock: Callable[[], datetime] = utc_now) -> None:
-        """Create a store over ``client``; ``clock`` returns the current UTC time (injectable)."""
+    def __init__(
+        self,
+        client: SearchClient,
+        *,
+        clock: Callable[[], datetime] = utc_now,
+        on_download: Callable[[Catalogue], None] | None = None,
+    ) -> None:
+        """Create a store over ``client``; ``clock`` returns the current UTC time (injectable).
+
+        ``on_download`` is called with each new snapshot as soon as it is in place (the server
+        hands it to the optional on-disk store). It must return at once; if it raises, the
+        error is logged and the snapshot is kept.
+        """
         self._client = client
         self._clock = clock
+        self._on_download = on_download
         self._snapshot: Catalogue | None = None
         self._download: _Download | None = None
 
@@ -296,6 +310,14 @@ class CatalogueStore:
         # Set only when the whole download succeeded, so a failure or cancellation leaves the
         # previous state (no snapshot) and the next caller retries.
         self._snapshot = snapshot
+        if self._on_download is not None:
+            # Synchronous on purpose: this task is the download every caller is waiting for, and
+            # it is cancelled when the last of them goes away, so whatever the hook starts must
+            # neither delay them nor live in this task. A hook that fails costs its own work only.
+            try:
+                self._on_download(snapshot)
+            except Exception:
+                _LOG.warning("the catalogue download hook failed", exc_info=True)
         return snapshot
 
     async def _crawl(

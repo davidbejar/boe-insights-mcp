@@ -642,6 +642,80 @@ async def test_select_reports_progress(clock: Clock) -> None:
     assert reports == [2]
 
 
+# --- on_download: telling the server about a new snapshot ---------------------------------------
+
+
+async def test_each_new_snapshot_is_handed_to_on_download_once(clock: Clock) -> None:
+    seen: list[catalogue.Catalogue] = []
+    store = CatalogueStore(FakeSearch(laws_numbered(2)), clock=clock, on_download=seen.append)
+
+    first = await store.get()
+    again = await store.get()  # the snapshot in memory: no download, no call
+    clock.now = START + timedelta(seconds=CATALOGUE_TTL)
+    refreshed = await store.get()
+
+    assert again is first
+    assert seen == [first, refreshed]
+    assert refreshed is not first
+
+
+async def test_a_snapshot_built_from_cached_pages_is_handed_on_too(clock: Clock) -> None:
+    # A new process within the day: the pages and the stamp come from the disk cache.
+    fake = StampingSearch(laws_numbered(2))
+    await store_for(fake, clock).get()
+    clock.now = START + timedelta(hours=3)
+    seen: list[catalogue.Catalogue] = []
+
+    result = await CatalogueStore(fake, clock=clock, on_download=seen.append).get()
+
+    assert seen == [result]
+    assert result.fetched_at == START
+
+
+async def test_a_failing_on_download_does_not_lose_the_snapshot(
+    clock: Clock, caplog: pytest.LogCaptureFixture
+) -> None:
+    def broken(snapshot: catalogue.Catalogue) -> None:
+        raise RuntimeError("hook failed")
+
+    store = CatalogueStore(FakeSearch(laws_numbered(2)), clock=clock, on_download=broken)
+
+    result = await store.get()
+
+    assert len(result.laws) == 2
+    assert await store.get() is result
+    assert "hook failed" in caplog.text
+
+
+async def test_a_failed_or_cancelled_download_calls_no_on_download(clock: Clock) -> None:
+    seen: list[catalogue.Catalogue] = []
+    fake = FakeSearch(laws_numbered(2))
+    fake.fail_with = BoeUnavailableError("down")
+    store = CatalogueStore(fake, clock=clock, on_download=seen.append)
+
+    with pytest.raises(BoeUnavailableError):
+        await store.get()
+    fake.fail_with = None
+    fake.gate = asyncio.Event()
+    fake.started.clear()
+    task = asyncio.create_task(store.get())
+    await fake.started.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    assert seen == []
+
+
+async def test_a_selection_calls_no_on_download(clock: Clock) -> None:
+    seen: list[catalogue.Catalogue] = []
+    store = CatalogueStore(FakeSearch(laws_numbered(2)), clock=clock, on_download=seen.append)
+
+    await store.select(text="x")
+
+    assert seen == []
+
+
 # --- with the real client and a recorded body --------------------------------------------------
 
 

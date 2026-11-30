@@ -17,10 +17,10 @@ resources and prompts of ``resources`` and ``prompts``.
 Layering: tool functions here -> use cases in ``legislation``, ``articles``, ``trends``,
 ``gazette``, ``citations``, ``amendment_chains`` and ``saved_searches`` -> ``client`` (and
 ``catalogue`` for the trend tools and the chain explorer, ``searchstore`` for saved searches).
-This is also where the cache, rate limiter, client, catalogue store and saved-search store are
-created, in the lifespan. The tool
-docstrings, ``Field`` descriptions and ``_INSTRUCTIONS_*`` are sent to the language model, so they
-are model-facing text; explanations for human readers live in ``#`` comments.
+This is also where the cache, rate limiter, client, catalogue store, saved-search store and the
+optional on-disk store (``store``, held by ``storework.StoreHolder``) are created, in the lifespan.
+The tool docstrings, ``Field`` descriptions and ``_INSTRUCTIONS_*`` are sent to the language model,
+so they are model-facing text; explanations for human readers live in ``#`` comments.
 """
 
 from __future__ import annotations
@@ -100,6 +100,8 @@ from boe_insights_mcp.schemas import (
 )
 from boe_insights_mcp.searchstore import SavedSearchStore
 from boe_insights_mcp.settings import Settings
+from boe_insights_mcp.store import NullStore, Store, create_store
+from boe_insights_mcp.storework import StoreHolder
 from boe_insights_mcp.trends import DateBasis, GroupBy, TrendFilters
 
 __all__ = ["create_server", "main"]
@@ -174,16 +176,27 @@ def _build_cache(settings: Settings) -> Cache:
     return DiskCache(settings.cache_dir)
 
 
+def _build_store(config: Settings, *, remembered: bool | None = None) -> Store:
+    """The on-disk store ``config`` asks for; ``store.NullStore`` when it is off. Never raises.
+
+    ``remembered`` is the operator's remembered on/off choice, which nothing records yet.
+    """
+    return create_store(config, remembered=remembered)
+
+
 def _lifespan(
     client: BoeClient | None,
     settings: Settings | None,
     store: SavedSearchStore | None,
     remote: bool,
+    data_store: Store | None = None,
 ) -> Any:
     """Build the server lifespan, which makes the client and the saved-search store available.
 
     An injected client or store is used as it is and never closed. Otherwise the cache, limiter,
-    client and store are created when the server starts and closed when it stops.
+    client and store are created when the server starts and closed when it stops. The optional
+    on-disk store (``data_store``) is the injected one, else ``NullStore`` with an injected
+    client, else the one the settings ask for.
     """
     # Why a lifespan: the client owns long-lived state (an HTTP connection pool, the disk cache,
     # the rate limiter's timing) that every tool call must share. Creating it per call would
@@ -193,7 +206,7 @@ def _lifespan(
 
     @lifespan
     async def client_lifespan(server: FastMCP) -> AsyncIterator[dict[str, Any]]:
-        """Provide ``{"client", "catalogue", "searches", "remote"}`` while the server runs."""
+        """Provide ``{"client", "catalogue", "searches", "remote", "data_store"}`` while running."""
         # An injected client (tests) needs no settings, so the environment is not read.
         config = (
             (settings if settings is not None else Settings.from_env()) if client is None else None
@@ -208,15 +221,24 @@ def _lifespan(
                 config.saved_searches_dir if config is not None else None
             )
         )
+        # The same rule for the on-disk store: with an injected client (tests, and the evals,
+        # which replay recorded answers) it is off unless one is injected, so neither can read
+        # or write the user's store. Building it creates nothing on disk (``create_store``).
+        holder = StoreHolder(
+            data_store
+            if data_store is not None
+            else (_build_store(config) if config is not None else NullStore())
+        )
         try:
             if config is None:
                 # Injected (tests): the caller owns the client, so it is not closed here.
                 assert client is not None
                 yield {
                     "client": client,
-                    "catalogue": CatalogueStore(client),
+                    "catalogue": CatalogueStore(client, on_download=holder.replace_catalogue_later),
                     "searches": searches,
                     "remote": remote,
+                    "data_store": holder,
                 }
                 return
             cache = _build_cache(config)
@@ -227,15 +249,22 @@ def _lifespan(
                 async with BoeClient(cache=cache, limiter=limiter) as own_client:
                     # The catalogue store is created beside the client for the same reason: its
                     # in-memory snapshot (about 12 500 laws) must be shared by every tool call.
+                    # Each new snapshot is also copied into the on-disk store, in the background.
                     yield {
                         "client": own_client,
-                        "catalogue": CatalogueStore(own_client),
+                        "catalogue": CatalogueStore(
+                            own_client, on_download=holder.replace_catalogue_later
+                        ),
                         "searches": searches,
                         "remote": remote,
+                        "data_store": holder,
                     }
             finally:
                 await cache.close()
         finally:
+            # Before the saved searches close, and whatever happened above: queued store writes
+            # get a short grace, then the writer stops.
+            await holder.aclose()
             if store is None:
                 await searches.close()
 
@@ -1279,12 +1308,15 @@ def create_server(
     settings: Settings | None = None,
     store: SavedSearchStore | None = None,
     auth: AuthProvider | None = None,
+    data_store: Store | None = None,
 ) -> FastMCP:
     """Build the MCP server without touching the network or the disk.
 
     With no ``client``, the cache, rate limiter and client are created from ``settings`` (or
     the environment) when the server starts. An injected ``client`` or ``store`` is used as it
     is and left open; with an injected client and no store, saved searches live in memory.
+    ``data_store`` is the optional on-disk store (``store``); with an injected client and none
+    given it is off (``NullStore``), otherwise ``settings`` decide.
     ``settings`` (stdio when ``None``) and ``auth`` choose the mode (see ``_Mode``); with ``auth``
     over HTTP, only the users of ``settings.allowed_users`` may use anything.
     """
@@ -1295,7 +1327,7 @@ def create_server(
         instructions=_INSTRUCTIONS_HEAD
         + (_INSTRUCTIONS_SAVED_SEARCHES if mode.saved_searches else "")
         + _INSTRUCTIONS_TAIL,
-        lifespan=_lifespan(client, settings, store, mode.remote),
+        lifespan=_lifespan(client, settings, store, mode.remote, data_store),
         mask_error_details=True,
         auth=auth if mode.signed_in else None,
         website_url=WEBSITE_URL,

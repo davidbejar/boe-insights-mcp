@@ -20,6 +20,7 @@ from fastmcp import Client
 from mcp_types import TextContent
 
 from boe_insights_mcp.server import create_server
+from boe_insights_mcp.store import NullStore
 from evals.graders import grade
 from evals.prompt import FRAME, build_system_text
 from evals.replay import build_replay_client
@@ -708,6 +709,27 @@ async def test_a_saved_search_of_one_question_is_absent_in_the_next(cassette: Pa
     assert one.tool_calls[0].is_error is False, one.tool_calls[0].result_text
     assert "mine" in one.tool_calls[1].result_text
     assert "mine" not in two.tool_calls[0].result_text
+
+
+async def test_a_replay_session_never_uses_the_on_disk_store(
+    cassette: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The store's answers are not in the cassette, and a replay must not read or write the
+    # user's store, so the session's server is built with the store off.
+    import evals.runner
+
+    stores: list[Any] = []
+
+    def spy(**kwargs: Any) -> Any:
+        stores.append(kwargs.get("data_store"))
+        return create_server(**kwargs)
+
+    monkeypatch.setattr(evals.runner, "create_server", spy)
+
+    async with open_replay_session(cassette)():
+        pass
+
+    assert len(stores) == 1 and isinstance(stores[0], NullStore)
 
 
 # The suite.

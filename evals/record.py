@@ -37,6 +37,7 @@ from boe_insights_mcp.cache import MemoryCache
 from boe_insights_mcp.client import BoeClient
 from boe_insights_mcp.ratelimit import RateLimiter
 from boe_insights_mcp.server import create_server
+from boe_insights_mcp.store import NullStore
 from evals.replay import (
     DEFAULT_CASSETTE_DIR,
     Cassette,
@@ -148,10 +149,12 @@ async def record_calls(
     assert instant is not None
     # One server for all calls: they share the client's in-memory cache, so a request that an
     # earlier call already made is not sent again (the cassette keeps it for the replay).
+    # ``NullStore``: an answer served from the user's on-disk store would leave its BOE request
+    # out of the cassette, and the replay (which has no store) would then miss it.
     with frozen_clock(instant):
         async with (
             build_recording_client(cassette_dir, transport=transport) as boe_client,
-            Client(create_server(client=boe_client)) as mcp,
+            Client(create_server(client=boe_client, data_store=NullStore())) as mcp,
         ):
             for call in calls:
                 before = transport.new_recordings
@@ -200,7 +203,7 @@ async def check_calls(
             boe_client = BoeClient(
                 cache=MemoryCache(), limiter=RateLimiter(min_interval=0), http=http, max_retries=0
             )
-            async with Client(create_server(client=boe_client)) as mcp:
+            async with Client(create_server(client=boe_client, data_store=NullStore())) as mcp:
                 for call in calls:
                     transport.first = None
                     # An unknown tool or bad arguments raise instead of returning an error result.

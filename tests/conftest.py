@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import platformdirs
 import pytest
 import respx
 
@@ -24,14 +25,41 @@ XML_HEADERS = {"Content-Type": "application/xml;charset=UTF-8"}
 def private_user_directories(
     tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Point the saved-search data directory at a temporary one for every test.
+    """Point the saved-search data directory and the store directory at temporary ones.
 
     A test that starts a server without injecting a client would otherwise create the saved-search
-    database in the real user data directory. Tests that care about these
+    database, or the store, in the real user directories. Tests that care about these
     variables set them again themselves.
     """
     root = tmp_path_factory.mktemp("user-dirs")
     monkeypatch.setenv("BOE_INSIGHTS_DATA_DIR", str(root / "data"))
+    # The store directory has no such variable in ``Settings()`` (its default comes from
+    # ``platform_store_dir``, which reads no environment), and a test that builds settings
+    # directly and starts a server would otherwise get a store in the real user directory. So
+    # the platform lookup itself answers with a folder under ``root``, keeping each application
+    # name, which ``test_settings`` relies on (the store's folder is a sibling of the data one).
+    platform_dirs = tmp_path_factory.mktemp("platform-dirs")
+    monkeypatch.setattr(
+        "boe_insights_mcp.settings.user_data_dir",
+        lambda appname, *args, **kwargs: str(platform_dirs / appname),
+    )
+
+
+# The user's real store directory, worked out before any test patches the lookup.
+_REAL_STORE_DIR = Path(platformdirs.user_data_dir("boe-insights-mcp-store"))
+
+
+@pytest.fixture(autouse=True, scope="session")
+def real_store_directory_untouched() -> Iterator[None]:
+    """Fail the run if any test created the user's real store directory.
+
+    ``private_user_directories`` should make that impossible; this checks it at the end, unless
+    the directory already existed (then nothing can be told apart, and nothing is claimed).
+    """
+    existed = _REAL_STORE_DIR.exists()
+    yield
+    if not existed:
+        assert not _REAL_STORE_DIR.exists(), f"a test created {_REAL_STORE_DIR}"
 
 
 @pytest.fixture(scope="session")
