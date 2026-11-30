@@ -2,7 +2,7 @@
 
 Esta página es para quien ejecuta `boe-insights-mcp` para otras personas. El autor del proyecto no
 aloja nada: cada administrador del servidor ejecuta su propia copia y es responsable de ella. Si solo ejecutas el
-servidor en tu equipo por stdio, puedes saltarte esta página.
+servidor en tu equipo por stdio, puedes saltarte esta página, salvo [El almacén local opcional](#el-almacén-local-opcional).
 
 La página explica qué protege el servidor, qué no protege, qué ajustes importan y qué no se ha
 probado. Cuando algo no se ha probado, lo dice. Cómo crear la aplicación OAuth y arrancar el
@@ -15,9 +15,9 @@ El modo se decide una sola vez, al arrancar el servidor.
 
 | Modo | Cómo se obtiene | Qué expone |
 | --- | --- | --- |
-| Local (stdio) | Es el predeterminado. Sin opciones. | Todas las herramientas de análisis, para una sola persona. Ningún puerto de red. Las búsquedas guardadas pertenecen al propietario `local`. |
-| HTTP abierto | `BOE_INSIGHTS_TRANSPORT=http` (o `--transport http`), sin ajustes de inicio de sesión. | Las herramientas de análisis, para cualquiera que llegue al puerto. Las cinco herramientas de búsquedas guardadas y el recurso de búsquedas guardadas no se registran en absoluto, porque nadie puede ser propietario de una búsqueda, y los prompts de resumen del diario oficial omiten su sugerencia de guardar la búsqueda. |
-| HTTP con inicio de sesión con GitHub | HTTP más los cuatro ajustes de inicio de sesión. Una lista de acceso vacía no deja entrar a nadie. | Todo, pero solo para las cuentas de GitHub de la lista de acceso. Las búsquedas guardadas pertenecen a `github:<id numérico>`. |
+| Local (stdio) | Es el predeterminado. Sin opciones. | Todas las herramientas de análisis, las cinco de búsquedas guardadas y `store_settings` (24 herramientas), para una sola persona. Ningún puerto de red. Las búsquedas guardadas pertenecen al propietario `local`. |
+| HTTP abierto | `BOE_INSIGHTS_TRANSPORT=http` (o `--transport http`), sin ajustes de inicio de sesión. | Las herramientas de análisis (18), para cualquiera que llegue al puerto. Las cinco herramientas de búsquedas guardadas y el recurso de búsquedas guardadas no se registran en absoluto, porque nadie puede ser propietario de una búsqueda, y los prompts de resumen del diario oficial omiten su sugerencia de guardar la búsqueda. Tampoco se registra `store_settings`. |
+| HTTP con inicio de sesión con GitHub | HTTP más los cuatro ajustes de inicio de sesión. Una lista de acceso vacía no deja entrar a nadie. | Todo salvo `store_settings` (23 herramientas), pero solo para las cuentas de GitHub de la lista de acceso. Las búsquedas guardadas pertenecen a `github:<id numérico>`. |
 
 Una configuración de inicio de sesión completa se ignora por stdio, y el servidor escribe una
 advertencia en el log. Los valores se comprueban igualmente, así que una configuración de inicio de
@@ -26,6 +26,10 @@ sesión incompleta o no válida también detiene un servidor stdio.
 El HTTP abierto no tiene autenticación de ningún tipo. Es aceptable para datos públicos del BOE en
 una red privada, o detrás de algo que autentique. No es buena idea en internet abierto: cualquiera
 puede gastar tu presupuesto de peticiones al BOE y tu ancho de banda.
+
+### Un servidor local detrás de una pasarela HTTP
+
+Un servidor arrancado en modo local (stdio) pero colocado detrás de una pasarela o un proxy HTTP externo no puede saber que es remoto. Entonces `store_settings` y las herramientas locales de búsquedas guardadas, que actúan como el propietario `local`, quedan al alcance de quien llegue a la pasarela. Si quieres dar servicio a otras personas, ejecuta el modo HTTP propio del servidor (`--transport http`): ahí `store_settings` nunca se registra y a nadie se le asigna jamás el propietario `local`.
 
 ## Modelo de amenazas
 
@@ -100,6 +104,8 @@ escribe una advertencia en el log y nadie puede iniciar sesión. La lista está 
 | `BOE_INSIGHTS_DATA_DIR` | directorio de datos de la plataforma; el contenedor usa `/data/saved-searches` | Dónde está la base de datos de búsquedas guardadas. No es seguro borrarla. |
 | `BOE_INSIGHTS_CACHE` | `disk` | `disk` o `memory`. Con `memory` y sin directorio de datos, las búsquedas guardadas también se conservan solo en memoria. |
 | `BOE_INSIGHTS_CACHE_DIR` | directorio de caché de la plataforma; el contenedor usa `/data/cache` | Dónde está la caché de respuestas. Es seguro borrarla. |
+| `BOE_INSIGHTS_STORE` | ninguno | `on` u `off` para el [almacén local opcional](#el-almacén-local-opcional). Si está definida, manda sobre la elección que recuerda `store_settings`; si no, se aplica la elección recordada y, a falta de ella, el almacén está activado cuando el extra `duckdb` está instalado. |
+| `BOE_INSIGHTS_STORE_DIR` | una carpeta `boe-insights-mcp-store` en el directorio de datos de usuario de la plataforma | Dónde están el archivo del almacén y la elección recordada. Es seguro borrarla. Indica una ruta completa: `~` no se expande. |
 | `FASTMCP_HOME` | directorio de datos de la plataforma de FastMCP; el contenedor usa `/data/fastmcp` | Lo lee FastMCP, no este proyecto. Contiene el almacén de tokens de inicio de sesión. Consulta [Almacén de tokens](#almacén-de-tokens). |
 
 `*` en la lista de acceso significa que cualquier cuenta de GitHub puede iniciar sesión. Úsalo solo
@@ -359,6 +365,7 @@ lista de acceso.
 | --- | --- | --- | --- |
 | Búsquedas guardadas | `saved_searches.sqlite3` en `BOE_INSIGHTS_DATA_DIR` (archivo con modo 0600, carpetas 0700) | El propietario `github:<id numérico>` en cada fila, más los filtros que eligió la persona. El login no se guarda ahí. | No: borrarlo elimina las búsquedas de la gente. |
 | Caché de respuestas | `BOE_INSIGHTS_CACHE_DIR` | Ninguno. Respuestas públicas del BOE. | Sí. |
+| Almacén local | `store.duckdb` y `store-choice.json` en `BOE_INSIGHTS_STORE_DIR` (archivo con modo 0600; carpeta 0700 cuando la crea el almacén) | Ninguno. Datos públicos del BOE. | Sí: solo cuesta tiempo. Consulta [El almacén local opcional](#el-almacén-local-opcional). |
 | Almacén de tokens | `$FASTMCP_HOME/oauth-proxy/...` | Tokens de acceso de GitHub cifrados (y tokens de renovación, si GitHub los emitió), cada uno con el id del cliente MCP al que se emitió. Ahí no se guarda ningún id ni login de GitHub. | Sí, pero todo el mundo inicia sesión de nuevo. |
 | Logs | stderr y el log de accesos | Consulta [Logs](#logs). | Sí: el servidor nunca los vuelve a leer. Consérvalos solo el tiempo que indique tu norma de conservación. |
 
@@ -367,8 +374,8 @@ sigue conteniendo las direcciones de los clientes (consulta [Logs](#logs)). Por 
 propietario es `local`.
 
 **Copia de seguridad.** Haz copia de la carpeta de búsquedas guardadas. SQLite es un único archivo;
-para una copia coherente, detén el servidor o usa el comando `sqlite3 .backup`. La caché no
-necesita copia.
+para una copia coherente, detén el servidor o usa el comando `sqlite3 .backup`. La caché y el
+almacén local no necesitan copia.
 
 **Borrado de los datos de una persona.** No hay un comando para ello. Detén el servidor y borra de la
 tabla `saved_searches` las filas cuyo `owner` sea `github:<id>`, o pide a la persona que borre sus
@@ -394,6 +401,40 @@ proceso) y los mensajes del propio FastMCP. El código propio del servidor no es
 ningún token ni secreto. Los mensajes de FastMCP pueden nombrar un identificador de transacción de
 inicio de sesión, que dura poco (visto: `IdP callback with invalid transaction ID: …`). No se ha
 visto en ellos ningún código de un solo uso ni ningún token.
+
+## El almacén local opcional
+
+El servidor puede guardar los datos que descarga en un archivo local de DuckDB entre sesiones: el catálogo como una tabla y los datos de modificaciones de cada norma. Así, `most_amended_laws` y `explore_amendment_chain` terminan con menos llamadas repetidas, porque una norma guardada no necesita ninguna petición al BOE. Nunca cambia un resultado. Es una caché: borrar la carpeta no hace perder nada salvo tiempo. Convive con la caché de respuestas y con el archivo de búsquedas guardadas, y no sustituye a ninguno de los dos. Necesita el extra opcional `duckdb` (`pip install "boe-insights-mcp[duckdb]"`); el README del proyecto lo describe para quien lo usa, y esta sección recoge lo que necesita saber quien opera el servidor. Solo contiene datos públicos del BOE, ningún dato personal, sea quien sea quien use el servidor.
+
+### Cómo activarlo y desactivarlo
+
+El orden de prioridad es este: primero `BOE_INSIGHTS_STORE` si está definida (`on` u `off`), después la elección que recuerda la herramienta `store_settings` y, por último, activado si el extra está instalado. `BOE_INSIGHTS_STORE=on` sin el extra no detiene el servidor: arranca sin almacén y escribe una advertencia en el log.
+
+`store_settings` existe solo en modo local (stdio). Informa del estado y, si se le da `switch`, cambia el almacén de ese proceso al instante y recuerda la elección en `store-choice.json`, dentro de la carpeta del almacén. Desactivarlo no borra nada. Los demás procesos del servidor que ya estén en marcha conservan su ajuste hasta que se reinicien. `BOE_INSIGHTS_STORE`, si está definida, manda sobre la herramienta: cuando no coincide con el cambio pedido, la herramienta lo dice y no cambia nada. Por HTTP la herramienta no se registra y la elección recordada no se lee: decide solo `BOE_INSIGHTS_STORE`, o el valor por defecto. La imagen de contenedor no tiene almacén (consulta [Ejecutar en un contenedor](run/container.md#el-volumen)).
+
+### Actualidad de los datos
+
+Una norma guardada se reutiliza mientras no cambie su fecha de última actualización en el catálogo. El catálogo se renueva una vez al día, de modo que un cambio en el BOE puede tardar hasta un día en detectarse; sin el almacén, la caché de respuestas, de seis horas, lo detectaría antes. La fecha de última actualización que indica cada herramienta es la del propio BOE y el almacén no la modifica.
+
+Queda un punto abierto. En una prueba del 2026-11-30, dos normas no tenían una referencia de las que no cambian el texto (una fila «de conformidad con») a una norma publicada en los días anteriores, aunque su fecha de actualización ya se había movido (`docs/api-notes.md`, «Verified after the probe of 2026-11-30»). Si el BOE añade más adelante filas así sin cambiar la fecha, una norma guardada no las vería hasta que su fecha vuelva a cambiar. No se observó en los minutos que se vigiló, pero tampoco se descarta; queda pendiente de comprobar de nuevo.
+
+### Varios procesos, un archivo
+
+Varios procesos del servidor, por ejemplo dos clientes MCP que arrancan cada uno el suyo, pueden compartir el mismo archivo. DuckDB solo permite que lo tenga abierto un proceso a la vez, así que cada servidor lo abre únicamente durante lo que dura una operación (unos 10 a 20 ms) y lo cierra. Cuando el archivo está ocupado, una lectura desiste a los 0,5 s y una escritura a 1 s, y la herramienta pide los datos al BOE como haría sin el almacén; una escritura descartada solo significa que esa norma se volverá a pedir más adelante. Ambos límites salen de mediciones con varios procesos compitiendo por el archivo.
+
+Si otra persona mantiene una sesión larga sobre el archivo, por ejemplo una abierta en la línea de comandos de DuckDB, el servidor deja de usar el almacén: tras dos esperas seguidas que agotan el tiempo, las lecturas (o las escrituras: se cuentan por separado) se omiten durante 30 s cada vez y luego se vuelve a intentar. Un archivo con un formato más nuevo o desconocido, una base de datos de DuckDB que no es nuestra (no tiene la tabla `store_meta`) y un archivo que no es una base de datos de DuckDB se dejan intactos, y el almacén queda desactivado en ese proceso; el log explica el motivo. Las tablas o vistas que añadas junto a las nuestras se aceptan y no se tocan. Tras cinco operaciones seguidas que fallan, el almacén se desactiva solo en ese proceso, y `store_settings` con `switch="on"` lo intenta de nuevo.
+
+### El archivo
+
+La carpeta es `BOE_INSIGHTS_STORE_DIR`; por defecto, una carpeta `boe-insights-mcp-store` en el directorio de datos de usuario, que no es ni la carpeta de la caché ni la de las búsquedas guardadas. No se crea nada en disco hasta la primera escritura. Una carpeta que crea el almacén tiene modo 0700 (igual que las carpetas que falten por encima) y el archivo, modo 0600; los permisos de una carpeta que ya existía no se tocan, porque puede ser tuya o estar compartida. Contiene `store.duckdb` (y un archivo `store.duckdb.wal` mientras hay una escritura en curso) y, una vez usada `store_settings`, `store-choice.json`.
+
+Para mirar dentro, abre el archivo en solo lectura con la línea de comandos de DuckDB: `duckdb -readonly /ruta/a/store.duckdb`. Las tablas son `catalogue` (una fila por norma del listado diario, con su marca de actualización), `analyses` (una fila por norma guardada: la marca con la que se guardó, cuándo se descargó, sus materias y notas), `law_references` (una fila por referencia de modificación de una norma guardada) y `store_meta` (la versión del formato). Cierra la sesión al terminar: mientras haya una abierta, el servidor no puede escribir en el archivo (una sesión de solo lectura bloquea solo las escrituras; una de lectura y escritura bloquea también las lecturas), y el servidor deja de usar el almacén como se ha descrito.
+
+Para restablecerlo, detén los servidores que usan la carpeta y bórrala. La siguiente escritura la crea de nuevo, y la elección recordada se va con ella.
+
+### Un límite conocido
+
+Con un almacén más de unas diez veces más lento de lo medido (el autor midió unos 10 ms para abrir, leer y cerrar en un disco local), un ranking muy grande de `most_amended_laws` puede dejar de avanzar entre llamadas repetidas. El remedio es `BOE_INSIGHTS_STORE=off`.
 
 ## Cosas que verás y que no deben preocuparte
 

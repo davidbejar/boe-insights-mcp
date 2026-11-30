@@ -72,6 +72,8 @@ La imagen guarda todo su estado bajo `/data`, el único sitio en el que escribe:
 | `/data/cache` | La caché de respuestas. Se puede borrar sin riesgo. | `BOE_INSIGHTS_CACHE_DIR` |
 | `/data/fastmcp` | Con inicio de sesión con GitHub, los datos de inicio de sesión del servidor (clientes registrados y tokens, almacenados cifrados). Sin inicio de sesión se queda vacío. | `FASTMCP_HOME` |
 
+La imagen no incluye el extra opcional `duckdb`, así que el [almacén local](../operating.md#el-almacén-local-opcional) está desactivado en un contenedor y no se escribe nada para él. Quien lo quiera tiene que construir su propia imagen: añade `--extra duckdb` a la línea `uv sync` de la etapa de construcción del `Containerfile` y define `BOE_INSIGHTS_STORE_DIR=/data/store` para que el archivo quede en el volumen (la carpeta por defecto está en un directorio de usuario que la imagen no tiene). Ese cambio se comprobó con Podman en macOS arm64 el 2026-12-01: la imagen se construyó, el almacén escribió su archivo en `/data/store`, en el volumen, con las opciones de blindaje de arriba, y la imagen sin cambiar no pudo importar `duckdb`. No se arrancó el servidor HTTP de la imagen modificada.
+
 El servidor se ejecuta como usuario y grupo `10001`, no como root. Un volumen con nombre hereda el propietario correcto la primera vez que se usa. Si en su lugar usas un bind mount, el usuario `10001` debe poder escribir en la carpeta:
 
 ```bash

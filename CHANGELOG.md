@@ -4,6 +4,24 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [PEP 440](https://peps.python.org/pep-0440/).
 
+## [Unreleased]
+
+### Added
+
+- An optional local store, in a DuckDB file, that keeps the catalogue (as a table) and each law's
+  amendment data between sessions. `most_amended_laws` and `explore_amendment_chain` use it, so
+  they finish in fewer repeated calls: a stored law needs no BOE request and, like a cached one,
+  does not count against `max_laws`. It never changes a result and it is a cache, so deleting its
+  folder loses nothing but time. It needs the new `duckdb` extra
+  (`pip install "boe-insights-mcp[duckdb]"`) and is on by default when the extra is installed; the
+  container image does not include it.
+- The settings `BOE_INSIGHTS_STORE` (`on` or `off`) and `BOE_INSIGHTS_STORE_DIR`.
+- The `store_settings` tool, only in local (stdio) mode: it shows the store and switches it on or
+  off, and remembers the choice in `store-choice.json` in the store's folder. An explicit
+  `BOE_INSIGHTS_STORE` wins over it. A local server now has 24 tools; over HTTP the tool is never
+  offered, so a server with GitHub sign-in has 23 and an open one 18.
+- CI runs the test suite without duckdb as well, and checks that the container image has none.
+
 ## [0.1.1] - 2026-11-30
 
 First final release since 0.1.0. It is the same code as `0.1.1rc1`. As a final release it also adds

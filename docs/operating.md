@@ -2,7 +2,7 @@
 
 This page is for a person who runs `boe-insights-mcp` for other people. The project's author hosts
 nothing: every operator runs their own copy and is responsible for it. If you only run the server
-on your own machine over stdio, you can skip this page.
+on your own machine over stdio, you can skip this page, except [The optional local store](#the-optional-local-store).
 
 The page says what the server protects, what it does not, which settings matter, and what has not
 been tested. Where something is untested, it says so. How to create the OAuth app and start the
@@ -15,15 +15,19 @@ The mode is decided once, when the server starts.
 
 | Mode | How you get it | What it exposes |
 | --- | --- | --- |
-| Local (stdio) | The default. No flags. | All analysis tools, for one person. No network port. Saved searches belong to the owner `local`. |
-| Open HTTP | `BOE_INSIGHTS_TRANSPORT=http` (or `--transport http`), no login settings. | The analysis tools, to anyone who can reach the port. The five saved-search tools and the saved-search resource are not registered at all, because nobody can own a search, and the gazette briefing prompts leave out their suggestion to save the search. |
-| HTTP with GitHub sign-in | HTTP plus the four login settings. An empty allow-list lets nobody in. | Everything, but only to GitHub accounts on the allow-list. Saved searches are owned by `github:<numeric id>`. |
+| Local (stdio) | The default. No flags. | All analysis tools, the five saved-search tools and `store_settings` (24 tools), for one person. No network port. Saved searches belong to the owner `local`. |
+| Open HTTP | `BOE_INSIGHTS_TRANSPORT=http` (or `--transport http`), no login settings. | The analysis tools (18), to anyone who can reach the port. The five saved-search tools and the saved-search resource are not registered at all, because nobody can own a search, and the gazette briefing prompts leave out their suggestion to save the search. `store_settings` is not registered either. |
+| HTTP with GitHub sign-in | HTTP plus the four login settings. An empty allow-list lets nobody in. | Everything except `store_settings` (23 tools), but only to GitHub accounts on the allow-list. Saved searches are owned by `github:<numeric id>`. |
 
 A complete login configuration is ignored over stdio, and the server logs a warning. The values are still checked, so a partial or invalid login configuration stops a stdio server too.
 
 Open HTTP has no authentication of any kind. That is acceptable for public BOE data on a private
 network, or behind something else that authenticates. It is not a good idea on the open internet:
 anyone can spend your BOE request budget and your bandwidth.
+
+### A local server behind an HTTP gateway
+
+A server started in local (stdio) mode but placed behind an outside HTTP gateway or proxy cannot tell that it is remote. `store_settings` and the local saved-search tools, which act as the owner `local`, are then reachable by whoever reaches the gateway. If you want to serve other people, run the server's own HTTP mode (`--transport http`): there `store_settings` is never registered and no caller is ever given the owner `local`.
 
 ## Threat model
 
@@ -91,6 +95,8 @@ and nobody can sign in. The list is closed by default.
 | `BOE_INSIGHTS_DATA_DIR` | platform data dir; the container uses `/data/saved-searches` | Where the saved-searches database lives. Not safe to delete. |
 | `BOE_INSIGHTS_CACHE` | `disk` | `disk` or `memory`. With `memory` and no data dir, saved searches are also kept in memory only. |
 | `BOE_INSIGHTS_CACHE_DIR` | platform cache dir; the container uses `/data/cache` | Where the response cache lives. Safe to delete. |
+| `BOE_INSIGHTS_STORE` | none | `on` or `off` for the [optional local store](#the-optional-local-store). Set, it wins over the choice `store_settings` remembers; unset, the remembered choice applies, else the store is on when the `duckdb` extra is installed. |
+| `BOE_INSIGHTS_STORE_DIR` | a `boe-insights-mcp-store` folder in the platform user data dir | Where the store's file and the remembered choice live. Safe to delete. Give a full path: `~` is not expanded. |
 | `FASTMCP_HOME` | FastMCP's platform data dir; the container uses `/data/fastmcp` | Read by FastMCP, not by this project. Holds the sign-in token store. See [Token store](#token-store). |
 
 `*` in the allow-list means any GitHub account can sign in. Use it only if you really mean that.
@@ -326,6 +332,7 @@ There is no limit on the number of owners other than your allow-list.
 | --- | --- | --- | --- |
 | Saved searches | `saved_searches.sqlite3` in `BOE_INSIGHTS_DATA_DIR` (file mode 0600, folders 0700) | The owner `github:<numeric id>` on each row, plus the filters the person chose. The login is not stored there. | No: that deletes people's searches. |
 | Response cache | `BOE_INSIGHTS_CACHE_DIR` | None. Public BOE responses. | Yes. |
+| Local store | `store.duckdb` and `store-choice.json` in `BOE_INSIGHTS_STORE_DIR` (file mode 0600; folder 0700 when the store creates it) | None. Public BOE data. | Yes: it only costs time. See [The optional local store](#the-optional-local-store). |
 | Token store | `$FASTMCP_HOME/oauth-proxy/...` | Encrypted GitHub access tokens (and refresh tokens, if GitHub issued them), each with the id of the MCP client it was issued to. No GitHub id or login is stored there. | Yes, but everybody signs in again. |
 | Logs | stderr, and the access log | See [Logs](#logs). | Yes: the server never reads them back. Keep them only as long as your retention rule says. |
 
@@ -333,7 +340,7 @@ Over open HTTP and stdio no accounts or tokens are stored. Over open HTTP the ac
 holds client addresses (see [Logs](#logs)). Over stdio the owner is `local`.
 
 **Backup.** Back up the saved-searches folder. SQLite is a single file; stop the server, or use the
-`sqlite3 .backup` command, for a consistent copy. The cache needs no backup.
+`sqlite3 .backup` command, for a consistent copy. The cache and the local store need no backup.
 
 **Deletion of a person's data.** There is no command for it. Stop the server and delete the rows
 whose `owner` is `github:<id>` from the `saved_searches` table, or ask the person to delete their
@@ -357,6 +364,40 @@ entry of the allow-list (with their login and id, once per process), and FastMCP
 The server's own code does not log a token or a secret. FastMCP's messages can name a sign-in
 transaction id, which is short-lived (seen: `IdP callback with invalid transaction ID: …`). No
 one-time code or token was seen in them.
+
+## The optional local store
+
+The server can keep the data it downloads in a local DuckDB file between sessions: the catalogue as a table, and each law's amendment data. It makes `most_amended_laws` and `explore_amendment_chain` finish in fewer repeated calls, because a stored law needs no BOE request. It never changes a result. It is a cache: deleting the folder loses nothing but time. It sits beside the response cache and the saved-searches file and replaces neither. It needs the optional `duckdb` extra (`pip install "boe-insights-mcp[duckdb]"`); the project README describes it for users, and this section covers what an operator needs to know. It holds public BOE data only, no personal data, whoever uses the server.
+
+### Switching it
+
+The order of precedence is: an explicit `BOE_INSIGHTS_STORE` (`on` or `off`), then the choice remembered by the `store_settings` tool, then on when the extra is installed. `BOE_INSIGHTS_STORE=on` without the extra does not stop the server: it runs without the store and logs a warning.
+
+`store_settings` exists only in local (stdio) mode. It reports the state and, given `switch`, switches the store for that process at once and remembers the choice in `store-choice.json` in the store's folder. Switching off deletes nothing. Other server processes already running keep their setting until they restart. An explicit `BOE_INSIGHTS_STORE` wins over the tool: when it disagrees with the requested switch, the tool says so and changes nothing. Over HTTP the tool is not registered and the remembered choice is not read: only `BOE_INSIGHTS_STORE`, or the default, decides. A container image has no store (see [Run in a container](run/container.md#the-volume)).
+
+### How fresh it is
+
+A stored law is reused for as long as its last-update date in the catalogue is unchanged. The catalogue is refreshed once a day, so a change at the BOE can take up to a day to be noticed; without the store, the six-hour response cache would notice it sooner. The last-update date each tool reports is the BOE's own and is not changed by the store.
+
+One point is open. In a probe of 2026-11-30, two laws lacked a reference of a kind that does not change the text (a "de conformidad con" row) to a norm published in the previous days, although their update date had already moved (`docs/api-notes.md`, "Verified after the probe of 2026-11-30"). If the BOE adds such rows later without moving the date, a stored law would miss them until its date next moves. That was not observed in the minutes watched and is not excluded; it is still to be re-checked.
+
+### Several processes, one file
+
+Several server processes, for example two MCP clients that each start the server, may share one store file. DuckDB lets one process hold the file at a time, so each server opens it only for the moment an operation takes (about 10 to 20 ms) and closes it. When the file is busy, a read gives up after 0.5 s and a write after 1 s, and the tool fetches from the BOE as it would without the store; a dropped write only means that law is fetched again later. Both bounds come from measurements with several processes competing for the file.
+
+A long session of someone else on the file, such as one left open in the DuckDB command line, makes the server skip the store: after two waits in a row that ran out of time, reads (or writes: they are counted apart) are skipped for 30 s at a time, then tried again. A file with a newer or unknown layout, a DuckDB database that is not ours (it has no `store_meta` table) and a file that is not a DuckDB database are left untouched, and the store stays off for that process; the log says why. Tables or views you add beside ours are accepted and left alone. After five failed operations in a row the store switches itself off for that process, and `store_settings` with `switch="on"` tries it again.
+
+### The file
+
+The folder is `BOE_INSIGHTS_STORE_DIR`, by default a folder `boe-insights-mcp-store` in the user data directory, which is neither the cache folder nor the saved-searches folder. Nothing is created on disk until the first write. A folder the store creates gets mode 0700 (and so do the missing folders above it) and the file mode 0600; the permissions of a folder that already exists are left alone, because it may be yours or shared. It holds `store.duckdb` (and a `store.duckdb.wal` file while a write is in progress) and, once `store_settings` has been used, `store-choice.json`.
+
+To look inside, open the file read-only with the DuckDB command line: `duckdb -readonly /path/to/store.duckdb`. The tables are `catalogue` (one row per law of the daily listing, with its update stamp), `analyses` (one row per stored law: the stamp it was stored under, when it was fetched, its subjects and notes), `law_references` (one row per amendment reference of a stored law) and `store_meta` (the layout version). Close the session when you are done: while one is open, the server cannot write to the file (a read-only session blocks writes only; a read-write one blocks reads as well), and the server skips the store as described above.
+
+To reset it, stop the servers that use the folder and delete the folder. The next write creates it afresh, and the remembered choice goes with it.
+
+### A known limit
+
+With a store more than about ten times slower than measured (the author measured about 10 ms for one open, read and close on a local disk), a very large `most_amended_laws` ranking can stop making progress between repeated calls. The remedy is `BOE_INSIGHTS_STORE=off`.
 
 ## Things you will see and should not worry about
 

@@ -83,6 +83,8 @@ Las cinco herramientas de búsquedas guardadas **no** están: `save_search`, `li
 
 Para tener búsquedas guardadas por HTTP, activa el [inicio de sesión con GitHub](github-login.md). Por stdio siempre funcionan, porque hay una sola persona.
 
+Tampoco está `store_settings`, que muestra o cambia el almacén local opcional, ni con inicio de sesión con GitHub ni sin él. Solo existe cuando el servidor se ejecuta en modo local (stdio): quien llama por HTTP no debe poder escribir un archivo en la máquina del servidor ni cambiar un almacén que comparten otras personas. El almacén en sí sí puede estar activado por HTTP, según `BOE_INSIGHTS_STORE` (o, si no está definida, según esté instalado o no el extra `duckdb`); la elección que recuerda `store_settings` no se lee ahí. Con inicio de sesión con GitHub el servidor ofrece 23 herramientas, sin él 18, y uno local 24. Consulta [Seguridad y operación](../operating.md#un-servidor-local-detrás-de-una-pasarela-http) sobre las pasarelas, y [el almacén local opcional](../operating.md#el-almacén-local-opcional).
+
 ## Límite de llamadas
 
 Cada usuario puede hacer `BOE_INSIGHTS_CALLS_PER_MINUTE` llamadas por minuto (60 por defecto), con ráfagas de hasta `BOE_INSIGHTS_CALLS_BURST` (20 por defecto). Quien se pasa recibe un mensaje que dice que se ha alcanzado el límite de llamadas y cuántos segundos debe esperar.

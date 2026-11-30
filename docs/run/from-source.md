@@ -17,7 +17,7 @@ cd boe-insights-mcp
 uv sync
 ```
 
-`uv sync` creates a virtual environment in `.venv` and installs the locked dependencies, including the test and lint tools (the `dev` group). `uv sync --all-groups` also installs the tools that build the documentation site.
+`uv sync` creates a virtual environment in `.venv` and installs the locked dependencies, including the test and lint tools (the `dev` group). `uv sync --all-groups` also installs the tools that build the documentation site. The `dev` group includes `duckdb` so that the tests can exercise the optional local store; it also means that a server run from your clone has the [store](../operating.md#the-optional-local-store) on by default. Set `BOE_INSIGHTS_STORE=off` to run without it.
 
 ## Run it
 

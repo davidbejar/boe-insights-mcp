@@ -59,6 +59,8 @@ BOE_INSIGHTS_DATA_DIR=$HOME/boe-data uvx boe-insights-mcp
 | `BOE_INSIGHTS_CACHE` | `disk` | `disk` conserva la caché de respuestas entre ejecuciones. `memory` la conserva solo mientras el servidor está en marcha. |
 | `BOE_INSIGHTS_CACHE_DIR` | la carpeta de caché de tu plataforma | Dónde se guarda la caché en disco. Se puede borrar sin riesgo. |
 | `BOE_INSIGHTS_DATA_DIR` | la carpeta de datos de usuario de tu plataforma | Dónde se guardan las búsquedas guardadas (`saved_searches.sqlite3`). No se debe borrar: contiene tus datos. |
+| `BOE_INSIGHTS_STORE` | sin definir | `on` u `off` para el [almacén local opcional](#opcional-el-almacén-local). Si está definida, manda sobre la elección que recuerda la herramienta `store_settings`; si no, se aplica la elección recordada y, a falta de ella, el almacén está activado cuando el extra `duckdb` está instalado. |
+| `BOE_INSIGHTS_STORE_DIR` | una carpeta `boe-insights-mcp-store` dentro de la carpeta de datos de usuario de tu plataforma | Dónde está el archivo del almacén (`store.duckdb`). Se puede borrar sin riesgo. Indica una ruta completa: `~` no se expande. |
 | `BOE_INSIGHTS_MIN_INTERVAL` | `1.0` | Segundos mínimos entre peticiones a boe.es. |
 | `BOE_INSIGHTS_MAX_CONCURRENCY` | `2` | Máximo de peticiones simultáneas a boe.es. |
 
@@ -67,6 +69,22 @@ Las variables sin definir o vacías conservan su valor por defecto. Un valor no 
 Con `BOE_INSIGHTS_CACHE=memory` y sin `BOE_INSIGHTS_DATA_DIR`, las búsquedas guardadas también se guardan en memoria y se pierden al detener el servidor.
 
 Los ajustes de HTTP se describen en [Ejecutar por HTTP](http.md). Por stdio no tienen efecto, pero se comprueban igualmente: un valor no válido, un inicio de sesión con GitHub configurado a medias o una lista de acceso sin inicio de sesión con GitHub detienen el servidor al arrancar.
+
+## Opcional: el almacén local
+
+El servidor puede guardar los datos que descarga en un archivo local de DuckDB entre sesiones, de modo que `most_amended_laws` y `explore_amendment_chain` necesiten menos llamadas repetidas. Para ello hace falta el extra opcional `duckdb`:
+
+```bash
+uvx --from "boe-insights-mcp[duckdb]" boe-insights-mcp
+```
+
+En la configuración de un cliente, usa `"command": "uvx"` y estos argumentos:
+
+```json
+["--from", "boe-insights-mcp[duckdb]", "boe-insights-mcp"]
+```
+
+Con el extra instalado, el almacén está activado por defecto. Desactívalo con `BOE_INSIGHTS_STORE=off` o pide al asistente que use la herramienta `store_settings`. Sin el extra no cambia nada. Qué guarda el almacén, cuán actual es y cómo inspeccionarlo o restablecerlo: [El almacén local opcional](../operating.md#el-almacén-local-opcional).
 
 ## Véase también
 

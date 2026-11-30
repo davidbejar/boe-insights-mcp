@@ -83,6 +83,8 @@ The five saved-search tools are **not** there: `save_search`, `list_saved_search
 
 To get saved searches over HTTP, turn on [GitHub login](github-login.md). Over stdio they always work, because there is one person.
 
+`store_settings`, which shows or switches the optional local store, is not there either, with or without GitHub login. It exists only when the server runs in local (stdio) mode: a caller over HTTP must not be able to write a file on the server's host or to switch a store that other people share. The store itself can still be on over HTTP, decided by `BOE_INSIGHTS_STORE` (or, unset, by whether the `duckdb` extra is installed); the choice that `store_settings` remembers is not read there. With GitHub login the server offers 23 tools, without it 18, and a local one 24. See [Security and operations](../operating.md#a-local-server-behind-an-http-gateway) for a warning about gateways, and [the optional local store](../operating.md#the-optional-local-store).
+
 ## Call limit
 
 Each caller may make `BOE_INSIGHTS_CALLS_PER_MINUTE` calls per minute (default 60), with bursts up to `BOE_INSIGHTS_CALLS_BURST` (default 20). A caller who goes over gets a message saying the rate limit was reached and how many seconds to wait.
