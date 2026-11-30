@@ -60,6 +60,59 @@ jobs:
       - name: Test
         run: uv run --no-sync pytest
 
+  # The `test` job above installs duckdb (the dev group lists it so the tests can exercise the
+  # optional store), so it never runs the suite the way a plain `pip install boe-insights-mcp`
+  # user gets it. This job installs everything the same way except duckdb and runs the whole suite
+  # on the oldest supported Python. Lint, format and type checks stay with the `test` job: pyright
+  # would report the `import duckdb` of the store's tests as unresolved here, and ruff does not
+  # depend on what is installed.
+  test-without-duckdb:
+    name: Python 3.11 without duckdb
+    runs-on: ubuntu-latest
+
+    env:
+      UV_PYTHON: "3.11"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # uv is pinned to 0.13.9, the newest version whose SHA-256 is bundled in this setup-uv
+      # release; require-checksums makes the action refuse a download it cannot verify. When
+      # raising the version, first check that the action's known-checksums.json has that version.
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          require-checksums: true
+          enable-cache: true
+          # Drops cached downloads uv can rebuild, so the saved cache stays small.
+          prune-cache: true
+
+      # Same groups as the `test` job; --no-install-package leaves out duckdb only, wherever it
+      # is declared, and does not touch uv.lock.
+      - name: Install dependencies without duckdb
+        run: uv sync --all-groups --no-install-package duckdb
+
+      # If duckdb ever slips in (another dependency pulling it, a changed flag), the job would
+      # test the same thing as `test` and still pass, so fail loudly instead. The check exits 0
+      # only when Python ran and found no duckdb, so a Python that cannot start fails it too.
+      - name: Check that duckdb is not installed
+        run: |
+          if ! uv run --no-sync python -c "import importlib.util, sys; sys.exit(importlib.util.find_spec('duckdb') is not None)"; then
+            echo "::error::duckdb is installed (or Python did not run), so this job would not test the install without it"
+            exit 1
+          fi
+          echo "duckdb is not installed, as intended"
+
+      - name: Show the Python in use
+        run: uv run --no-sync python --version
+
+      - name: Test
+        run: uv run --no-sync pytest
+
   docs:
     name: Documentation build
     runs-on: ubuntu-latest
@@ -168,6 +221,17 @@ jobs:
       - name: Remove the container
         if: always()
         run: docker rm --force boe-ci >/dev/null 2>&1 || true
+
+      # The image ships without the optional duckdb extra (the store stays off in a container
+      # unless an operator builds their own image with it). Checked on the image itself, since
+      # the Containerfile's `uv sync` flags are what keep it out.
+      - name: Check the image does not include duckdb
+        run: |
+          if ! docker run --rm --entrypoint python boe-insights-mcp:ci -c "import importlib.util, sys; sys.exit(importlib.util.find_spec('duckdb') is not None)"; then
+            echo "::error::duckdb is in the image (or the check could not run); the published image is meant to be without the extra"
+            exit 1
+          fi
+          echo "duckdb is not in the image, as intended"
 
       # The default path (the wheel is built inside the image from the working tree), so both
       # ways of building the image stay covered. Not loaded or run: the release-path image above
