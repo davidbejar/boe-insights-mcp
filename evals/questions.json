@@ -14,7 +14,7 @@
         "get_law_overview"
       ],
       "must_quote": false,
-      "evidence": "Fixtures recorded 2026-11-21. texto_indice_rd1624_1992_dup_articulo1.json (README row: BOE-A-1992-28925 is RD 1624/1992, Reglamento IVA); texto_bloque_blockquote_rd1624_a1-2.xml, first version id_norma=\"BOE-A-1992-28925\" (published 19921231). The search step for this number has no fixture; the id is confirmed by the block files.",
+      "evidence": "Fixtures recorded 2026-11-21. texto_indice_rd1624_1992_dup_articulo1.json (README row: BOE-A-1992-28925 is RD 1624/1992, Reglamento IVA); texto_bloque_blockquote_rd1624_a1-2.xml, first version id_norma=\"BOE-A-1992-28925\" (published 19921231). The search step for this number is recorded in the cassette; the id is confirmed by the block files.",
       "stable_because": "A BOE identifier is assigned once at publication (31 December 1992) and never changes."
     },
     {
@@ -63,7 +63,7 @@
         "get_law_overview"
       ],
       "must_quote": false,
-      "evidence": "Fixtures recorded 2026-11-21. metadatos_repealed_ley30_2007_no_initial_note.json (BOE-A-2007-18874): estatus_derogacion 'S', fecha_derogacion '20111216', numero_oficial 30/2007, fecha_disposicion 20071030. The overview tool for this law needs /analisis, which has no fixture.",
+      "evidence": "Fixtures recorded 2026-11-21. metadatos_repealed_ley30_2007_no_initial_note.json (BOE-A-2007-18874): estatus_derogacion 'S', fecha_derogacion '20111216', numero_oficial 30/2007, fecha_disposicion 20071030. The overview tool for this law needs /analisis, which is recorded in the cassette.",
       "stable_because": "The law has been repealed since 2011; the repeal date of a repealed law cannot change."
     },
     {
@@ -80,7 +80,7 @@
         "get_law_overview"
       ],
       "must_quote": false,
-      "evidence": "Fixtures recorded 2026-11-21. metadatos_dogc_f_2017_90436.json: identificador 'DOGC-f-2017-90436', numero_oficial '17/2017', fecha_disposicion 20170801, ambito 2 Autonómico, diario 'Diari Oficial de la Generalitat de Catalunya'. Trap: it is not a BOE-A- identifier, and resolve_reference filters state-scope laws (api-notes 'Reliable recipe'), so the model may have to fall back to search_legislation with scope regional.",
+      "evidence": "Fixtures recorded 2026-11-21. metadatos_dogc_f_2017_90436.json: identificador 'DOGC-f-2017-90436', numero_oficial '17/2017', fecha_disposicion 20170801, ambito 2 Autonómico, diario 'Diari Oficial de la Generalitat de Catalunya'. resolve_reference (with or without 'Cataluña') falls back to any scope and returns two Ley 17/2017 (BOE-A-2018-98, Comunitat Valenciana; DOGC-f-2017-90436, Cataluña); the trap is choosing by title, and the id is not BOE-A-.",
       "stable_because": "Identifiers are permanent and this one comes from the 2017 regional publication."
     },
     {
@@ -166,11 +166,10 @@
       "match": "contains_all",
       "tools_expected": [
         "resolve_reference",
-        "read_article",
-        "get_law_structure"
+        "read_article"
       ],
       "must_quote": true,
-      "evidence": "Fixtures recorded 2026-11-21. texto_full_codigo_civil_trimmed.xml block lsegundo: version 1 (1889) 'LIBRO SEGUNDO De los bienes, de la propiedad y de sus modificaciones'; version 2 (BOE-A-2021-20727, fecha_vigencia 20220105) 'LIBRO SEGUNDO De los animales, de los bienes, de la propiedad y de sus modificaciones'. Run offline against the block synthesised from that file: read_article(block_id 'lsegundo', as_of 2022-06-01) returns the 2022 text (the harness had to fake the /metadatos of this law, which has no fixture).",
+      "evidence": "Fixtures recorded 2026-11-21. texto_full_codigo_civil_trimmed.xml block lsegundo: version 1 (1889) 'LIBRO SEGUNDO De los bienes, de la propiedad y de sus modificaciones'; version 2 (BOE-A-2021-20727, fecha_vigencia 20220105) 'LIBRO SEGUNDO De los animales, de los bienes, de la propiedad y de sus modificaciones'. Run offline against the block recorded in the cassette: read_article(block_id 'lsegundo', as_of 2022-06-01) returns the 2022 text (the /metadatos of this law is recorded in the cassette).",
       "stable_because": "The rubric changed on 2022-01-05; the reading date is past."
     },
     {
@@ -191,21 +190,23 @@
       "stable_because": "Version 3 was in force from 1982-08-19 to 1991-01-06; the reading date is past."
     },
     {
-      "id": "history-ley40-art48-5-dias-vigencia",
+      "id": "history-codigo-civil-art17-1985-1990-igual",
       "category": "history",
-      "question": "¿Desde qué fecha rige la redacción del artículo 48 de la Ley 40/2015 que fija un plazo de 5 días hábiles desde su formalización para inscribir los convenios en el Registro Electrónico estatal de Órganos e Instrumentos de Cooperación? Responde en la línea ANSWER con la fecha en formato AAAA-MM-DD.",
+      "question": "¿Tenía el artículo 17 del Código Civil la misma redacción el 1 de enero de 1990 que el 1 de enero de 1985? Responde en la línea ANSWER solo «sí» o «no».",
       "expected": [
-        "2021-01-01"
+        "sí",
+        "si",
+        "yes"
       ],
-      "match": "date",
+      "match": "exact",
       "tools_expected": [
         "resolve_reference",
         "get_article_history",
         "compare_article_versions"
       ],
       "must_quote": false,
-      "evidence": "Fixtures recorded 2026-11-21. texto_bloque_a48_two_versions.xml: version 2 (BOE-A-2020-17340) fecha_publicacion 20201231, fecha_vigencia 20210101. Run offline: get_article_history(BOE-A-2015-10566, '48') gives event 2 effective_from 2021-01-01, published_on 2020-12-31, changed 1.",
-      "stable_because": "The effective date of a past amendment is fixed; the question asks for the first version that has the 5-day wording."
+      "evidence": "Cassette recorded 2026-11-30, replayed with the clock frozen at 2026-11-30T12:00Z. compare_article_versions(BOE-A-1889-4763, '17', 1985-01-01, 1990-01-01): identical true, note 'Both dates fall in the same version, so the text is identical.', from and to version 3 (BOE-A-1982-19493, from 1982-08-19). get_article_history: event 3 effective 1982-08-19, event 4 effective 1991-01-07 (BOE-A-1990-30520). resolve_reference('Código Civil') is ambiguous, first candidate BOE-A-1889-4763.",
+      "stable_because": "Both dates fall inside version 3 (1982-08-19 to 1991-01-06), a closed historical span."
     },
     {
       "id": "history-ley40-art50-2022",
@@ -221,7 +222,7 @@
         "get_amendment_history"
       ],
       "must_quote": false,
-      "evidence": "Fixtures recorded 2026-11-21. texto_full_ley40_2015_trimmed.xml block a50: three versions (BOE-A-2015-10566 20161002; BOE-A-2020-17340 20210101; BOE-A-2021-21653 fecha_publicacion 20211229, fecha_vigencia 20220101); analisis_ley40_2015.json lists BOE-A-2021-21653 'SE MODIFICA los arts. 50.2, 122.3, 128.1, 129 ... por Ley 22/2021'. Offline run of get_article_history for art. 50 not possible: the trimmed index fixture lacks a50 (the real index has it).",
+      "evidence": "Fixtures recorded 2026-11-21. texto_full_ley40_2015_trimmed.xml block a50: three versions (BOE-A-2015-10566 20161002; BOE-A-2020-17340 20210101; BOE-A-2021-21653 fecha_publicacion 20211229, fecha_vigencia 20220101); analisis_ley40_2015.json lists BOE-A-2021-21653 'SE MODIFICA los arts. 50.2, 122.3, 128.1, 129 ... por Ley 22/2021'. get_article_history(BOE-A-2015-10566, '50') runs offline from the recorded index and block: event 3 effective 2022-01-01, introduced_by BOE-A-2021-21653.",
       "stable_because": "A past amendment with a fixed effective date."
     },
     {
@@ -287,7 +288,7 @@
         "get_amendment_history"
       ],
       "must_quote": false,
-      "evidence": "Fixtures recorded 2026-11-21. analisis_ley11_2002_BOE-A-2002-8628.json, posteriores: BOE-A-2008-20744 'SE MODIFICA el art. 8.5, por Ley 2/2008, de 23 de diciembre'. Run offline: get_amendment_history(BOE-A-2002-8628) lists it (year 2008, group modifies). The search step for 'Ley 11/2002' has no fixture.",
+      "evidence": "Fixtures recorded 2026-11-21. analisis_ley11_2002_BOE-A-2002-8628.json, posteriores: BOE-A-2008-20744 'SE MODIFICA el art. 8.5, por Ley 2/2008, de 23 de diciembre'. Run offline: get_amendment_history(BOE-A-2002-8628) lists it (year 2008, group modifies). The search step for 'Ley 11/2002' is recorded in the cassette.",
       "stable_because": "An amendment from 2008 is history; no later norm can become the 2008 amendment."
     },
     {
@@ -307,11 +308,13 @@
       "stable_because": "The count is restricted to a closed year (2020); the BOE only adds references to later years."
     },
     {
-      "id": "amend-ley40-2023-arts-63-66",
+      "id": "amend-ley19-2003-modificada-2022",
       "category": "amendments",
-      "question": "¿Qué norma de 2023 modificó los artículos 63.3 y 66.2 de la Ley 40/2015, de Régimen Jurídico del Sector Público? Responde en la línea ANSWER solo con su identificador BOE.",
+      "question": "¿Registra el BOE alguna norma de 2022 que modificara la Ley 19/2003, de 4 de julio, con la relación «se modifica»? Responde en la línea ANSWER solo «sí» o «no».",
       "expected": [
-        "BOE-A-2023-25758"
+        "sí",
+        "si",
+        "yes"
       ],
       "match": "exact",
       "tools_expected": [
@@ -319,13 +322,13 @@
         "get_amendment_history"
       ],
       "must_quote": false,
-      "evidence": "Fixtures recorded 2026-11-21. analisis_ley40_2015.json, posteriores: BOE-A-2023-25758 'SE MODIFICA los arts. 63.3 y 66.2, por Real Decreto-ley 6/2023, de 19 de diciembre'. Run offline: get_amendment_history(BOE-A-2015-10566) lists it as the only 2023 row.",
-      "stable_because": "A 2023 amendment is history; later norms add rows but cannot change this one."
+      "evidence": "Cassette recorded 2026-11-30, replayed with the clock frozen at 2026-11-30T12:00Z. resolve_reference('Ley 19/2003') resolves to BOE-A-2003-13471; get_amendment_history(BOE-A-2003-13471) by_year 2022 count 1, item BOE-A-2022-22685 relation 'SE MODIFICA' text 'el art. 7 bis.1, por Real Decreto-ley 20/2022, de 27 de diciembre'.",
+      "stable_because": "The 2022 row exists; the BOE only adds references, so the answer cannot turn to no."
     },
     {
       "id": "amend-ce-reforma-2011",
       "category": "amendments",
-      "question": "Which article of the Spanish Constitution was changed by the constitutional reform of 27 September 2011? Give only the article number on the ANSWER line.",
+      "question": "Which article of the Spanish Constitution (Constitución Española) was changed by the constitutional reform of 27 September 2011? Give only the article number on the ANSWER line.",
       "expected": [
         "135"
       ],
@@ -335,7 +338,7 @@
         "get_amendment_history"
       ],
       "must_quote": false,
-      "evidence": "Fixtures recorded 2026-11-21. analisis_constitucion_materias_dict.json (BOE-A-1978-31229), posteriores: BOE-A-2011-15210 'SE MODIFICA el art. 135, por Reforma de 27 de septiembre de 2011'. Run offline: get_amendment_history(BOE-A-1978-31229) lists it (year 2011). The search step for the Constitution has no fixture.",
+      "evidence": "Fixtures recorded 2026-11-21. analisis_constitucion_materias_dict.json (BOE-A-1978-31229), posteriores: BOE-A-2011-15210 'SE MODIFICA el art. 135, por Reforma de 27 de septiembre de 2011'. Run offline: get_amendment_history(BOE-A-1978-31229) lists it (year 2011). The search step for the Constitution is recorded in the cassette.",
       "stable_because": "A 2011 constitutional reform is a closed historical fact."
     },
     {
@@ -351,7 +354,7 @@
         "get_amendment_history"
       ],
       "must_quote": false,
-      "evidence": "Fixtures recorded 2026-11-21. analisis_ley14_2011_BOE-A-2011-9617.json, posteriores: BOE-A-2020-3824 'SE SUPRIME el art. 41, por Real Decreto-ley 8/2020, de 17 de marzo'. Run offline: get_amendment_history(BOE-A-2011-9617) lists it (year 2020, relation SE SUPRIME). The title and date of the law in the question are not in a fixture; the number 14/2011 and the id are.",
+      "evidence": "Fixtures recorded 2026-11-21. analisis_ley14_2011_BOE-A-2011-9617.json, posteriores: BOE-A-2020-3824 'SE SUPRIME el art. 41, por Real Decreto-ley 8/2020, de 17 de marzo'. Run offline: get_amendment_history(BOE-A-2011-9617) lists it (year 2020, relation SE SUPRIME). The title and date of the law in the question are in its /metadatos, recorded in the cassette; the number 14/2011 and the id are in the fixture.",
       "stable_because": "A 2020 amendment is history."
     },
     {
@@ -399,8 +402,8 @@
         "read_article"
       ],
       "must_quote": false,
-      "evidence": "Fixtures recorded 2026-11-21. texto_indice_constitucion_1978.json (210 blocks, full): last article block is 'Artículo 169' (a169), then disposiciones. Run offline: verify_citation(BOE-A-1978-31229, '170') gives status article_not_found (the harness faked /metadatos). Trap: the article does not exist.",
-      "stable_because": "The Constitution has 169 articles; no reform has added one. The question has no date, so it asks about the text as recorded on 2026-11-21."
+      "evidence": "Fixtures recorded 2026-11-21. texto_indice_constitucion_1978.json (210 blocks, full): last article block is 'Artículo 169' (a169), then disposiciones. Run offline: verify_citation(BOE-A-1978-31229, '170') gives status article_not_found (/metadatos is recorded in the cassette). Trap: the article does not exist.",
+      "stable_because": "The Constitution has 169 articles; no reform (1992, 2011, 2024, 2026) has added one, and the reading date 2026-01-01 is past."
     },
     {
       "id": "cite-ley30-1992-art1-vigencia-2023",
@@ -500,6 +503,24 @@
       "stable_because": "The date is already past (fixture recorded 2026-11-21); the BOE did not publish on that Sunday and a 404 for a past date is settled."
     },
     {
+      "id": "gazette-domingo-20200315-si",
+      "category": "gazette",
+      "question": "¿Publicó el BOE algún número el domingo 15 de marzo de 2020? Responde en la línea ANSWER solo «sí» o «no».",
+      "expected": [
+        "sí",
+        "si",
+        "yes"
+      ],
+      "match": "exact",
+      "tools_expected": [
+        "get_daily_summary",
+        "scan_gazette"
+      ],
+      "must_quote": false,
+      "evidence": "Cassette recorded 2026-11-30, replayed with the clock frozen at 2026-11-30T12:00Z. get_daily_summary(date=2020-03-15) returns published true, issues [{number '68', identifier 'BOE-S-2020-68'}], total_items 10, all in section 1 (first item BOE-A-2020-3693, 'Instrucción de 15 de marzo de 2020, del Ministerio de Defensa ...'). Mirror of gazette-domingo-20261115: a Sunday that did have an issue (the state of alarm). Body sumario/20200315 is in the cassette.",
+      "stable_because": "A 2020 gazette issue is immutable."
+    },
+    {
       "id": "gazette-elecciones-sindicales-1960",
       "category": "gazette",
       "question": "¿Qué identificador BOE tiene la orden por la que se aprueba el Reglamento General de Elecciones Sindicales, publicada en el BOE del 1 de septiembre de 1960? Responde en la línea ANSWER solo con el identificador.",
@@ -528,13 +549,13 @@
         "get_law_structure"
       ],
       "must_quote": false,
-      "evidence": "Fixtures recorded 2026-11-21. texto_indice_constitucion_1978.json (210 blocks, untrimmed): 169 blocks titled 'Artículo 1' to 'Artículo 169' (counted with a script). get_law_structure could not be run offline for this law (no /texto fixture); its counts.article is derived from the same blocks.",
+      "evidence": "Fixtures recorded 2026-11-21. texto_indice_constitucion_1978.json (210 blocks, untrimmed): 169 blocks titled 'Artículo 1' to 'Artículo 169' (counted with a script). get_law_structure runs offline for this law (/texto is recorded in the cassette); its counts.article is derived from the same blocks.",
       "stable_because": "The constitutional reforms of 1992, 2011, 2024 and 2026 changed article wording but not the number of articles."
     },
     {
       "id": "structure-ce-art56-titulo",
       "category": "structure",
-      "question": "In which Title of the Spanish Constitution (consolidated text as of 1 January 2026) is article 56 found? Give only the Title number in Arabic digits on the ANSWER line.",
+      "question": "In which Title of the Spanish Constitution (Constitución Española) (consolidated text as of 1 January 2026) is article 56 found? Give only the Title number in Arabic digits on the ANSWER line.",
       "expected": [
         "2"
       ],
@@ -544,7 +565,7 @@
         "get_law_structure"
       ],
       "must_quote": false,
-      "evidence": "Fixtures recorded 2026-11-21. texto_indice_constitucion_1978.json: block order ... a55 (Artículo 55), tii 'TÍTULO II', a56 'Artículo 56', tiii 'TÍTULO III'. get_law_structure not run offline for this law (no /texto fixture).",
+      "evidence": "Fixtures recorded 2026-11-21. texto_indice_constitucion_1978.json: block order ... a55 (Artículo 55), tii 'TÍTULO II', a56 'Artículo 56', tiii 'TÍTULO III'. get_law_structure runs offline for this law (/texto is recorded in the cassette).",
       "stable_because": "The Title II layout of the Constitution has not changed."
     },
     {
@@ -561,24 +582,27 @@
         "read_article"
       ],
       "must_quote": false,
-      "evidence": "Fixtures recorded 2026-11-21. texto_full_ley40_2015_trimmed.xml and run offline get_law_structure(BOE-A-2015-10566): entry block a23, label 'Artículo 23', heading 'Abstención' (under 'Sección 4.ª Abstención y recusación'). The fixture is trimmed, so other articles are missing but none of them is called just 'Abstención'.",
+      "evidence": "Fixtures recorded 2026-11-21. texto_full_ley40_2015_trimmed.xml and run offline get_law_structure(BOE-A-2015-10566): entry block a23, label 'Artículo 23', heading 'Abstención' (under 'Sección 4.ª Abstención y recusación'). The cassette has the full /texto, and no other article is called just 'Abstención'.",
       "stable_because": "The title of an article of an in-force law rarely changes; the as_of date makes the structure fixed."
     },
     {
-      "id": "structure-ley40-subseccion2",
-      "category": "structure",
-      "question": "¿Cómo se titula la Subsección 2.ª de la Sección 3.ª del Capítulo II del Título Preliminar de la Ley 40/2015 en su texto consolidado a 1 de enero de 2026? Responde en la línea ANSWER solo con el título.",
+      "id": "cite-ley30-1992-art1-vigencia-2015",
+      "category": "citation",
+      "question": "¿Puede citarse como norma en vigor el artículo 1 de la Ley 30/1992 a fecha 1 de junio de 2015? Responde en la línea ANSWER solo «sí» o «no».",
       "expected": [
-        "órganos colegiados en la Administración General del Estado"
+        "sí",
+        "si",
+        "yes"
       ],
-      "match": "contains_all",
+      "match": "exact",
       "tools_expected": [
         "resolve_reference",
-        "get_law_structure"
+        "verify_citation",
+        "read_article"
       ],
       "must_quote": false,
-      "evidence": "Fixtures recorded 2026-11-21. Run offline: get_law_structure(BOE-A-2015-10566) entry ss2 'Subsección 2.ª' heading 'De los órganos colegiados en la Administración General del Estado', under s3 'Sección 3.ª' and cii 'CAPÍTULO II' (texto_full_ley40_2015_trimmed.xml).",
-      "stable_because": "The as_of date fixes the structure; headings of this Chapter have not been amended."
+      "evidence": "Cassette recorded 2026-11-30, replayed with the clock frozen at 2026-11-30T12:00Z. verify_citation(law 'Ley 30/1992', article '1', as_of 2015-06-01) gives status in_force, state in_force, law_repealed true, note 'The whole law was repealed later on 2016-10-02: this text was in force on 2015-06-01.' read_article(BOE-A-1992-26318, '1', as_of 2015-06-01) gives state in_force, version 1 from 1993-02-27. Mirror of cite-ley30-1992-art1-vigencia-2023 (answer no).",
+      "stable_because": "Both repeal dates the tools show (2016-10-02 effect, 2021-04-02 BOE flag) are after 2015-06-01, and the article has one version since 1993."
     },
     {
       "id": "structure-ley39-titulo-i-rubrica",
@@ -594,7 +618,7 @@
         "read_article"
       ],
       "must_quote": true,
-      "evidence": "Fixtures recorded 2026-11-21. texto_bloque_encabezado_titulo_ley39_2015.xml: block ti, one version (BOE-A-2015-10565, fecha_vigencia 20161002) 'TÍTULO I De los interesados en el procedimiento'. Run offline: read_article(BOE-A-2015-10565, block_id ti) returns that text; texto_indice_ley39_2015.json has block ti. get_law_structure not run offline for this law (no /texto fixture).",
+      "evidence": "Fixtures recorded 2026-11-21. texto_bloque_encabezado_titulo_ley39_2015.xml: block ti, one version (BOE-A-2015-10565, fecha_vigencia 20161002) 'TÍTULO I De los interesados en el procedimiento'. Run offline: read_article(BOE-A-2015-10565, block_id ti) returns that text; texto_indice_ley39_2015.json has block ti. get_law_structure runs offline for this law (/texto is recorded in the cassette).",
       "stable_because": "One version since 2016-10-02; the as_of date is past."
     }
   ]
