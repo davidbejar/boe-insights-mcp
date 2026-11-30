@@ -1413,9 +1413,15 @@ HISTORY = (
 
 
 @pytest.fixture
-def history_routes(router: respx.MockRouter, json_response: JsonResponse) -> None:
+def history_routes(
+    router: respx.MockRouter, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    """The analysis and the metadata of Ley 40/2015 (``fecha_actualizacion`` 2026-11-20 08:50)."""
     router.get(f"{SEARCH_URL}/id/{LEY_40}/analisis").mock(
         return_value=json_response(later_body(*HISTORY))
+    )
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/metadatos").mock(
+        return_value=json_response(load_fixture("metadatos_in_force_ley40_2015.json"))
     )
 
 
@@ -1513,6 +1519,7 @@ async def test_amendment_history_of_a_law_nobody_amended_is_empty(
     router.get(f"{SEARCH_URL}/id/{LEY_40}/analisis").mock(
         return_value=json_response(analysis_body())
     )
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/metadatos").mock(return_value=httpx.Response(404))
 
     result = await get_amendment_history(client, LEY_40, now=NOW)
 
@@ -1520,24 +1527,100 @@ async def test_amendment_history_of_a_law_nobody_amended_is_empty(
     assert set(result.groups.values()) == {0}
 
 
+def requested_endpoints(router: respx.MockRouter) -> list[str]:
+    """The last path segment of every request sent, in order of arrival."""
+    return [call.request.url.path.rsplit("/", 1)[-1] for call in router.calls]
+
+
+# Changed deliberately: this test used to assert that the history made the analysis request
+# alone and left ``data_updated_at`` null. The analysis carries no update date (api-notes 5), so
+# the history now reads the law's metadata too, for the date.
 @pytest.mark.usefixtures("history_routes")
-async def test_amendment_history_uses_only_the_analysis_request_and_stamps_provenance(
+async def test_amendment_history_makes_two_requests_and_stamps_the_metadata_date(
     client: BoeClient, router: respx.MockRouter
 ) -> None:
     result = await get_amendment_history(client, f" {LEY_40.lower()} ", now=NOW)
 
-    assert [call.request.url.path.rsplit("/", 1)[-1] for call in router.calls] == ["analisis"]
+    assert sorted(requested_endpoints(router)) == ["analisis", "metadatos"]
     assert result.law_id == LEY_40
     assert result.provenance.generated_at == NOW
+    assert result.provenance.data_updated_at == datetime(2026, 11, 20, 8, 50, tzinfo=UTC)
     assert result.provenance.attribution.startswith("Basado en datos")
+
+
+@pytest.mark.usefixtures("history_routes")
+async def test_amendment_history_requests_the_analysis_and_the_metadata_concurrently(
+    router: respx.MockRouter, client: BoeClient, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    analysis_requested = asyncio.Event()
+
+    async def metadata_waits_for_the_analysis(request: httpx.Request) -> httpx.Response:
+        # A sequential implementation would never send the analysis while this call waits.
+        await asyncio.wait_for(analysis_requested.wait(), timeout=5)
+        return json_response(load_fixture("metadatos_in_force_ley40_2015.json"))
+
+    async def analysis_signals(request: httpx.Request) -> httpx.Response:
+        analysis_requested.set()
+        return json_response(later_body(*HISTORY))
+
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/metadatos").mock(
+        side_effect=metadata_waits_for_the_analysis
+    )
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/analisis").mock(side_effect=analysis_signals)
+
+    result = await get_amendment_history(client, LEY_40, now=NOW)
+
+    assert result.total == 7
+
+
+@pytest.mark.usefixtures("history_routes")
+async def test_amendment_history_sends_no_metadata_request_when_it_is_cached(
+    client: BoeClient, router: respx.MockRouter
+) -> None:
+    await client.get_law_metadata(LEY_40)  # what get_law_overview would have left in the cache
+    before = len(router.calls)
+
+    result = await get_amendment_history(client, LEY_40, now=NOW)
+
+    assert requested_endpoints(router)[before:] == ["analisis"]
+    assert result.provenance.data_updated_at == datetime(2026, 11, 20, 8, 50, tzinfo=UTC)
+
+
+@pytest.mark.usefixtures("history_routes")
+@pytest.mark.parametrize(
+    "failure",
+    [
+        pytest.param(httpx.Response(503), id="unavailable"),
+        pytest.param(httpx.Response(404, content=b"<status><code>404</code></status>"), id="404"),
+        pytest.param(httpx.Response(200, content=b"not json"), id="unreadable"),
+        pytest.param(httpx.ReadTimeout("slow"), id="timeout"),
+    ],
+)
+async def test_amendment_history_answers_with_no_date_when_the_metadata_fails(
+    router: respx.MockRouter, http: httpx.AsyncClient, failure: Any
+) -> None:
+    no_retries = BoeClient(
+        cache=MemoryCache(), limiter=RateLimiter(min_interval=0), http=http, max_retries=0
+    )
+    route = router.get(f"{SEARCH_URL}/id/{LEY_40}/metadatos")
+    if isinstance(failure, Exception):
+        route.mock(side_effect=failure)
+    else:
+        route.mock(return_value=failure)
+
+    result = await get_amendment_history(no_retries, LEY_40, now=NOW)
+
+    assert result.total == 7
+    assert result.provenance.data_updated_at is None
 
 
 async def test_amendment_history_of_an_unknown_law_raises_not_found(
     client: BoeClient, router: respx.MockRouter, xml_response: XmlResponse, load_fixture: Loader
 ) -> None:
-    router.get(f"{SEARCH_URL}/id/BOE-A-1999-1/analisis").mock(
-        return_value=xml_response(load_fixture("error_404_unknown_id.xml"), 404)
-    )
+    for endpoint in ("analisis", "metadatos"):
+        router.get(f"{SEARCH_URL}/id/BOE-A-1999-1/{endpoint}").mock(
+            return_value=xml_response(load_fixture("error_404_unknown_id.xml"), 404)
+        )
 
     with pytest.raises(BoeNotFoundError):
         await get_amendment_history(client, "BOE-A-1999-1")

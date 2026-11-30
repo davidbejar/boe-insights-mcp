@@ -101,13 +101,15 @@ def metadata(
     title: str = "Ley del Procedimiento Administrativo Común",
     rank: str | None = "Ley",
     number: str | None = "39/2015",
+    updated_at: datetime | None = None,
 ) -> LawMetadata:
-    """The metadata of a law."""
+    """The metadata of a law; ``updated_at`` is its ``fecha_actualizacion``."""
     return LawMetadata(
         identifier=law_id,
         title=title,
         rank=CodedValue(code="1300", text=rank) if rank else None,
         official_number=number,
+        updated_at=updated_at,
     )
 
 
@@ -127,6 +129,7 @@ class FakeBoe:
         self.metadata = metadata if metadata is not None else {}
         self.cached_days: set[date] = set()
         self.cached_analyses: set[str] = set()
+        self.cached_metadata: set[str] = set()
         self.log: list[tuple[str, Any]] = []
         self.now = 1000.0
         self.seconds_each = seconds_each
@@ -142,12 +145,22 @@ class FakeBoe:
     def requested_analyses(self) -> list[str]:
         return [what for kind, what in self.log if kind == "analysis"]
 
+    @property
+    def requested_metadata(self) -> list[str]:
+        return [what for kind, what in self.log if kind == "metadata"]
+
+    async def has_cached_metadata(self, law_id: str) -> bool:
+        return law_id in self.cached_metadata
+
     async def get_law_metadata(self, law_id: str) -> LawMetadata:
-        self.log.append(("metadata", law_id))
-        self.now += self.seconds_each
-        outcome = self.metadata[law_id]
+        if law_id not in self.cached_metadata:
+            self.log.append(("metadata", law_id))
+            self.now += self.seconds_each
+        # A law nobody seeded has no metadata at the BOE either.
+        outcome = self.metadata.get(law_id) or BoeNotFoundError("no such law")
         if isinstance(outcome, Exception):
             raise outcome
+        self.cached_metadata.add(law_id)
         return outcome
 
     async def has_cached_analysis(self, law_id: str) -> bool:
@@ -702,7 +715,8 @@ async def test_results_follow_the_list_order_but_laws_are_read_first(
         ("segundo", "law"),
     ]
     assert fake.log[0] == ("analysis", LAW)
-    assert [kind for kind, _ in fake.log] == ["analysis", "day", "day"]
+    # Changed deliberately: a law is read with its metadata (for the update date), then the days.
+    assert [kind for kind, _ in fake.log] == ["analysis", "metadata", "day", "day"]
 
 
 async def test_the_provenance_of_a_check_that_read_the_gazette(store: SavedSearchStore) -> None:
@@ -1096,6 +1110,256 @@ async def test_an_uncached_law_is_not_requested_after_the_deadline(
     untouched = await store.get(OWNER, "dos")
     assert untouched.seen == frozenset()
     assert untouched.last_checked_at is None
+
+
+# --- the data's last-update date (provenance.data_updated_at) ----------------------------------
+# The analysis carries no date (api-notes 5), so a law search takes it from the law's metadata.
+
+STAMP = datetime(2026, 11, 20, 8, 50, tzinfo=UTC)  # a law's ``fecha_actualizacion``
+OLDER_STAMP = datetime(2026, 10, 2, 17, 5, tzinfo=UTC)
+SECOND_LAW = "BOE-A-2000-2"
+
+
+def midnight(day: date) -> datetime:
+    """``day`` as the UTC midnight the gazette days are stamped with."""
+    return datetime(day.year, day.month, day.day, tzinfo=UTC)
+
+
+async def test_a_check_of_law_searches_alone_stamps_the_newest_metadata_date(
+    store: SavedSearchStore,
+) -> None:
+    await seed_law(store, "uno", LAW, minutes=0)
+    await seed_law(store, "dos", SECOND_LAW, minutes=1)
+    fake = FakeBoe(
+        metadata={
+            LAW: metadata(updated_at=OLDER_STAMP),
+            SECOND_LAW: metadata(SECOND_LAW, updated_at=STAMP),
+        },
+        analyses={LAW: later(MODIFIES), SECOND_LAW: later()},
+    )
+
+    result = await check(store, fake)
+
+    assert result.provenance.data_updated_at == STAMP
+    assert sorted(fake.requested_metadata) == sorted([LAW, SECOND_LAW])
+
+
+async def test_a_check_of_law_and_gazette_searches_reports_the_newest_of_both(
+    store: SavedSearchStore,
+) -> None:
+    await seed_law(store)
+    await seed_gazette(store, checked_through=ago(2), minutes=1)
+    # The law's stamp (20 November 08:50) is newer than the gazette day (20 November 00:00).
+    fake = FakeBoe(
+        days={ago(1): summary(ago(1), item("A1"))},
+        metadata={LAW: metadata(updated_at=STAMP)},
+        analyses={LAW: later()},
+    )
+
+    result = await check(store, fake)
+
+    assert result.provenance.data_updated_at == STAMP
+
+
+async def test_a_gazette_day_newer_than_the_law_stamp_wins(store: SavedSearchStore) -> None:
+    await seed_law(store)
+    await seed_gazette(store, checked_through=ago(2), minutes=1)
+    fake = FakeBoe(
+        days={ago(1): summary(ago(1), item("A1"))},
+        metadata={LAW: metadata(updated_at=OLDER_STAMP)},
+        analyses={LAW: later()},
+    )
+
+    result = await check(store, fake)
+
+    assert result.provenance.data_updated_at == midnight(ago(1))
+
+
+async def test_a_law_without_a_metadata_stamp_leaves_the_gazette_day(
+    store: SavedSearchStore,
+) -> None:
+    await seed_law(store)
+    await seed_gazette(store, checked_through=ago(2), minutes=1)
+    fake = FakeBoe(
+        days={ago(1): summary(ago(1), item("A1"))},
+        metadata={LAW: metadata(updated_at=None)},
+        analyses={LAW: later()},
+    )
+
+    result = await check(store, fake)
+
+    assert result.provenance.data_updated_at == midnight(ago(1))
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [BoeUnavailableError("down"), BoeNotFoundError("gone"), BoeResponseError("garbled")],
+)
+async def test_a_failing_metadata_request_loses_neither_the_result_nor_the_check(
+    store: SavedSearchStore, failure: Exception
+) -> None:
+    await seed_law(store)
+    fake = FakeBoe(metadata={LAW: failure}, analyses={LAW: later(MODIFIES)})
+
+    result = await check(store, fake)
+
+    assert result.complete is True
+    assert [r.status for r in result.results] == ["checked"]
+    assert change_ids(result.results[0]) == ["BOE-A-2021-10"]
+    assert result.provenance.data_updated_at is None
+    stored = await store.get(OWNER, "ley-39-2015")
+    assert key(MODIFIES) in stored.seen  # the change was delivered, so it is marked
+
+
+async def test_a_failing_metadata_request_leaves_the_stamps_of_the_other_laws(
+    store: SavedSearchStore,
+) -> None:
+    await seed_law(store, "uno", LAW, minutes=0)
+    await seed_law(store, "dos", SECOND_LAW, minutes=1)
+    fake = FakeBoe(
+        metadata={
+            LAW: BoeUnavailableError("down"),
+            SECOND_LAW: metadata(SECOND_LAW, updated_at=STAMP),
+        },
+        analyses={LAW: later(), SECOND_LAW: later()},
+    )
+
+    result = await check(store, fake)
+
+    assert [r.status for r in result.results] == ["checked", "checked"]
+    assert result.provenance.data_updated_at == STAMP
+
+
+async def test_a_law_whose_analysis_failed_costs_no_metadata_request(
+    store: SavedSearchStore,
+) -> None:
+    await seed_law(store)
+    fake = FakeBoe(
+        metadata={LAW: metadata(updated_at=STAMP)}, analyses={LAW: BoeNotFoundError("x")}
+    )
+
+    result = await check(store, fake)
+
+    assert fake.requested_metadata == []
+    assert result.provenance.data_updated_at is None
+
+
+async def test_since_reads_no_law_so_it_requests_no_metadata(store: SavedSearchStore) -> None:
+    await seed_law(store)
+    fake = FakeBoe(metadata={LAW: metadata(updated_at=STAMP)})
+
+    result = await check(store, fake, since=ago(3))
+
+    assert fake.log == []
+    assert result.provenance.data_updated_at is None
+
+
+async def test_cached_metadata_is_not_requested_again(store: SavedSearchStore) -> None:
+    await seed_law(store)
+    fake = FakeBoe(metadata={LAW: metadata(updated_at=STAMP)}, analyses={LAW: later()})
+    fake.cached_metadata.add(LAW)
+
+    result = await check(store, fake)
+
+    assert fake.requested_metadata == []
+    assert result.provenance.data_updated_at == STAMP
+
+
+async def test_the_metadata_request_respects_the_time_budget(store: SavedSearchStore) -> None:
+    await seed_law(store, "uno", LAW, minutes=0)
+    await seed_law(store, "dos", SECOND_LAW, minutes=1)
+    fake = FakeBoe(
+        metadata={
+            LAW: metadata(updated_at=STAMP),
+            SECOND_LAW: metadata(SECOND_LAW, updated_at=STAMP),
+        },
+        analyses={LAW: later(MODIFIES), SECOND_LAW: later()},
+        seconds_each=6.0,
+    )
+    fake.cached_analyses.add(SECOND_LAW)
+
+    # Deadline: 10 s minus the 5 s margin. The first analysis ends at 6 s, past it, so the
+    # first law's metadata is not requested, and neither is the second's (the analysis is cached).
+    result = await check(store, fake, time_limit=10.0)
+
+    assert fake.requested_analyses == [LAW]
+    assert fake.requested_metadata == []
+    assert [r.status for r in result.results] == [
+        "checked",
+        "checked",
+    ]  # the budget never cuts a read law
+    assert result.provenance.data_updated_at is None
+
+
+async def test_cached_metadata_is_still_read_after_the_deadline(store: SavedSearchStore) -> None:
+    await seed_law(store, "uno", LAW, minutes=0)
+    fake = FakeBoe(
+        metadata={LAW: metadata(updated_at=STAMP)}, analyses={LAW: later()}, seconds_each=6.0
+    )
+    fake.cached_metadata.add(LAW)
+
+    result = await check(store, fake, time_limit=10.0)
+
+    assert result.provenance.data_updated_at == STAMP
+    assert fake.requested_metadata == []
+
+
+async def test_a_metadata_request_is_one_more_request_per_law_inside_the_budget(
+    store: SavedSearchStore,
+) -> None:
+    await seed_law(store)
+    fake = FakeBoe(
+        metadata={LAW: metadata(updated_at=STAMP)}, analyses={LAW: later()}, seconds_each=1.0
+    )
+
+    result = await check(store, fake, time_limit=40.0)
+
+    assert [kind for kind, _ in fake.log] == ["analysis", "metadata"]
+    assert result.provenance.data_updated_at == STAMP
+
+
+async def test_saving_a_law_search_stamps_the_metadata_date(store: SavedSearchStore) -> None:
+    fake = FakeBoe(metadata={LAW: metadata(updated_at=STAMP)}, analyses={LAW: later()})
+
+    result = await save(store, fake, law_id=LAW)
+
+    assert result.provenance.data_updated_at == STAMP
+
+
+async def test_saving_a_law_search_of_a_law_without_a_stamp_leaves_no_date(
+    store: SavedSearchStore,
+) -> None:
+    fake = FakeBoe(metadata={LAW: metadata(updated_at=None)}, analyses={LAW: later()})
+
+    result = await save(store, fake, law_id=LAW)
+
+    assert result.provenance.data_updated_at is None
+
+
+async def test_saving_a_gazette_search_stamps_the_issue_it_read(store: SavedSearchStore) -> None:
+    fake = FakeBoe(days={TODAY: summary(TODAY, item("A1"))})
+
+    result = await save(store, fake, words="vivienda")
+
+    assert result.provenance.data_updated_at == midnight(TODAY)
+
+
+async def test_saving_a_gazette_search_with_no_issue_today_leaves_no_date(
+    store: SavedSearchStore,
+) -> None:
+    result = await save(store, FakeBoe(), words="vivienda")
+
+    assert result.provenance.data_updated_at is None
+
+
+async def test_saving_a_gazette_search_whose_read_failed_leaves_no_date(
+    store: SavedSearchStore,
+) -> None:
+    fake = FakeBoe(days={TODAY: BoeUnavailableError("down")})
+
+    result = await save(store, fake, words="vivienda")
+
+    assert result.provenance.data_updated_at is None
 
 
 # --- 2.3 gazette searches -----------------------------------------------------------------------

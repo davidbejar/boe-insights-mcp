@@ -564,6 +564,9 @@ async def test_get_amendment_history_returns_structured_content(
     router.get(f"{SEARCH_URL}/id/{LEY_40}/analisis").mock(
         return_value=json_response(load_fixture("analisis_ley40_2015.json"))
     )
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/metadatos").mock(
+        return_value=json_response(load_fixture("metadatos_in_force_ley40_2015.json"))
+    )
 
     result = await mcp.call_tool(
         "get_amendment_history", {"law_id": LEY_40, "group": "modifies", "limit": 5}
@@ -576,6 +579,7 @@ async def test_get_amendment_history_returns_structured_content(
     assert history.has_more is True
     assert history.next_offset == 5
     assert {item.group for item in history.items} == {"modifies"}
+    assert history.provenance.data_updated_at is not None  # from the law's metadata
 
 
 @pytest.mark.parametrize(

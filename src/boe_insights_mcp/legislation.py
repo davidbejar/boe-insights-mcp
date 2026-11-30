@@ -847,6 +847,49 @@ def _year_counts(items: Iterable[AmendmentItem]) -> list[YearCount]:
     ]
 
 
+async def _fetch_updated_at(client: BoeClient, law_id: str) -> datetime | None:
+    """The law's ``fecha_actualizacion`` from its metadata, or ``None`` when it cannot be read."""
+    # The stamp is extra information next to what the caller asked for. It must not fail the
+    # tool, and, inside the task group below, an exception would also cancel the analysis
+    # request that is the answer (the same reasoning as ``_fetch_note``). Only ``BoeError`` is
+    # caught: a bad identifier is the analysis's ``ValueError`` too, and cancellation must pass.
+    try:
+        return (await client.get_law_metadata(law_id)).updated_at
+    except BoeError:
+        return None
+
+
+async def _fetch_analysis_and_stamp(
+    client: BoeClient, law_id: str
+) -> tuple[LawAnalysis, datetime | None]:
+    """Fetch the analysis and, alongside it, the date of the BOE's last update of the law.
+
+    The analysis carries no date (api-notes 5), so the stamp comes from ``/metadatos``, as in
+    ``get_law_overview``. The metadata response is cached for ``METADATA_TTL`` under the key
+    the other tools use, so this usually costs no request. An analysis failure is raised (the
+    original error, not an ``ExceptionGroup``); a metadata failure only leaves the stamp
+    ``None``.
+    """
+    # Both requests are independent, so they run concurrently (the client's rate limiter still
+    # spaces them) and the answer is not delayed by a second round trip. TaskGroup cancels the
+    # metadata request when the analysis fails: nobody would use its result.
+    analysis: asyncio.Task[LawAnalysis] | None = None
+    try:
+        async with asyncio.TaskGroup() as group:
+            analysis = group.create_task(client.get_law_analysis(law_id))
+            updated = group.create_task(_fetch_updated_at(client, law_id))
+    except ExceptionGroup as failures:
+        # Callers and ``server._guard`` catch ``BoeError`` and ``ValueError`` by type, so
+        # re-raise a member, not the group. The analysis error wins: it is what was asked for,
+        # and it says whether the law exists (a bad identifier raises from both calls).
+        if analysis is not None and analysis.done() and not analysis.cancelled():
+            error = analysis.exception()
+            if error is not None:
+                raise error from None
+        raise failures.exceptions[0] from None
+    return analysis.result(), updated.result()
+
+
 async def get_amendment_history(
     client: BoeClient,
     law_id: str,
@@ -858,7 +901,8 @@ async def get_amendment_history(
 ) -> AmendmentHistoryResult:
     """List the later norms that affect a whole law, newest first, one page at a time.
 
-    Built from the analysis only (no text requests). ``groups`` counts all later references,
+    Built from the analysis, plus the law's metadata for the update date (no text requests).
+    ``groups`` counts all later references,
     while ``total``, ``by_year`` and ``items`` follow the ``group`` filter. Raises ``ValueError``
     for invalid arguments or a malformed identifier and ``BoeNotFoundError`` for an unknown law.
     """
@@ -869,7 +913,7 @@ async def get_amendment_history(
     if offset < 0:
         raise ValueError("offset must not be negative")
     law_id = normalise_identifier(law_id) or law_id
-    analysis = await client.get_law_analysis(law_id)
+    analysis, updated_at = await _fetch_analysis_and_stamp(client, law_id)
     everything = _amendment_items(analysis)
     selected = [item for item in everything if group in ("all", item.group)]
     counts = Counter(item.group for item in everything)
@@ -884,5 +928,5 @@ async def get_amendment_history(
         items=page,
         has_more=has_more,
         next_offset=offset + limit if has_more else None,
-        provenance=Provenance(generated_at=utc_now(now)),
+        provenance=Provenance(generated_at=utc_now(now), data_updated_at=updated_at),
     )

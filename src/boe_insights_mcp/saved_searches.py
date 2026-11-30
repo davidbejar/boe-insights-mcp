@@ -144,6 +144,10 @@ class SavedSearchClient(Protocol):
         """Whether the law's analysis is cached (no request)."""
         ...
 
+    async def has_cached_metadata(self, law_id: str) -> bool:
+        """Whether the law's metadata is cached (no request)."""
+        ...
+
     async def get_daily_summary(self, day: date, *, today: date) -> DailySummary | None:
         """The summary of one day, or ``None`` when there was no issue."""
         ...
@@ -253,6 +257,8 @@ async def save_search(
     current = madrid_today(moment, today)
     words, section, department_code = _normalised(words, section, department_code)
     law = strip_or_none(law_id)
+    # Stays ``None`` when nothing dated was read (no issue today, an unreadable day).
+    data_updated_at: datetime | None = None
     has_filter = any(value is not None for value in (words, section, department_code))
     if (law is None) == (not has_filter):
         raise ValueError("give either law_id, or at least one of words, section or department_code")
@@ -285,6 +291,8 @@ async def save_search(
             unread_today = None
         if todays is not None:
             seen_items[current] = frozenset(item.identifier for item in todays.items)
+            # The data read is that day's issue, stamped like ``get_daily_summary`` does.
+            data_updated_at = midnight_utc(todays.day)
         search = SavedSearch(
             owner=owner,
             name="",
@@ -304,6 +312,8 @@ async def save_search(
         identifier = normalise_identifier(law) or law
         metadata = await client.get_law_metadata(identifier)
         analysis = await client.get_law_analysis(identifier)
+        # The analysis has no date (api-notes 5); the metadata just read has the law's stamp.
+        data_updated_at = metadata.updated_at
         rank = metadata.rank.text if metadata.rank else None
         base = law_base(rank, metadata.official_number, identifier)
         search = SavedSearch(
@@ -349,7 +359,7 @@ async def save_search(
         name_was_proposed=proposed,
         total=len(await store.names(owner)),
         note=" ".join(notes),
-        provenance=Provenance(generated_at=moment),
+        provenance=Provenance(generated_at=moment, data_updated_at=data_updated_at),
     )
 
 
@@ -547,6 +557,15 @@ class _Unread:
     note: str
 
 
+@dataclass(frozen=True)
+class _LawRead:
+    """A law's analysis and, when it could be had, the BOE's last-update stamp of the law."""
+
+    analysis: LawAnalysis
+    updated_at: datetime | None
+    """From the metadata; ``None`` when it was not read, failed or the BOE gave no stamp."""
+
+
 @dataclass
 class _Tally:
     """Progress counting and the time budget shared by the laws and the days of one check."""
@@ -596,8 +615,10 @@ async def check_saved_searches(
 ) -> CheckSearchesResult:
     """Report what is new for the owner's saved searches and remember what was delivered.
 
-    Law searches are read first (one analysis each), then the gazette days of all gazette
-    searches once, oldest first. No uncached request starts once ``time_limit`` seconds minus a
+    Law searches are read first (one analysis and one metadata read each, the latter only for
+    the update date), then the gazette days of all gazette searches once, oldest first. The
+    result's ``data_updated_at`` is the newest of the laws' stamps and the gazette's latest
+    issue day. No uncached request starts once ``time_limit`` seconds minus a
     5 s margin have passed; a search that could not be finished is ``partial`` and a later call
     continues from what it remembers. At most ``limit`` items per search and ``MAX_TOTAL_ITEMS``
     in all are delivered per call, searches being served in list order. With ``since`` gazette
@@ -645,6 +666,11 @@ async def check_saved_searches(
     tally = _Tally(len(laws) + len(union), progress, clock, deadline)
     analyses = {search.name: await _read_law(client, search, tally) for search in laws}
     reading = await _read_days(client, union, current, tally)
+    # The newest date among everything read: the laws' stamps and the gazette's latest issue day
+    # are the same kind of statement ("the BOE data goes up to here"), so the latest one wins.
+    stamps = [read.updated_at for read in analyses.values() if isinstance(read, _LawRead)]
+    stamps.append(midnight_utc(reading.latest_issue_day()))
+    data_updated_at = max((stamp for stamp in stamps if stamp is not None), default=None)
 
     # The items are shared out only now, in list order, whatever the order the BOE was read in:
     # the search that comes first in the list is the one served first when the total runs out.
@@ -698,7 +724,7 @@ async def check_saved_searches(
         note=" ".join(notes) or None,
         provenance=Provenance(
             generated_at=moment,
-            data_updated_at=midnight_utc(reading.latest_issue_day()),
+            data_updated_at=data_updated_at,
             **_notice(kinds),
         ),
     )
@@ -753,15 +779,16 @@ def _days(start: date, end: date) -> list[date]:
 
 async def _read_law(
     client: SavedSearchClient, search: SavedSearch, tally: _Tally
-) -> LawAnalysis | _Unread:
-    """Read one law's analysis, or say why it could not be read."""
+) -> _LawRead | _Unread:
+    """Read one law's analysis and update stamp, or say why the analysis could not be read."""
     law_id = search.law_id or ""
     try:
         # A cached analysis is free, so it never counts against the budget; an uncached one is
         # not requested once the deadline has passed and the law waits for the next call.
         if tally.out_of_time() and not await client.has_cached_analysis(law_id):
             return _Unread("partial", "Not read yet; call again.")
-        return await client.get_law_analysis(law_id)
+        analysis = await client.get_law_analysis(law_id)
+        return _LawRead(analysis, await _read_updated_at(client, law_id, tally))
     except BoeNotFoundError:
         return _Unread("failed", "The BOE no longer has this law.")
     except BoeError as error:
@@ -772,6 +799,25 @@ async def _read_law(
         return _Unread("failed", "Could not be read.")
     finally:
         await tally.step()
+
+
+async def _read_updated_at(
+    client: SavedSearchClient, law_id: str, tally: _Tally
+) -> datetime | None:
+    """The law's ``fecha_actualizacion`` from its metadata, or ``None`` if it cannot be had.
+
+    The analysis carries no date (api-notes 5), so the stamp of a law search is the metadata's.
+    """
+    # The same budget rule as the analysis: a cached stamp is free, an uncached one is not
+    # requested after the deadline. Unlike the analysis, a missing stamp costs the search
+    # nothing: the changes are what the caller asked for, so the law is still reported as
+    # checked and the date simply stays out of the newest-date statement.
+    try:
+        if tally.out_of_time() and not await client.has_cached_metadata(law_id):
+            return None
+        return (await client.get_law_metadata(law_id)).updated_at
+    except BoeError:
+        return None
 
 
 def _change(reference: LawReference) -> SearchChange:
@@ -818,7 +864,7 @@ def _other_counts(others: list[LawReference]) -> dict[str, int]:
 
 def _law_outcome(
     search: SavedSearch,
-    read: LawAnalysis | _Unread,
+    read: _LawRead | _Unread,
     *,
     allowance: int,
     moment: datetime,
@@ -827,7 +873,7 @@ def _law_outcome(
     if isinstance(read, _Unread):
         return _Outcome(_law_check(search, read.status, note=read.note))
     fresh: dict[str, LawReference] = {}
-    for reference in read.later:
+    for reference in read.analysis.later:
         key = _reference_key(reference)
         if key not in search.seen:
             fresh.setdefault(key, reference)
