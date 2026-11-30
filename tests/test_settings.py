@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from boe_insights_mcp.cache import default_cache_dir
-from boe_insights_mcp.settings import Settings, platform_data_dir
+from boe_insights_mcp.settings import Settings, platform_data_dir, platform_store_dir
 
 
 def test_defaults_without_environment() -> None:
@@ -377,3 +377,59 @@ def test_integer_variable_errors_read_exactly(variable: str, value: str, message
     with pytest.raises(ValueError) as caught:
         Settings.from_env({variable: value})
     assert str(caught.value) == message
+
+
+def test_store_choice_is_unstated_by_default() -> None:
+    assert Settings().store is None
+    assert Settings.from_env({}).store is None
+    assert Settings.from_env({"BOE_INSIGHTS_STORE": ""}).store is None
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("on", "on"), ("off", "off"), (" ON ", "on"), ("Off", "off"), ("\toN\n", "on")],
+)
+def test_store_choice_is_case_and_whitespace_insensitive(value: str, expected: str) -> None:
+    assert Settings.from_env({"BOE_INSIGHTS_STORE": value}).store == expected
+
+
+@pytest.mark.parametrize("value", ["yes", "true", "1", "auto", "onn", "  "])
+def test_a_bad_store_choice_names_the_variable_and_the_accepted_values(value: str) -> None:
+    with pytest.raises(ValueError, match="BOE_INSIGHTS_STORE") as error:
+        Settings.from_env({"BOE_INSIGHTS_STORE": value})
+
+    assert "'on'" in str(error.value)
+    assert "'off'" in str(error.value)
+
+
+def test_store_dir_variable_overrides_the_default(tmp_path: Path) -> None:
+    settings = Settings.from_env({"BOE_INSIGHTS_STORE_DIR": str(tmp_path / "store")})
+
+    assert settings.store_dir == tmp_path / "store"
+
+
+def test_store_dir_defaults_to_a_sibling_application_folder() -> None:
+    expected = platform_store_dir()
+
+    assert Settings.from_env({}).store_dir == expected
+    assert Settings.from_env({"BOE_INSIGHTS_STORE_DIR": ""}).store_dir == expected
+    assert Settings().store_dir == expected
+    assert expected.name == "boe-insights-mcp-store"
+    assert expected.parent == platform_data_dir().parent
+
+
+def test_the_default_store_dir_is_never_inside_the_cache_or_data_dir() -> None:
+    store = platform_store_dir()
+
+    for other in (default_cache_dir({}), platform_data_dir()):
+        assert store != other
+        assert other not in store.parents
+        assert store not in other.parents
+
+
+def test_settings_creates_no_store_directory(tmp_path: Path) -> None:
+    target = tmp_path / "store"
+
+    Settings.from_env({"BOE_INSIGHTS_STORE_DIR": str(target)})
+
+    assert not target.exists()

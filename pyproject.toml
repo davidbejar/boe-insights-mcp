@@ -38,6 +38,11 @@ dependencies = [
     "defusedxml>=0.7.1",
 ]
 
+[project.optional-dependencies]
+# Optional on-disk analytical store. 2.0.1 is the version its file-locking behaviour was verified
+# on (docs/api-notes.md, "DuckDB file locking"). The base install must not depend on it.
+duckdb = ["duckdb>=2.0.1,<3"]
+
 [project.urls]
 Homepage = "https://github.com/davidbejar/boe-insights-mcp"
 Repository = "https://github.com/davidbejar/boe-insights-mcp"
@@ -54,6 +59,8 @@ dev = [
     "ruff",
     "pyright",
     "types-defusedxml>=0.7.0.20260504",
+    # Same range as the extra, so the tests can exercise the store.
+    "duckdb>=2.0.1,<3",
 ]
 docs = [
     "mkdocs>=1.6,<2",

@@ -29,13 +29,16 @@ __all__ = [
     "TRANSPORTS",
     "CacheBackend",
     "Settings",
+    "StoreChoice",
     "Transport",
     "is_loopback",
+    "platform_store_dir",
     "port_in_range",
 ]
 
 CacheBackend = Literal["disk", "memory"]
 Transport = Literal["stdio", "http"]
+StoreChoice = Literal["on", "off"]
 
 _BACKENDS: tuple[CacheBackend, ...] = ("disk", "memory")
 
@@ -52,6 +55,9 @@ def port_in_range(port: int) -> bool:
 
 
 _APP_NAME = "boe-insights-mcp"
+# A separate application name, not a subfolder, so the store is never inside the cache directory
+# (safe to delete) or the data directory (saved searches).
+_STORE_APP_NAME = "boe-insights-mcp-store"
 
 _CLIENT_ID_VAR = "BOE_INSIGHTS_GITHUB_CLIENT_ID"
 _CLIENT_SECRET_VAR = "BOE_INSIGHTS_GITHUB_CLIENT_SECRET"
@@ -63,12 +69,24 @@ _ALLOWED_ORIGINS_VAR = "BOE_INSIGHTS_ALLOWED_ORIGINS"
 _ALLOWED_REDIRECTS_VAR = "BOE_INSIGHTS_ALLOWED_REDIRECT_URIS"
 _CALLS_PER_MINUTE_VAR = "BOE_INSIGHTS_CALLS_PER_MINUTE"
 _CALLS_BURST_VAR = "BOE_INSIGHTS_CALLS_BURST"
+_STORE_VAR = "BOE_INSIGHTS_STORE"
+_STORE_DIR_VAR = "BOE_INSIGHTS_STORE_DIR"
+_STORE_CHOICES: tuple[StoreChoice, ...] = ("on", "off")
 _MIN_SIGNING_KEY_LENGTH = 32
 
 
 def platform_data_dir() -> Path:
     """Return the platform's per-user data directory for this application (not created)."""
     return Path(user_data_dir(_APP_NAME))
+
+
+def platform_store_dir() -> Path:
+    """Return the default directory of the optional store: a sibling of ``platform_data_dir()``.
+
+    It has its own application name, so it is neither the cache nor the data directory. Not
+    created here; the store module creates it.
+    """
+    return Path(user_data_dir(_STORE_APP_NAME))
 
 
 def _explicit_data_dir(env: Mapping[str, str] | None = None) -> Path | None:
@@ -89,6 +107,19 @@ class Settings:
     """``BOE_INSIGHTS_DATA_DIR`` when given, else ``None``; see ``saved_searches_dir``.
 
     Separate from ``cache_dir`` on purpose: the cache is safe to delete, saved searches are not.
+    """
+    store: StoreChoice | None = None
+    """``BOE_INSIGHTS_STORE``: ``on`` or ``off`` when the operator stated it, else ``None``.
+
+    Holds only what was stated; whether the store is active is decided later. The intended rule:
+    an explicit value wins; otherwise a remembered choice; otherwise on when the ``duckdb`` extra
+    is installed.
+    """
+    store_dir: Path = field(default_factory=platform_store_dir)
+    """``BOE_INSIGHTS_STORE_DIR``: where the store's file lives; ``platform_store_dir()`` if unset.
+
+    Never inside ``cache_dir`` or ``data_dir`` by default. Not created here: the store module
+    creates it.
     """
     min_interval: float = 1.0
     """``BOE_INSIGHTS_MIN_INTERVAL``: minimum seconds between requests to boe.es."""
@@ -165,6 +196,7 @@ class Settings:
         """
         defaults = cls()
         cache_dir = env.get("BOE_INSIGHTS_CACHE_DIR")
+        store_dir = env.get(_STORE_DIR_VAR)
         client_id, client_secret, signing_key, base_url = _login(env)
         allowed_users = _csv(env.get(_ALLOWED_USERS_VAR))
         # Parsed only to fail at startup on a typo; ``server`` parses it again to enforce it.
@@ -186,6 +218,8 @@ class Settings:
             cache_backend=_backend(env.get("BOE_INSIGHTS_CACHE"), defaults.cache_backend),
             cache_dir=Path(cache_dir) if cache_dir else default_cache_dir(env),
             data_dir=_explicit_data_dir(env),
+            store=_store(env.get(_STORE_VAR)),
+            store_dir=Path(store_dir) if store_dir else platform_store_dir(),
             min_interval=_min_interval(env.get("BOE_INSIGHTS_MIN_INTERVAL"), defaults.min_interval),
             max_concurrency=_max_concurrency(
                 env.get("BOE_INSIGHTS_MAX_CONCURRENCY"), defaults.max_concurrency
@@ -216,6 +250,19 @@ def _backend(value: str | None, default: CacheBackend) -> CacheBackend:
         if value.strip().lower() == backend:
             return backend
     raise ValueError(f"BOE_INSIGHTS_CACHE must be 'disk' or 'memory', got {value!r}")
+
+
+def _store(value: str | None) -> StoreChoice | None:
+    """Parse ``BOE_INSIGHTS_STORE`` (case-insensitive); unset or empty means not stated (``None``).
+
+    Raises ``ValueError`` for anything but ``on`` or ``off``, including whitespace only.
+    """
+    if not value:
+        return None
+    for choice in _STORE_CHOICES:
+        if value.strip().lower() == choice:
+            return choice
+    raise ValueError(f"{_STORE_VAR} must be 'on' or 'off', got {value!r}")
 
 
 def _min_interval(value: str | None, default: float) -> float:
