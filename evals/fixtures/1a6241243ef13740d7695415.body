@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <bloque id="a8" tipo="precepto" titulo="Artículo 8">
+      <version id_norma="BOE-A-2002-8628" fecha_publicacion="20020507" fecha_vigencia="20020507">
+        <p class="articulo">Artículo 8. Régimen jurídico.</p>
+        <p class="parrafo">1. El personal que preste servicios en el Centro Nacional de Inteligencia, cualquiera que sea su procedencia, estará sometido a un mismo y único estatuto de personal que será aprobado por el Gobierno y en el que, de acuerdo con las funciones y naturaleza propias del Centro, se regularán, al menos, los siguientes extremos:</p>
+        <p class="parrafo">a) El proceso de selección del personal, que exigirá la superación de pruebas objetivas de acuerdo con los principios de mérito y capacidad.</p>
+        <p class="parrafo">b) El carácter temporal o permanente de la relación de servicios con el Centro Nacional de Inteligencia.</p>
+        <p class="parrafo">c) La estructura jerárquica del Centro Nacional de Inteligencia y las relaciones orgánicas y funcionales consiguientes.</p>
+        <p class="parrafo">d) Las medidas administrativas que garanticen la reserva sobre los aspectos de gestión de personal que afecten al funcionamiento del Centro.</p>
+        <p class="parrafo">No obstante lo anterior, el Centro podrá contratar otro personal con carácter laboral para atender sus necesidades de mantenimiento y funcionamiento no vinculadas con el ejercicio efectivo de las funciones que la presente Ley le encomiende. Este personal podrá ser sometido a las medidas de seguridad y control que se estimen necesarias de las que se prevean con carácter general en el estatuto del personal del Centro.</p>
+        <p class="parrafo">2. El Centro Nacional de Inteligencia elaborará anualmente un anteproyecto de presupuesto y lo elevará al Ministro de Defensa para remisión al Consejo de Ministros, que lo integrará en los Presupuestos Generales del Estado para su posterior remisión a las Cortes Generales.</p>
+        <p class="parrafo">3. El control de la gestión económico-financiera se efectuará con arreglo a lo dispuesto en la Ley General Presupuestaria para los Organismos públicos previstos en la disposición adicional décima de la Ley 6/1997, de 14 de abril, de Organización y Funcionamiento de la Administración General del Estado. El Gobierno establecerá las peculiaridades necesarias que garanticen su autonomía e independencia funcional.</p>
+        <p class="parrafo">4. En su régimen patrimonial y de contratación podrá someterse al derecho privado.</p>
+      </version>
+      <version id_norma="BOE-A-2004-23936" fecha_publicacion="20031231" fecha_vigencia="20040101">
+        <p class="articulo">Artículo 8. Régimen jurídico.</p>
+        <p class="parrafo">1. El personal que preste servicios en el Centro Nacional de Inteligencia, cualquiera que sea su procedencia, estará sometido a un mismo y único estatuto de personal que será aprobado por el Gobierno y en el que, de acuerdo con las funciones y naturaleza propias del Centro, se regularán, al menos, los siguientes extremos:</p>
+        <p class="parrafo">a) El proceso de selección del personal, que exigirá la superación de pruebas objetivas de acuerdo con los principios de mérito y capacidad.</p>
+        <p class="parrafo">b) El carácter temporal o permanente de la relación de servicios con el Centro Nacional de Inteligencia.</p>
+        <p class="parrafo">c) La estructura jerárquica del Centro Nacional de Inteligencia y las relaciones orgánicas y funcionales consiguientes.</p>
+        <p class="parrafo">d) Las medidas administrativas que garanticen la reserva sobre los aspectos de gestión de personal que afecten al funcionamiento del Centro.</p>
+        <p class="parrafo">No obstante lo anterior, el Centro podrá contratar otro personal con carácter laboral para atender sus necesidades de mantenimiento y funcionamiento no vinculadas con el ejercicio efectivo de las funciones que la presente Ley le encomiende. Este personal podrá ser sometido a las medidas de seguridad y control que se estimen necesarias de las que se prevean con carácter general en el estatuto del personal del Centro.</p>
+        <p class="parrafo">2. El Centro Nacional de Inteligencia elaborará anualmente un anteproyecto de presupuesto y lo elevará al Ministro de Defensa para remisión al Consejo de Ministros, que lo integrará en los Presupuestos Generales del Estado para su posterior remisión a las Cortes Generales.</p>
+        <p class="parrafo">3. El control de la gestión económico-financiera se efectuará con arreglo a lo dispuesto en la Ley General Presupuestaria para los Organismos públicos previstos en la disposición adicional décima de la Ley 6/1997, de 14 de abril, de Organización y Funcionamiento de la Administración General del Estado. El Gobierno establecerá las peculiaridades necesarias que garanticen su autonomía e independencia funcional.</p>
+        <p class="parrafo">4. En su régimen patrimonial y de contratación podrá someterse al derecho privado.</p>
+        <p class="parrafo">5. Se autoriza al Centro Nacional de Inteligencia a disponer del 14 por ciento del total de los créditos del capítulo destinado a gastos corrientes en bienes y servicios de su Presupuesto de Gastos vigente en cada momento, en concepto de anticipo de caja fija, al objeto de poder atender los gastos periódicos o repetitivos de material no inventariable, mantenimiento y conservación, tracto sucesivo, indemnizaciones por razón del servicio y otros de similares características.</p>
+        <p class="parrafo">6. Se autoriza al Centro Nacional de Inteligencia a disponer del 2,5 por ciento del total de los créditos del capítulo de inversiones reales de su Presupuesto de Gastos vigente en cada momento, en concepto de anticipo de caja fija para las adquisiciones de material y servicios complementarios en el exterior.</p>
+        <blockquote>
+          <p class="nota_pie">Se añade los apartados 5 y 6 por el art. 72 de la Ley 62/2003, de 30 de diciembre. <a class="refPost">Ref. 2004/23936</a></p>
+        </blockquote>
+      </version>
+      <version id_norma="BOE-A-2007-19880" fecha_publicacion="20071120" fecha_vigencia="20080101">
+        <p class="articulo">Artículo 8. Régimen jurídico.</p>
+        <p class="parrafo">1. El personal que preste servicios en el Centro Nacional de Inteligencia, cualquiera que sea su procedencia, estará sometido a un mismo y único estatuto de personal que será aprobado por el Gobierno y en el que, de acuerdo con las funciones y naturaleza propias del Centro, se regularán, al menos, los siguientes extremos:</p>
+        <p class="parrafo">a) El proceso de selección del personal, que exigirá la superación de pruebas objetivas de acuerdo con los principios de mérito y capacidad.</p>
+        <p class="parrafo">b) El carácter temporal o permanente de la relación de servicios con el Centro Nacional de Inteligencia.</p>
+        <p class="parrafo">c) La estructura jerárquica del Centro Nacional de Inteligencia y las relaciones orgánicas y funcionales consiguientes.</p>
+        <p class="parrafo">d) Las medidas administrativas que garanticen la reserva sobre los aspectos de gestión de personal que afecten al funcionamiento del Centro.</p>
+        <p class="parrafo">No obstante lo anterior, el Centro podrá contratar otro personal con carácter laboral para atender sus necesidades de mantenimiento y funcionamiento no vinculadas con el ejercicio efectivo de las funciones que la presente Ley le encomiende. Este personal podrá ser sometido a las medidas de seguridad y control que se estimen necesarias de las que se prevean con carácter general en el estatuto del personal del Centro.</p>
+        <p class="parrafo">e) Los supuestos, las condiciones y los efectos en que el personal del Centro pueda pasar a desempeñar puestos de trabajo en las Administraciones Públicas, con reincorporación o no a su cuerpo o escala de procedencia en los casos que así corresponda.</p>
+        <p class="parrafo">f) El régimen de derechos y deberes que conjugará el de la función pública y el del personal sujeto a disciplina militar.</p>
+        <p class="parrafo">2. El Centro Nacional de Inteligencia elaborará anualmente un anteproyecto de presupuesto y lo elevará al Ministro de Defensa para remisión al Consejo de Ministros, que lo integrará en los Presupuestos Generales del Estado para su posterior remisión a las Cortes Generales.</p>
+        <p class="parrafo">3. El control de la gestión económico-financiera se efectuará con arreglo a lo dispuesto en la Ley General Presupuestaria para los Organismos públicos previstos en la disposición adicional décima de la Ley 6/1997, de 14 de abril, de Organización y Funcionamiento de la Administración General del Estado. El Gobierno establecerá las peculiaridades necesarias que garanticen su autonomía e independencia funcional.</p>
+        <p class="parrafo">4. En su régimen patrimonial y de contratación podrá someterse al derecho privado.</p>
+        <p class="parrafo">5. Se autoriza al Centro Nacional de Inteligencia a disponer del 14 por ciento del total de los créditos del capítulo destinado a gastos corrientes en bienes y servicios de su Presupuesto de Gastos vigente en cada momento, en concepto de anticipo de caja fija, al objeto de poder atender los gastos periódicos o repetitivos de material no inventariable, mantenimiento y conservación, tracto sucesivo, indemnizaciones por razón del servicio y otros de similares características.</p>
+        <p class="parrafo">6. Se autoriza al Centro Nacional de Inteligencia a disponer del 2,5 por ciento del total de los créditos del capítulo de inversiones reales de su Presupuesto de Gastos vigente en cada momento, en concepto de anticipo de caja fija para las adquisiciones de material y servicios complementarios en el exterior.</p>
+        <blockquote>
+          <p class="nota_pie">Se añade los apartados 1.e) y f) por la disposición final 5 de la Ley 11/2002, de 6 de mayo. <a class="refPost">Ref. BOE-A-2007-19880</a></p>
+          <p class="nota_pie">Se añade los apartados 5 y 6 por el art. 72 de la Ley 62/2003, de 30 de diciembre. <a class="refPost">Ref. 2004/23936</a></p>
+        </blockquote>
+      </version>
+      <version id_norma="BOE-A-2008-20744" fecha_publicacion="20081224" fecha_vigencia="20090113">
+        <p class="articulo">Artículo 8. Régimen jurídico.</p>
+        <p class="parrafo">1. El personal que preste servicios en el Centro Nacional de Inteligencia, cualquiera que sea su procedencia, estará sometido a un mismo y único estatuto de personal que será aprobado por el Gobierno y en el que, de acuerdo con las funciones y naturaleza propias del Centro, se regularán, al menos, los siguientes extremos:</p>
+        <p class="parrafo_2">a) El proceso de selección del personal, que exigirá la superación de pruebas objetivas de acuerdo con los principios de mérito y capacidad.</p>
+        <p class="parrafo">b) El carácter temporal o permanente de la relación de servicios con el Centro Nacional de Inteligencia.</p>
+        <p class="parrafo">c) La estructura jerárquica del Centro Nacional de Inteligencia y las relaciones orgánicas y funcionales consiguientes.</p>
+        <p class="parrafo">d) Las medidas administrativas que garanticen la reserva sobre los aspectos de gestión de personal que afecten al funcionamiento del Centro.</p>
+        <p class="parrafo">No obstante lo anterior, el Centro podrá contratar otro personal con carácter laboral para atender sus necesidades de mantenimiento y funcionamiento no vinculadas con el ejercicio efectivo de las funciones que la presente Ley le encomiende. Este personal podrá ser sometido a las medidas de seguridad y control que se estimen necesarias de las que se prevean con carácter general en el estatuto del personal del Centro.</p>
+        <p class="parrafo">e) Los supuestos, las condiciones y los efectos en que el personal del Centro pueda pasar a desempeñar puestos de trabajo en las Administraciones Públicas, con reincorporación o no a su cuerpo o escala de procedencia en los casos que así corresponda.</p>
+        <p class="parrafo">f) El régimen de derechos y deberes que conjugará el de la función pública y el del personal sujeto a disciplina militar.</p>
+        <p class="parrafo_2">2. El Centro Nacional de Inteligencia elaborará anualmente un anteproyecto de presupuesto y lo elevará al Ministro de Defensa para remisión al Consejo de Ministros, que lo integrará en los Presupuestos Generales del Estado para su posterior remisión a las Cortes Generales.</p>
+        <p class="parrafo">3. El control de la gestión económico-financiera se efectuará con arreglo a lo dispuesto en la Ley General Presupuestaria para los Organismos públicos previstos en la disposición adicional décima de la Ley 6/1997, de 14 de abril, de Organización y Funcionamiento de la Administración General del Estado. El Gobierno establecerá las peculiaridades necesarias que garanticen su autonomía e independencia funcional.</p>
+        <p class="parrafo">4. En su régimen patrimonial y de contratación podrá someterse al derecho privado.</p>
+        <p class="parrafo">5. Se autoriza al Centro Nacional de Inteligencia a disponer del 18 por 100 del total de los créditos del capítulo destinado a gastos corrientes en bienes y servicios de su Presupuesto de Gastos vigente en cada momento, en concepto de anticipo de caja fija, al objeto de poder atender los gastos periódicos o repetitivos de material no inventariable, mantenimiento y conservación, tracto sucesivo, indemnizaciones por razón del servicio y otros de similares características.</p>
+        <p class="parrafo">6. Se autoriza al Centro Nacional de Inteligencia a disponer del 2,5 por ciento del total de los créditos del capítulo de inversiones reales de su Presupuesto de Gastos vigente en cada momento, en concepto de anticipo de caja fija para las adquisiciones de material y servicios complementarios en el exterior.</p>
+        <blockquote>
+          <p class="nota_pie">Se modifica el apartado 5 por la disposición final 9 de la Ley 2/2008, de 23 de diciembre. <a class="refPost">Ref. BOE-A-2008-20744</a></p>
+          <p class="nota_pie_2">Esta modificación surte efectos desde el 1 de enero de 2009, según establece la disposición final 9</p>
+          <p class="nota_pie">Se añade los apartados 1.e) y f) por la disposición final 5 de la Ley 39/2007, de 19 de noviembre. <a class="refPost">Ref. BOE-A-2007-19880</a></p>
+          <p class="nota_pie">Se añade los apartados 5 y 6 por el art. 72 de la Ley 62/2003, de 30 de diciembre. <a class="refPost">Ref. 2004/23936</a></p>
+        </blockquote>
+      </version>
+    </bloque>
+  </data>
+</response>

@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <sumario>
+      <metadatos>
+        <publicacion>BOE</publicacion>
+        <fecha_publicacion>20200315</fecha_publicacion>
+      </metadatos>
+      <diario numero="68">
+        <sumario_diario>
+          <identificador>BOE-S-2020-68</identificador>
+          <url_pdf szBytes="207838" szKBytes="203">https://www.boe.es/boe/dias/2020/03/15/pdfs/BOE-S-2020-68.pdf</url_pdf>
+        </sumario_diario>
+        <seccion codigo="1" nombre="I. Disposiciones generales">
+          <departamento codigo="6110" nombre="MINISTERIO DE DEFENSA">
+            <epigrafe nombre="Estado de alarma. Medidas crisis sanitaria">
+              <item>
+                <identificador>BOE-A-2020-3693</identificador>
+                <control>2020/3763</control>
+                <titulo>Instrucción de 15 de marzo de 2020, del Ministerio de Defensa, por la que se establecen medidas para la gestión de la situación de crisis sanitaria ocasionada por el COVID-19 en el ámbito del Ministerio de Defensa.</titulo>
+                <url_pdf szBytes="232490" szKBytes="227" pagina_inicial="25401" pagina_final="25403">https://www.boe.es/boe/dias/2020/03/15/pdfs/BOE-A-2020-3693.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-3693</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-3693</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="7320" nombre="MINISTERIO DEL INTERIOR">
+            <epigrafe nombre="Estado de alarma. Fuerzas y Cuerpos de Seguridad">
+              <item>
+                <identificador>BOE-A-2020-3694</identificador>
+                <control>2020/3764</control>
+                <titulo>Orden INT/226/2020, de 15 de marzo, por la que se establecen criterios de actuación para las Fuerzas y Cuerpos de Seguridad en relación con el Real Decreto 463/2020, de 14 de marzo, por el que se declara el estado de alarma para la gestión de la situación de crisis sanitaria ocasionada por el COVID-19.</titulo>
+                <url_pdf szBytes="275435" szKBytes="269" pagina_inicial="25404" pagina_final="25413">https://www.boe.es/boe/dias/2020/03/15/pdfs/BOE-A-2020-3694.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-3694</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-3694</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Estado de alarma. Instituciones Penitenciarias">
+              <item>
+                <identificador>BOE-A-2020-3695</identificador>
+                <control>2020/3765</control>
+                <titulo>Orden INT/227/2020, de 15 de marzo, en relación con las medidas que se adoptan en el ámbito de Instituciones Penitenciarias al amparo del Real Decreto 463/2020, de 14 de marzo, por el que se declara el estado de alarma para la gestión de la situación de crisis sanitaria ocasionada por el COVID-19.</titulo>
+                <url_pdf szBytes="220732" szKBytes="216" pagina_inicial="25414" pagina_final="25414">https://www.boe.es/boe/dias/2020/03/15/pdfs/BOE-A-2020-3695.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-3695</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-3695</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Estado de alarma. Sistema Nacional de Protección Civil">
+              <item>
+                <identificador>BOE-A-2020-3696</identificador>
+                <control>2020/3766</control>
+                <titulo>Orden INT/228/2020, de 15 de marzo, por la que se establecen criterios de aplicación del Real Decreto 463/2020, de 14 de marzo, por el que se declara el estado de alarma para la gestión de la situación de crisis sanitaria ocasionada por el COVID-19, en el ámbito del Sistema Nacional de Protección Civil.</titulo>
+                <url_pdf szBytes="229886" szKBytes="224" pagina_inicial="25415" pagina_final="25416">https://www.boe.es/boe/dias/2020/03/15/pdfs/BOE-A-2020-3696.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-3696</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-3696</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9572" nombre="MINISTERIO DE TRANSPORTES, MOVILIDAD Y AGENDA URBANA">
+            <epigrafe nombre="Estado de alarma. Medidas urgentes">
+              <item>
+                <identificador>BOE-A-2020-3697</identificador>
+                <control>2020/3767</control>
+                <titulo>Orden TMA/229/2020, de 15 de marzo, por la que dictan disposiciones respecto al acceso de los transportistas profesionales a determinados servicios necesarios para facilitar el transporte de mercancías en el territorio nacional.</titulo>
+                <url_pdf szBytes="223021" szKBytes="218" pagina_inicial="25417" pagina_final="25418">https://www.boe.es/boe/dias/2020/03/15/pdfs/BOE-A-2020-3697.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-3697</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-3697</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-3698</identificador>
+                <control>2020/3768</control>
+                <titulo>Orden TMA/230/2020, de 15 de marzo, por la que se concreta la actuación de las autoridades autonómicas y locales respecto de la fijación de servicios de transporte público de su titularidad.</titulo>
+                <url_pdf szBytes="224990" szKBytes="220" pagina_inicial="25419" pagina_final="25420">https://www.boe.es/boe/dias/2020/03/15/pdfs/BOE-A-2020-3698.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-3698</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-3698</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-3699</identificador>
+                <control>2020/3769</control>
+                <titulo>Orden TMA/231/2020, de 15 de marzo, por la que se determina la obligación de disponer mensajes obligatorios en los sistemas de venta de billetes online de todas las compañías marítimas, aéreas y de transporte terrestre, así como cualquier otra persona, física o jurídica, que intervenga en la comercialización de los billetes que habiliten para realizar un trayecto con origen y/o destino en el territorio español.</titulo>
+                <url_pdf szBytes="227331" szKBytes="222" pagina_inicial="25421" pagina_final="25422">https://www.boe.es/boe/dias/2020/03/15/pdfs/BOE-A-2020-3699.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-3699</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-3699</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4335" nombre="MINISTERIO DE SANIDAD">
+            <epigrafe nombre="Estado de alarma. Medidas urgentes">
+              <item>
+                <identificador>BOE-A-2020-3700</identificador>
+                <control>2020/3770</control>
+                <titulo>Orden SND/232/2020, de 15 de marzo, por la que se adoptan medidas en materia de recursos humanos y medios para la gestión de la situación de crisis sanitaria ocasionada por el COVID-19.</titulo>
+                <url_pdf szBytes="249753" szKBytes="244" pagina_inicial="25423" pagina_final="25427">https://www.boe.es/boe/dias/2020/03/15/pdfs/BOE-A-2020-3700.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-3700</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-3700</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-3701</identificador>
+                <control>2020/3771</control>
+                <titulo>Orden SND/233/2020, de 15 de marzo, por la que se establecen determinadas obligaciones de información de acuerdo con lo previsto en el Real Decreto 463/2020, de 14 de marzo, por el que se declara el estado de alarma para la gestión de la situación de crisis sanitaria ocasionada por el COVID-19.</titulo>
+                <url_pdf szBytes="251543" szKBytes="246" pagina_inicial="25428" pagina_final="25430">https://www.boe.es/boe/dias/2020/03/15/pdfs/BOE-A-2020-3701.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-3701</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-3701</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-3702</identificador>
+                <control>2020/3773</control>
+                <titulo>Orden SND/234/2020, de 15 de marzo, sobre adopción de disposiciones y medidas de contención y remisión de información al Ministerio de Sanidad ante la situación de crisis sanitaria ocasionada por el COVID-19.</titulo>
+                <url_pdf szBytes="279508" szKBytes="273" pagina_inicial="25431" pagina_final="25434">https://www.boe.es/boe/dias/2020/03/15/pdfs/BOE-A-2020-3702.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-3702</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-3702</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+      </diario>
+    </sumario>
+  </data>
+</response>

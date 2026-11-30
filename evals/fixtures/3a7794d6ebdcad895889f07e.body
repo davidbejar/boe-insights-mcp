@@ -1,0 +1,736 @@
+{
+    "status": {
+        "code": "200",
+        "text": "ok"
+    },
+    "data": [
+        {
+            "materias": [
+                {
+                    "materia": {
+                        "codigo": "6658",
+                        "texto": "Sistema tributario"
+                    }
+                }
+            ],
+            "referencias": {
+                "anteriores": [
+                    {
+                        "anterior": [
+                            {
+                                "id_norma": "BOE-A-1985-22560",
+                                "relacion": {
+                                    "codigo": "210",
+                                    "texto": "DEROGA"
+                                },
+                                "texto": "el Reglamento aprobado por Real Decreto 2028\/1985, de 30 de octubre"
+                            },
+                            {
+                                "id_norma": "BOE-A-1990-19679",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "MODIFICA"
+                                },
+                                "texto": "Real Decreto 1041\/1990, de 27 de julio"
+                            },
+                            {
+                                "id_norma": "BOE-A-1990-6394",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "MODIFICA"
+                                },
+                                "texto": "arts. 2 y 3 y a\u00f1ade los arts. 16 y 17 al Real Decreto 338\/1990, de 9 de marzo"
+                            },
+                            {
+                                "id_norma": "BOE-A-1987-24289",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "MODIFICA"
+                                },
+                                "texto": "art. 1.1 y a\u00f1ade un p\u00e1rrafo a la disposici\u00f3n adicional del Real Decreto 1326\/1987, de 11 de septiembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-1985-26896",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "MODIFICA"
+                                },
+                                "texto": "el Real Decreto 2402\/1985, de 18 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-1992-28740",
+                                "relacion": {
+                                    "codigo": "490",
+                                    "texto": "DESARROLLA"
+                                },
+                                "texto": "Ley 37\/1992, de 28 de diciembre"
+                            },
+                            {
+                                "id_norma": "DOUE-L-1992-81725",
+                                "relacion": {
+                                    "codigo": "330",
+                                    "texto": "CITA"
+                                },
+                                "texto": "Directiva 92\/77\/CEE, de 19 de octubre"
+                            },
+                            {
+                                "id_norma": "DOUE-L-1992-80100",
+                                "relacion": {
+                                    "codigo": "330",
+                                    "texto": "CITA"
+                                },
+                                "texto": "Reglamento (CEE) 218\/92, de 27 de enero"
+                            },
+                            {
+                                "id_norma": "DOUE-L-1991-82070",
+                                "relacion": {
+                                    "codigo": "330",
+                                    "texto": "CITA"
+                                },
+                                "texto": "Directiva 91\/680\/CEE, de 16 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-1991-30904",
+                                "relacion": {
+                                    "codigo": "330",
+                                    "texto": "CITA"
+                                },
+                                "texto": "Reglamento aprobado por Real Decreto 1841\/1991, de 30 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-1991-14391",
+                                "relacion": {
+                                    "codigo": "330",
+                                    "texto": "CITA"
+                                },
+                                "texto": "Ley 18\/1991, de 6 de junio"
+                            },
+                            {
+                                "id_norma": "BOE-A-1991-60",
+                                "relacion": {
+                                    "codigo": "330",
+                                    "texto": "CITA"
+                                },
+                                "texto": "Reglamento aprobado por Real Decreto 1684\/1990, de 20 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-1986-1369",
+                                "relacion": {
+                                    "codigo": "330",
+                                    "texto": "CITA"
+                                },
+                                "texto": "Real Decreto 2631\/1985, de 18 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-1985-12767",
+                                "relacion": {
+                                    "codigo": "330",
+                                    "texto": "CITA"
+                                },
+                                "texto": "Ley Org\u00e1nica 7\/1985, de 1 de julio"
+                            },
+                            {
+                                "id_norma": "BOE-A-1985-7170",
+                                "relacion": {
+                                    "codigo": "330",
+                                    "texto": "CITA"
+                                },
+                                "texto": "Ley 10\/1985, de 26 de abril"
+                            },
+                            {
+                                "id_norma": "BOE-A-1982-12535",
+                                "relacion": {
+                                    "codigo": "330",
+                                    "texto": "CITA"
+                                },
+                                "texto": "Tratado de 4 de abril de 1949"
+                            },
+                            {
+                                "id_norma": "DOUE-L-1977-80328",
+                                "relacion": {
+                                    "codigo": "330",
+                                    "texto": "CITA"
+                                },
+                                "texto": "Directiva 77\/799\/CEE, de 19 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-1963-22706",
+                                "relacion": {
+                                    "codigo": "330",
+                                    "texto": "CITA"
+                                },
+                                "texto": "Ley 230\/1963, de 28 de diciembre"
+                            }
+                        ]
+                    }
+                ],
+                "posteriores": [
+                    {
+                        "posterior": [
+                            {
+                                "id_norma": "BOE-A-2013-11216",
+                                "relacion": {
+                                    "codigo": "210",
+                                    "texto": "SE DEROGA"
+                                },
+                                "texto": "el art. 5, SE MODIFICA determinados preceptos y SE A\u00d1ADE el art. 24 qu\u00e1ter y el cap\u00edtulo VIII al t\u00edtulo VIII, por Real Decreto 828\/2013, de 25 de octubre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2003-21845",
+                                "relacion": {
+                                    "codigo": "210",
+                                    "texto": "SE DEROGA"
+                                },
+                                "texto": "el art. 61.4, SE MODIFICA determinados preceptos y SE A\u00d1ADE los arts. 24 bis, 26 bis, 49 bis y una disposici\u00f3n adicional 6, por Real Decreto 1496\/2003, de 28 de noviembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2001-18665",
+                                "relacion": {
+                                    "codigo": "210",
+                                    "texto": "SE DEROGA"
+                                },
+                                "texto": "los apartados 3, 4 y 5 del art. 10, SE MODIFICA los arts. 27, 28, 31, 63, 71, disposici\u00f3n adicional 4 y SE A\u00d1ADE la disposici\u00f3n adicional 5, por Real Decreto 1082\/2001, de 5 de octubre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2000-644",
+                                "relacion": {
+                                    "codigo": "210",
+                                    "texto": "SE DEROGA"
+                                },
+                                "texto": "el apartado 6 del art. 10 y se modifica lo indicado del apartado 5, por Real Decreto 1967\/1999, de 23 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-1998-4774",
+                                "relacion": {
+                                    "codigo": "210",
+                                    "texto": "SE DEROGA"
+                                },
+                                "texto": "los arts. 1, 26 y 27 y se modifican el 7, 24, 30, 38, 61, 71 y se a\u00f1ade el 8 bis, por Real Decreto 296\/1998, de 27 de febrero"
+                            },
+                            {
+                                "id_norma": "BOE-A-1996-1924",
+                                "relacion": {
+                                    "codigo": "210",
+                                    "texto": "SE DEROGA"
+                                },
+                                "texto": "el apartado 8 del art. 10 y se modifican los arts. 9, 10, 30, 31, 66, 73 y 79, por Real Decreto 80\/1996, de 26 de enero"
+                            },
+                            {
+                                "id_norma": "BOE-A-2026-4667",
+                                "relacion": {
+                                    "codigo": "230",
+                                    "texto": "SE DEJA SIN EFECTO"
+                                },
+                                "texto": "la modificaci\u00f3n de lo indicado del art. 33.2 y la adici\u00f3n de la disposici\u00f3n transitoria 4, en la redacci\u00f3n dada por el Real Decreto-ley 2\/2026, de 3 de febrero, por Resoluci\u00f3n de 26 de febrero de 2026"
+                            },
+                            {
+                                "id_norma": "BOE-A-2026-2024",
+                                "relacion": {
+                                    "codigo": "230",
+                                    "texto": "SE DEJA SIN EFECTO"
+                                },
+                                "texto": "la modificaci\u00f3n de lo indicado del art. 33.2 y la adici\u00f3n de la disposici\u00f3n transitoria 4, en la redacci\u00f3n dada por el Real Decreto-ley 16\/2025 de 23 de diciembre, por Resoluci\u00f3n de 27 de enero de 2026"
+                            },
+                            {
+                                "id_norma": "BOE-A-2000-24368",
+                                "relacion": {
+                                    "codigo": "230",
+                                    "texto": "SE DEJA SIN EFECTO"
+                                },
+                                "texto": "en la forma indicada los apartados 3 a 5 del art. 10, por Real Decreto 3485\/2000, de 29 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2026-24701",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "lo indicado del art. 33.2, los arts. 30.3, 33.1, 71 y SE A\u00d1ADE el cap\u00edtulo X al t\u00edtulo VIII y la disposici\u00f3n transitoria 7, todo ello con los efectos indicados, por Real Decreto-ley 43\/2026, de 24 de noviembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2026-2547",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "lo indicado del art. 33.2 y SE A\u00d1ADE la disposici\u00f3n transitoria 4 al Reglamento, por Real Decreto-ley 2\/2026, de 3 de febrero"
+                            },
+                            {
+                                "id_norma": "BOE-A-2025-26458",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "lo indicado del art. 33.2 y SE A\u00d1ADE la disposici\u00f3n transitoria 4 al Reglamento, por Real Decreto-ley 16\/2025, de 23 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2024-26694",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "el art. 71, por Ley 7\/2024, de 20 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2023-26454",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": ", en la forma indicada, determinados preceptos y SE A\u00d1ADE el art. 62 ter y el cap\u00edtulo III bis del t\u00edtulo X, por Real Decreto 1171\/2023, de 27 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2023-26452",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "lo indicado del art. 33.2, por Real Decreto-ley 8\/2023, de 27 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2023-8576",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": ", con efectos desde el 1 de julio de 2023, los arts. 63 y 69.bis, por Real Decreto 249\/2023, de 4 de abril"
+                            },
+                            {
+                                "id_norma": "BOE-A-2021-21654",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "lo indicado del art. 33.2, por Real Decreto-ley 31\/2021, de 28 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2021-10026",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "determinados preceptos y SE A\u00d1ADE el t\u00edtulo III bis y los arts. 1, 1 bis y 62 bis, por Real Decreto 424\/2021, de 15 de junio"
+                            },
+                            {
+                                "id_norma": "BOE-A-2021-8747",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "los arts. 66.2 y  69 bis.1, por Real Decreto 366\/2021, de 25 de mayo"
+                            },
+                            {
+                                "id_norma": "BOE-A-2020-1651",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": ", con los efectos indicados, los arts. 13.4, 66, 79, 80 y 81, por Real Decreto-ley 3\/2020, de 4 de febrero"
+                            },
+                            {
+                                "id_norma": "BOE-A-2019-18611",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "lo indicado del art. 33.2, por Real Decreto-ley 18\/2019, de 27 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2018-17995",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "determinados preceptos y SE A\u00d1ADE el art. 68 ter, por Real Decreto 1512\/2018, de 28 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2017-15843",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "determinados preceptos y SE A\u00d1ADE la disposici\u00f3n transitoria 6 al reglamento, por Real Decreto 1075\/2017, de 29 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2017-15836",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "el plazo previsto en el art. 33.2.2, por Real Decreto-ley 20\/2017, de 29 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2016-11575",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": ", con los efectos indicados en la disposici\u00f3n final 2, los arts. 9, 30, 61 ter, 62 al 68, 70, 71, la disposici\u00f3n adicional 4.a) y SE A\u00d1ADE los arts 68 bis, 69 bis y la disposici\u00f3n transitoria 3, con efectos desde el 1 de enero de 2017, por  Real Decreto 596\/2016, de 2 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2014-13252",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "determinados preceptos y SE A\u00d1ADE el art. 24 quinquies en el t\u00edtulo IV bis, el cap\u00edtulo IX en el t\u00edtulo VIII y las disposiciones adicionales 7 y 8, por Real Decreto 1073\/2014, de 19 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2014-6006",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "el art. 71.1 y 7, por Real Decreto 410\/2014, de 6 de junio"
+                            },
+                            {
+                                "id_norma": "BOE-A-2013-13759",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "el art. 61.ter.3, por Real Decreto 1042\/2013, de 27 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2010-20142",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "los arts. 9.1, 11.3, 12.1, 14.3, 19, 24.2, 63 y 64, por Real Decreto 1789\/2010, de 30 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2010-3370",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "arts. 23.1, 31, 66.1, 71.7, 78, 79, 80, 81, 82.3 y SE A\u00d1ADE los arts. 30 ter, 31 bis, por Real Decreto 192\/2010, de 26 de febrero"
+                            },
+                            {
+                                "id_norma": "BOE-A-2008-20839",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "el art. 30 y SE A\u00d1ADE el 30 bis, por Real Decreto 2126\/2008, de 26 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2007-19883",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "los arts. 26 bis, 28.1, 30.4, 38.2, 63, 64 y 71.3 y SE A\u00d1ADE el cap\u00edtulo VII del t\u00edtulo VIII, por Real Decreto 1466\/2007, de 2 de noviembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2005-1572",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "los arts. 24, 30.4, 70, 73 y se suprime el art. 8 bis, por Real Decreto 87\/2005, de 31 de enero"
+                            },
+                            {
+                                "id_norma": "BOE-A-2000-22718",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": ", por Real Decreto 3422\/2000, de 15 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-1999-24788",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "los arts. 68.1 y 80.1, por Real Decreto 1966\/1999, de 23 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-1999-3252",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "los arts. 23.1, 33.2 y 3, 36.1 y 2 y 43.1, por Real Decreto 215\/1999, de 5 de febrero"
+                            },
+                            {
+                                "id_norma": "BOE-A-1998-1000",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "los cap\u00edtulos I y II del t\u00edtulo VIII y arts. 43, 47 y 56, por Real Decreto 37\/1998, de 16 de enero"
+                            },
+                            {
+                                "id_norma": "BOE-A-1997-13085",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "el art. 30.4, por Real Decreto 900\/1997, de 16 de junio"
+                            },
+                            {
+                                "id_norma": "BOE-A-1997-11655",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "los arts. 10, 11, 14, 20, 24, 28, 30, 33, cap\u00edtulo IV del t\u00edtulo VIII, 73 y 82 y se a\u00f1ade una disposici\u00f3n adicional cuarta, por Real Decreto 703\/1997, de 16 de mayo"
+                            },
+                            {
+                                "id_norma": "BOE-A-1995-5277",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "los arts. 2, 30.4, 33, 38.3 y 4, 71.3 y 59.2.7, por Real Decreto 267\/1995, de 24 de febrero"
+                            },
+                            {
+                                "id_norma": "BOE-A-1994-19989",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "los arts. 10, 12, 23, 24, 25.2 , 28, 30, 73 y 79, y deroga los arts 25.1.2 y 10.4 por Real Decreto 1811\/1994, de 2 de septiembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2024-1771",
+                                "relacion": {
+                                    "codigo": "407",
+                                    "texto": "SE A\u00d1ADE"
+                                },
+                                "texto": "el art. 74 bis, por Real Decreto 117\/2024, de 30 de enero"
+                            },
+                            {
+                                "id_norma": "BOE-A-2017-5857",
+                                "relacion": {
+                                    "codigo": "407",
+                                    "texto": "SE A\u00d1ADE"
+                                },
+                                "texto": "las disposiciones transitorias 4 y 5, por Real Decreto 529\/2017, de 26 de mayo"
+                            },
+                            {
+                                "id_norma": "BOE-A-1993-3300",
+                                "relacion": {
+                                    "codigo": "201",
+                                    "texto": "CORRECCI\u00d3N de errores"
+                                },
+                                "texto": "en BOE n\u00fam. 33, de 8 de febrero de 1993"
+                            },
+                            {
+                                "id_norma": "BOE-A-1994-801",
+                                "relacion": {
+                                    "codigo": "402",
+                                    "texto": "SE INTERPRETA"
+                                },
+                                "texto": "determinados preceptos, por Resoluci\u00f3n 1\/1994, de 10 de enero"
+                            },
+                            {
+                                "id_norma": "BOE-A-2014-3204",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": "con los arts. 11 y 12, y se aprueban los formularios indicados: Resoluci\u00f3n de 13 de marzo de 2014"
+                            },
+                            {
+                                "id_norma": "BOE-A-2009-10753",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": ", aprobando el modelo de certificado de exenci\u00f3n del IVA y de los impuestos especiales en el \u00e1mbito diplom\u00e1tico y organizaciones de la OTAN: Orden EHA\/1729\/2009, de 25 de junio"
+                            },
+                            {
+                                "id_norma": "BOE-A-2003-2791",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": "con el art. 37, se desarrolla para el a\u00f1o 2003 el r\u00e9gimen especial simplificado: Orden HAC\/225\/2003, de 11 de febrero de 2003"
+                            },
+                            {
+                                "id_norma": "BOE-A-2001-18979",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": "con el art. 71.7, aprobando el modelo 309: Orden de 10 de octubre de 2001"
+                            },
+                            {
+                                "id_norma": "BOE-A-2001-5925",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": "con el art. 31.1.1, aprobando modelo de solicitud de devoluci\u00f3n de IVA: Orden de 28 de febrero de 2001"
+                            },
+                            {
+                                "id_norma": "BOE-A-2000-22794",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": "con el art. 48, aprobando el modelo 341: Orden de 15 de diciembre de 2000"
+                            },
+                            {
+                                "id_norma": "BOE-A-1999-1915",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": "con los arts. 73.3 y 71.4, aprobando el modelo 380: Orden de 20 de enero de 1999"
+                            },
+                            {
+                                "id_norma": "BOE-A-1997-5352",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": ", sobre Tipo Reducido en las Ejecuciones de Obra para la Rehabilitaci\u00f3n: Resoluci\u00f3n de 5 de marzo de 1997"
+                            },
+                            {
+                                "id_norma": "BOE-A-1997-5351",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": ", sobre Cuota de Intervenci\u00f3n profesional Prevista en el Estatuto del Colegio de Aparejadores y Arquitectos T\u00e9cnicos: Resoluci\u00f3n de 5 de marzo de 1997"
+                            },
+                            {
+                                "id_norma": "BOE-A-1996-24484",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": ", aprobando el modelo 380: Orden de 31 de octubre de 1996"
+                            },
+                            {
+                                "id_norma": "BOE-A-1996-22877",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": "con el art. 31.1.1, aprobando modelo de Solicitud de Devoluci\u00f3n del Iva: Orden de 7 de octubre de 1996"
+                            },
+                            {
+                                "id_norma": "BOE-A-1996-21759",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": ", sobre Devoluci\u00f3n del Iva en el r\u00e9gimen de Viajeros a Residentes en Ceuta o Melilla: Resoluci\u00f3n 2\/1996, de 25 de septiembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-1996-4519",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": "con los arts. 79.1 y 80.1, aprobando el modelo 349 de Declaraci\u00f3n Recapitulativa: Orden de 23 de febrero de 1996"
+                            },
+                            {
+                                "id_norma": "BOE-A-1995-25892",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": ", fijando modelos e Indices Correctores: Orden de 28 de noviembre de 1995"
+                            },
+                            {
+                                "id_norma": "BOE-A-1995-22741",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": "con el art. 73.3, aprobando el modelo para Operaciones Asimiladas a las importaciones: Orden de 13 de octubre de 1995"
+                            },
+                            {
+                                "id_norma": "BOE-A-1994-18022",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": ", aprobando modelos para Justificar Exenciones Relacionadas con las importaciones: Orden de 18 de julio de 1994"
+                            },
+                            {
+                                "id_norma": "BOE-A-1993-31056",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": "con el art. 10.5, regulan Do la Exenci\u00f3n en las Adquisiciones Realizadas por Representaciones Diplomaticas: Orden de 15 de diciembre de 1993"
+                            },
+                            {
+                                "id_norma": "BOE-A-1993-27373",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": ", aprobando modelos 390 y 341: Orden de 10 de noviembre de 1993"
+                            },
+                            {
+                                "id_norma": "BOE-A-1993-14876",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": "con el art. 9.1.1.B), sobre Devoluci\u00f3n del Iva en el r\u00e9gimen de Viajeros a Residentes en Canarias: Resoluci\u00f3n 4\/1993, de 28 de mayo"
+                            },
+                            {
+                                "id_norma": "BOE-A-1993-7732",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": "con el art. 80.1, aprobando el modelo 349 de Declaraci\u00f3n Recapitulativa: Orden de 16 de marzo de 1993"
+                            },
+                            {
+                                "id_norma": "BOE-A-1992-28932",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": "con el art. 71, aprobando los modelos 300, 310, 320, 330, 370, 308 y 309 de Declaraci\u00f3n-Liquidaci\u00f3n: Orden de 30 de diciembre de 1992"
+                            },
+                            {
+                                "id_norma": "BOE-A-2020-16823",
+                                "relacion": {
+                                    "codigo": "331",
+                                    "texto": "SE DICTA EN RELACI\u00d3N"
+                                },
+                                "texto": "la aplicaci\u00f3n, en la forma indicada, de los plazos de renuncias y revocaciones se\u00f1alados del art. 33 para 2021: Real Decreto-ley 35\/2020, de 22 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2006-3414",
+                                "relacion": {
+                                    "codigo": "331",
+                                    "texto": "SE DICTA EN RELACI\u00d3N"
+                                },
+                                "texto": ", sobre gastos de dif\u00edcil justificaci\u00f3n y plazo de renuncias a los reg\u00edmenes especiales: Real Decreto 201\/2006, de 17 de febrero"
+                            },
+                            {
+                                "id_norma": "BOE-A-2019-13563",
+                                "relacion": {
+                                    "codigo": "470",
+                                    "texto": "SE DECLARA"
+                                },
+                                "texto": "la nulidad de las disposiciones transitorias 4 y 5, en la redacci\u00f3n dada por el Real Decreto 529\/2017, de 26 de mayo, por Sentencia del TS de 5 de julio de 2019"
+                            },
+                            {
+                                "id_norma": "BOE-A-2016-4778",
+                                "relacion": {
+                                    "codigo": "470",
+                                    "texto": "SE DECLARA"
+                                },
+                                "texto": "la nulidad del inciso indicado del art. 74.1, en la redacci\u00f3n dada por el art. 1.19 del Real Decreto 1073\/2014, de 19 de diciembre, por Sentencia del TS de 9 de febrero de 2016"
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    ]
+}

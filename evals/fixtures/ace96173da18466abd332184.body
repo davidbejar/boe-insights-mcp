@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <bloque id="lsegundo" tipo="encabezado" titulo="LIBRO SEGUNDO">
+      <version id_norma="BOE-A-1889-4763" fecha_publicacion="18890725" fecha_vigencia="18890816">
+        <p class="libro_num">LIBRO SEGUNDO</p>
+        <p class="libro_tit">De los bienes, de la propiedad y de sus modificaciones</p>
+      </version>
+      <version id_norma="BOE-A-2021-20727" fecha_publicacion="20211216" fecha_vigencia="20220105">
+        <p class="libro_num">LIBRO SEGUNDO</p>
+        <p class="libro_tit">De los animales, de los bienes, de la propiedad y de sus modificaciones</p>
+        <blockquote>
+          <p class="nota_pie">Se modifica la rúbrica por el art. 1.6 de la Ley 17/2021, de 15 de diciembre de 2021. <a class="refPost">Ref. BOE-A-2021-20727#ap</a></p>
+        </blockquote>
+      </version>
+    </bloque>
+  </data>
+</response>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <bloque id="art17" tipo="precepto" titulo="Art 17">
+      <version id_norma="BOE-A-1889-4763" fecha_publicacion="18890725" fecha_vigencia="18890816">
+        <p class="articulo">Artículo 17.</p>
+        <p class="parrafo">Son españoles:</p>
+        <p class="parrafo_2">1.º Las personas nacidas en territorio español.</p>
+        <p class="parrafo">2.º Los hijos de padre o madre españoles, aunque hayan nacido fuera de España.</p>
+        <p class="parrafo">3.º Los extranjeros que hayan obtenido carta de naturaleza.</p>
+        <p class="parrafo">4.º Los que, sin ella, hayan ganado vecindad en cualquier pueblo de la Monarquía.</p>
+      </version>
+      <version id_norma="BOE-A-1954-10882" fecha_publicacion="19540716" fecha_vigencia="19540805">
+        <p class="articulo">Artículo 17.</p>
+        <p class="parrafo">Son españoles:</p>
+        <p class="parrafo">Primero. Los hijos de padre español.</p>
+        <p class="parrafo">Segundo. Los hijos de madre española aunque el padre sea extranjero, cuando no sigan la nacionalidad del padre.</p>
+        <p class="parrafo">Tercero. Los nacidos en España de padres extranjeros, si éstos hubieran nacido en España y en ella estuviesen domiciliados al tiempo del nacimiento. Exceptúanse los hijos de extranjeros adscritos al servicio diplomático.</p>
+        <p class="parrafo">Cuarto. Los nacidos en España de padres desconocidos; sin perjuicio de que conocida su verdadera filiación, ésta surta los efectos que procedan.</p>
+        <blockquote>
+          <p class="nota_pie">Se modifica por el art. 1 de la Ley de 15 de julio de 1954. <a class="refPost">Ref. BOE-A-1954-10882</a>.</p>
+        </blockquote>
+      </version>
+      <version id_norma="BOE-A-1982-19493" fecha_publicacion="19820730" fecha_vigencia="19820819">
+        <p class="articulo">Artículo 17.</p>
+        <p class="parrafo">Son españoles de origen:</p>
+        <p class="parrafo">1. Los hijos de padre o madre españoles.</p>
+        <p class="parrafo">2. Los nacidos en España de padres extranjeros si, al menos uno de éstos, hubiera nacido también en España. Se exceptúan los hijos de padre o madre extranjeros adscritos al servicio diplomático o consular.</p>
+        <p class="parrafo">3. Los nacidos en España de padres extranjeros si ambos carecieren de nacionalidad o si la legislación de ninguno de ellos atribuye al hijo una nacionalidad.</p>
+        <p class="parrafo">4. Los nacidos en España cuya filiación sea desconocida o aunque conocida respecto de uno de los padres la legislación de éste no atribuya al hijo su nacionalidad y los menores hallados en territorio español si no se conoce el lugar de su nacimiento ni su filiación.</p>
+        <p class="parrafo">La determinación legal de la filiación respecto del padre o madre españoles producirá automáticamente la adquisición de la nacionalidad española de origen.</p>
+        <blockquote>
+          <p class="nota_pie">Se modifica por el art. único de la Ley 51/1982, de 13 de julio. <a class="refPost">Ref. BOE-A-1982-19493</a>.</p>
+          <p class="nota_pie">Se modifica por el art. 1 de la Ley de 15 de julio de 1954. <a class="refPost">Ref. BOE-A-1954-10882</a>.</p>
+        </blockquote>
+      </version>
+      <version id_norma="BOE-A-1990-30520" fecha_publicacion="19901218" fecha_vigencia="19910107">
+        <p class="articulo">Artículo 17.</p>
+        <p class="parrafo">1. Son españoles de origen:</p>
+        <p class="parrafo_2">a) Los nacidos de padre o madre españoles.</p>
+        <p class="parrafo">b) Los nacidos en España de padres extranjeros si, al menos, uno de ellos hubiera nacido también en España. Se exceptúan los hijos de funcionario diplomático o consular acreditado en España.</p>
+        <p class="parrafo">c) Los nacidos en España de padres extranjeros, si ambos carecieren de nacionalidad o si la legislación de ninguno de ellos atribuye al hijo una nacionalidad.</p>
+        <p class="parrafo">d) Los nacidos en España cuya filiación no resulte determinada. A estos efectos, se presumen nacidos en territorio español los menores de edad cuyo primer lugar conocido de estancia sea territorio español.</p>
+        <p class="parrafo_2">2. La filiación o el nacimiento en España, cuya determinación se produzca después de los dieciocho años de edad, no son por sí solos causa de adquisición de la nacionalidad española. El interesado tiene entonces derecho a optar por la nacionalidad española de origen en el plazo de dos años a contar desde aquella determinación.</p>
+        <blockquote>
+          <p class="nota_pie">Se modifica por el art. único de la Ley 18/1990, de 17 de diciembre. <a class="refPost">Ref. BOE-A-1990-30520</a>.</p>
+          <p class="nota_pie">Se modifica por el art. único de la Ley 51/1982, de 13 de julio. <a class="refPost">Ref. BOE-A-1982-19493</a>.</p>
+          <p class="nota_pie">Se modifica por el art. 1 de la Ley de 15 de julio de 1954. <a class="refPost">Ref. BOE-A-1954-10882</a>.</p>
+        </blockquote>
+      </version>
+    </bloque>
+  </data>
+</response>

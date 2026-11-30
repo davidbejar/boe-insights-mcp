@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <bloque id="no" tipo="nota_inicial">
+      <version id_norma="BOE-A-2010-6737" fecha_publicacion="20100429" fecha_vigencia="20100430">
+        <p class="siempreSeVe">Esta norma pasa a denominarse<strong> "Ley 19/2003, de 4 de julio, sobre régimen jurídico de los movimientos de capitales y de las transacciones económicas con el exterior"</strong>, según establece la disposición final 2.1 de la Ley 10/2010, de 28 de abril. <a class="refPost">Ref. BOE-A-2010-6737#dfsegunda</a></p>
+      </version>
+    </bloque>
+  </data>
+</response>

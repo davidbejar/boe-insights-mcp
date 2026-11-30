@@ -1,0 +1,38 @@
+{
+    "status": {
+        "code": "200",
+        "text": "ok"
+    },
+    "data": [
+        {
+            "fecha_actualizacion": "20251218T200343Z",
+            "identificador": "BOE-A-2003-13471",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7723",
+                "texto": "Jefatura del Estado"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "20030704",
+            "numero_oficial": "19\/2003",
+            "titulo": "Ley 19\/2003, de 4 de julio, sobre r\u00e9gimen jur\u00eddico de los movimientos de capitales y de las transacciones econ\u00f3micas con el exterior y sobre determinadas medidas de prevenci\u00f3n del blanqueo de capitales.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20030705",
+            "diario_numero": "160",
+            "fecha_vigencia": "20030706",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/l\/2003\/07\/04\/19",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2003-13471"
+        }
+    ]
+}

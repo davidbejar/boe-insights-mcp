@@ -1,0 +1,335 @@
+{
+    "status": {
+        "code": "200",
+        "text": "ok"
+    },
+    "data": [
+        {
+            "fecha_actualizacion": "20251216T103641Z",
+            "identificador": "BOE-A-1965-8952",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7786",
+                "texto": "Presidencia del Gobierno"
+            },
+            "rango": {
+                "codigo": "1510",
+                "texto": "Decreto"
+            },
+            "fecha_disposicion": "19650513",
+            "numero_oficial": "1290\/1965",
+            "titulo": "Decreto 1290\/1965, de 13 de mayo, por el que se autoriza la constituci\u00f3n del Colegio Oficial de Peritos Top\u00f3grafos.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19650529",
+            "diario_numero": "128",
+            "fecha_vigencia": "19650618",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/d\/1965\/05\/13\/1290",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1965-8952"
+        },
+        {
+            "fecha_actualizacion": "20251216T103644Z",
+            "identificador": "BOE-A-1967-6804",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "5240",
+                "texto": "Ministerio de Industria"
+            },
+            "rango": {
+                "codigo": "1510",
+                "texto": "Decreto"
+            },
+            "fecha_disposicion": "19670401",
+            "numero_oficial": "713\/1967",
+            "titulo": "Decreto 713\/1967, de 1 de abril, por el que se autoriza la constituci\u00f3n del Colegio de Ingenieros Navales.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19670405",
+            "diario_numero": "81",
+            "fecha_vigencia": "19670425",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/d\/1967\/04\/01\/713",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1967-6804"
+        },
+        {
+            "fecha_actualizacion": "20251216T103646Z",
+            "identificador": "BOE-A-1968-1316",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "4230",
+                "texto": "Ministerio de Educaci\u00f3n y Ciencia"
+            },
+            "rango": {
+                "codigo": "1350",
+                "texto": "Orden"
+            },
+            "fecha_disposicion": "19681109",
+            "titulo": "Orden de 9 de noviembre de 1968 por la que se aprueban las normas para la constituci\u00f3n, funcionamiento y registro de las Asociaciones de Estudiantes.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19681112",
+            "diario_numero": "272",
+            "fecha_vigencia": "19681202",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/o\/1968\/11\/09\/(1)",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1968-1316"
+        },
+        {
+            "fecha_actualizacion": "20261104T091715Z",
+            "identificador": "BOE-A-1978-31229",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "1220",
+                "texto": "Cortes Generales"
+            },
+            "rango": {
+                "codigo": "1070",
+                "texto": "Constituci\u00f3n"
+            },
+            "fecha_disposicion": "19781227",
+            "titulo": "Constituci\u00f3n Espa\u00f1ola.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19781229",
+            "diario_numero": "311",
+            "fecha_vigencia": "19781229",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/c\/1978\/12\/27\/(1)",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1978-31229"
+        },
+        {
+            "fecha_actualizacion": "20251216T121831Z",
+            "identificador": "BOE-A-1979-20609",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "3110",
+                "texto": "Ministerio de Agricultura"
+            },
+            "rango": {
+                "codigo": "1340",
+                "texto": "Real Decreto"
+            },
+            "fecha_disposicion": "19790713",
+            "numero_oficial": "2004\/1979",
+            "titulo": "Real Decreto 2004\/1979, de 13 de julio, por el que se regula la constituci\u00f3n de los Consejos Reguladores de las Denominaciones de Origen y el Consejo General del Instituto Nacional de Denominaciones de Origen.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19790823",
+            "diario_numero": "202",
+            "fecha_vigencia": "19790912",
+            "vigencia_agotada": "S",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/rd\/1979\/07\/13\/2004",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1979-20609"
+        },
+        {
+            "fecha_actualizacion": "20251216T165553Z",
+            "identificador": "BOE-A-1981-14916",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "4110",
+                "texto": "Ministerio de Cultura"
+            },
+            "rango": {
+                "codigo": "1350",
+                "texto": "Orden"
+            },
+            "fecha_disposicion": "19810629",
+            "titulo": "Orden de 29 de junio de 1981 por la que se dictan normas de aplicaci\u00f3n de lo dispuesto en el Real Decreto 177\/1981, de 16 de enero, en relaci\u00f3n con la constituci\u00f3n de las Asambleas generales de Clubs y Federaciones deportivas.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19810706",
+            "diario_numero": "160",
+            "fecha_vigencia": "19810726",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/o\/1981\/06\/29\/(3)",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1981-14916"
+        },
+        {
+            "fecha_actualizacion": "20251216T165621Z",
+            "identificador": "BOE-A-1981-24487",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "4110",
+                "texto": "Ministerio de Cultura"
+            },
+            "rango": {
+                "codigo": "1340",
+                "texto": "Real Decreto"
+            },
+            "fecha_disposicion": "19810713",
+            "numero_oficial": "2353\/1981",
+            "titulo": "Real Decreto 2353\/1981, de 13 de julio, sobre constituci\u00f3n por segregaci\u00f3n de los Colegios Oficiales de Profesores de Educaci\u00f3n F\u00edsica de Catalu\u00f1a y el Pa\u00eds Vasco y constituci\u00f3n y regulaci\u00f3n provisional del Consejo General de Colegios de Profesores de Educaci\u00f3n F\u00edsica de Espa\u00f1a.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19811022",
+            "diario_numero": "253",
+            "fecha_vigencia": "19811111",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/rd\/1981\/07\/13\/2353",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1981-24487"
+        },
+        {
+            "fecha_actualizacion": "20251216T184316Z",
+            "identificador": "BOE-A-1983-6884",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "4810",
+                "texto": "Ministerio de Justicia"
+            },
+            "rango": {
+                "codigo": "1340",
+                "texto": "Real Decreto"
+            },
+            "fecha_disposicion": "19830209",
+            "numero_oficial": "437\/1983",
+            "titulo": "Real Decreto 437\/1983, de 9 de febrero, sobre constituci\u00f3n y funcionamiento del Consejo Fiscal.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19830307",
+            "diario_numero": "56",
+            "fecha_vigencia": "19830327",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/rd\/1983\/02\/09\/437",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1983-6884"
+        },
+        {
+            "fecha_actualizacion": "20251216T184430Z",
+            "identificador": "BOE-A-1983-31432",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7723",
+                "texto": "Jefatura del Estado"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "19831126",
+            "numero_oficial": "20\/1983",
+            "titulo": "Ley 20\/1983, de 26 de noviembre, por la que se autoriza el ingreso de Espa\u00f1a en el Banco Africano de Desarrollo.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19831201",
+            "diario_numero": "287",
+            "fecha_vigencia": "19831202",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/l\/1983\/11\/26\/20",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1983-31432"
+        },
+        {
+            "fecha_actualizacion": "20251216T184430Z",
+            "identificador": "BOE-A-1983-31438",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7786",
+                "texto": "Presidencia del Gobierno"
+            },
+            "rango": {
+                "codigo": "1340",
+                "texto": "Real Decreto"
+            },
+            "fecha_disposicion": "19831130",
+            "numero_oficial": "2964\/1983",
+            "titulo": "Real Decreto 2964\/1983, de 30 de noviembre, por el que se establece el \u00abD\u00eda de la Constituci\u00f3n\u00bb.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19831201",
+            "diario_numero": "287",
+            "fecha_vigencia": "19831201",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/rd\/1983\/11\/30\/2964",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1983-31438"
+        },
+        {
+            "fecha_actualizacion": "20251217T115658Z",
+            "identificador": "BOE-A-1986-14539",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "3120",
+                "texto": "Ministerio de Agricultura, Pesca y Alimentaci\u00f3n"
+            },
+            "rango": {
+                "codigo": "1340",
+                "texto": "Real Decreto"
+            },
+            "fecha_disposicion": "19860502",
+            "numero_oficial": "1076\/1986",
+            "titulo": "Real Decreto 1076\/1986, de 2 de mayo, por el que se regula la constituci\u00f3n de Agrupaciones de Productores de Algod\u00f3n y sus Uniones.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19860606",
+            "diario_numero": "135",
+            "fecha_vigencia": "19860626",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/rd\/1986\/05\/02\/1076",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1986-14539"
+        }
+    ]
+}

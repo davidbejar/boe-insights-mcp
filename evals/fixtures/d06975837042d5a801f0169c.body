@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <bloque id="a1" tipo="precepto" titulo="Artículo 1">
+      <version id_norma="BOE-A-1992-28925" fecha_publicacion="19921231" fecha_vigencia="19930101">
+        <p class="articulo">Artículo 1. Aprobación del Reglamento del Impuesto sobre el Valor Añadido.</p>
+        <p class="parrafo">Se aprueba el Reglamento del Impuesto sobre el Valor Añadido que figura como anexo al presente Real Decreto.</p>
+      </version>
+    </bloque>
+  </data>
+</response>

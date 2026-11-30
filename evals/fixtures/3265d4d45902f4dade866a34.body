@@ -1,0 +1,98 @@
+{
+    "status": {
+        "code": "200",
+        "text": "ok"
+    },
+    "data": [
+        {
+            "fecha_actualizacion": "20251220T143937Z",
+            "identificador": "BOE-A-2021-8806",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7723",
+                "texto": "Jefatura del Estado"
+            },
+            "rango": {
+                "codigo": "1290",
+                "texto": "Ley Org\u00e1nica"
+            },
+            "fecha_disposicion": "20210526",
+            "numero_oficial": "7\/2021",
+            "titulo": "Ley Org\u00e1nica 7\/2021, de 26 de mayo, de protecci\u00f3n de datos personales tratados para fines de prevenci\u00f3n, detecci\u00f3n, investigaci\u00f3n y enjuiciamiento de infracciones penales y de ejecuci\u00f3n de sanciones penales.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20210527",
+            "diario_numero": "126",
+            "fecha_vigencia": "20210616",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/lo\/2021\/05\/26\/7",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2021-8806"
+        },
+        {
+            "fecha_actualizacion": "20261008T073957Z",
+            "identificador": "BOE-A-2018-16673",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7723",
+                "texto": "Jefatura del Estado"
+            },
+            "rango": {
+                "codigo": "1290",
+                "texto": "Ley Org\u00e1nica"
+            },
+            "fecha_disposicion": "20181205",
+            "numero_oficial": "3\/2018",
+            "titulo": "Ley Org\u00e1nica 3\/2018, de 5 de diciembre, de Protecci\u00f3n de Datos Personales y garant\u00eda de los derechos digitales.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20181206",
+            "diario_numero": "294",
+            "fecha_vigencia": "20181207",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/lo\/2018\/12\/05\/3",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2018-16673"
+        },
+        {
+            "fecha_actualizacion": "20260626T073728Z",
+            "identificador": "BOE-A-1999-23750",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7723",
+                "texto": "Jefatura del Estado"
+            },
+            "rango": {
+                "codigo": "1290",
+                "texto": "Ley Org\u00e1nica"
+            },
+            "fecha_disposicion": "19991213",
+            "numero_oficial": "15\/1999",
+            "titulo": "Ley Org\u00e1nica 15\/1999, de 13 de diciembre, de Protecci\u00f3n de Datos de Car\u00e1cter Personal.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19991214",
+            "diario_numero": "298",
+            "fecha_vigencia": "20000114",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/lo\/1999\/12\/13\/15",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1999-23750"
+        }
+    ]
+}

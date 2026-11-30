@@ -1,0 +1,39 @@
+{
+    "status": {
+        "code": "200",
+        "text": "ok"
+    },
+    "data": [
+        {
+            "fecha_actualizacion": "20260907T125934Z",
+            "identificador": "BOE-A-1889-4763",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "4835",
+                "texto": "Ministerio de Gracia y Justicia"
+            },
+            "rango": {
+                "codigo": "1340",
+                "texto": "Real Decreto"
+            },
+            "fecha_disposicion": "18890724",
+            "titulo": "Real Decreto de 24 de julio de 1889 por el que se publica el C\u00f3digo Civil.",
+            "diario": "Gaceta de Madrid",
+            "fecha_publicacion": "18890725",
+            "diario_numero": "206",
+            "fecha_vigencia": "18890816",
+            "estatus_derogacion": "N",
+            "estatus_anulacion": "N",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/rd\/1889\/07\/24\/(1)",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1889-4763"
+        }
+    ]
+}
