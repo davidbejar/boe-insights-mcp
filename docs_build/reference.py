@@ -39,6 +39,7 @@ from typing import Any, Literal
 
 from boe_insights_mcp.searchstore import SavedSearchStore
 from boe_insights_mcp.server import create_server
+from boe_insights_mcp.settings import Settings
 
 __all__ = [
     "DEFAULT_SUMMARIES",
@@ -387,10 +388,14 @@ async def collect_components_async() -> list[Component]:
     nothing touches the disk, and only its listing methods are called: its lifespan, which would
     create the BOE client, never runs, so there is no network access.
     """
-    # ``settings=None`` is the stdio (local) mode, the one that exposes all 37 entries; with no
-    # client and no ``data_store`` injected it builds its own store, so ``store_settings`` is
-    # listed too (nothing is built: the lifespan never runs).
-    server = create_server(store=SavedSearchStore.in_directory(None))
+    # Stdio settings stated here, not read from the environment (``create_server`` reads it when
+    # given none), so the pages always show the fully featured local server, all 37 entries,
+    # whatever the shell exports; ``Settings()`` only computes default paths. With no client and
+    # no ``data_store`` injected it builds its own store, so ``store_settings`` is listed too
+    # (nothing is built: the lifespan never runs).
+    server = create_server(
+        settings=Settings(transport="stdio"), store=SavedSearchStore.in_directory(None)
+    )
     components: list[Component] = [
         Component(
             "tools", tool.name, tool.description or "", _parameters_from_schema(tool.parameters)

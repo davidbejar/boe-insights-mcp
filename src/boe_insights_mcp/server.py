@@ -41,8 +41,10 @@ from fastmcp import Context, FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.server.auth import AuthProvider
 from fastmcp.server.lifespan import lifespan
+from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
 from fastmcp.server.middleware.authorization import AuthMiddleware
-from mcp.types import Icon, ToolAnnotations
+from fastmcp.tools import Tool
+from mcp.types import Icon, ListToolsRequest, ToolAnnotations
 from pydantic import Field
 
 from boe_insights_mcp import (
@@ -1389,7 +1391,10 @@ class _Mode:
         cls, settings: Settings | None, auth: AuthProvider | None, *, builds_store: bool = False
     ) -> _Mode:
         """The mode of a server with these settings and authentication provider."""
-        remote = settings is not None and settings.transport == "http"
+        # Anything but exactly "stdio" is remote: fail closed. ``Settings.from_env`` only ever
+        # gives "stdio" or "http", but a ``Settings`` built directly ("HTTP", "sse",
+        # "streamable-http", a typo) must not count as the person at their own terminal.
+        remote = settings is not None and settings.transport != "stdio"
         # An authentication provider means nothing over stdio, which has no HTTP layer.
         return cls(remote=remote, signed_in=remote and auth is not None, builds_store=builds_store)
 
@@ -1412,6 +1417,30 @@ class _Mode:
         return not self.remote and self.builds_store
 
 
+class _HideLocalOnlyToolsOverHttp(Middleware):
+    """Leave the local-only tools out of ``tools/list`` answered inside an HTTP request."""
+
+    # Only for a server built as local (``_Mode.store_settings``) that is served over HTTP by
+    # some other route than ``main`` (``fastmcp run module:create_server`` with an HTTP
+    # transport): the launcher never builds a local server for HTTP. The mode decided at build
+    # time cannot see that, so the request's own transport decides, as ``owner.current_owner``
+    # does for saved searches. Hiding only lists: ``_store_switch`` refuses the call itself.
+    # The instructions are per server, not per request, and still name the tool on that route.
+    async def on_list_tools(
+        self,
+        context: MiddlewareContext[ListToolsRequest],
+        call_next: CallNext[ListToolsRequest, Sequence[Tool]],
+    ) -> Sequence[Tool]:
+        """The listing, without ``_LOCAL_ONLY_TOOLS`` when the request came over HTTP."""
+        tools = await call_next(context)
+        if not in_http_request():
+            return tools
+        return [tool for tool in tools if tool.name not in _LOCAL_ONLY_TOOLS]
+
+
+_LOCAL_ONLY_TOOLS = frozenset(function.__name__ for function, _ in _STORE_TOOLS)
+
+
 def create_server(
     *,
     client: BoeClient | None = None,
@@ -1428,9 +1457,17 @@ def create_server(
     ``data_store`` is the optional on-disk store (``store``); with an injected client and none
     given it is off (``NullStore``), otherwise ``settings`` decide. ``store_settings`` exists only
     on a local server given neither a client nor a ``data_store`` (see ``_Mode.store_settings``).
-    ``settings`` (stdio when ``None``) and ``auth`` choose the mode (see ``_Mode``); with ``auth``
-    over HTTP, only the users of ``settings.allowed_users`` may use anything.
+    ``settings`` and ``auth`` choose the mode (see ``_Mode``); with ``auth`` over HTTP, only the
+    users of ``settings.allowed_users`` may use anything. With neither ``client`` nor ``settings``
+    the settings are read from the environment here, once (raising ``ValueError`` naming a bad
+    variable); with a ``client`` and no ``settings`` the server is local.
     """
+    if settings is None and client is None:
+        # The lifespan would read the environment anyway; reading it here, once, makes the mode
+        # (saved searches, ``store_settings``, the instructions) follow the same settings that
+        # the server will run with. Otherwise ``BOE_INSIGHTS_TRANSPORT=http`` would give a server
+        # that believes it is local. An invalid variable now fails here, with the same message.
+        settings = Settings.from_env()
     mode = _Mode.of(settings, auth, builds_store=client is None and data_store is None)
     # ``mask_error_details=True``: see ``_guard``.
     server = FastMCP(
@@ -1459,6 +1496,8 @@ def create_server(
         server.add_middleware(
             AuthMiddleware(auth=allow_check(AllowList.parse(settings.allowed_users)))
         )
+    if mode.store_settings:
+        server.add_middleware(_HideLocalOnlyToolsOverHttp())
     for function, title in (
         *_TOOLS,
         *(_SAVED_SEARCH_TOOLS if mode.saved_searches else ()),

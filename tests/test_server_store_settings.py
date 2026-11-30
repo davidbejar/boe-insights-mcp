@@ -20,7 +20,7 @@ from typing import Any, cast
 
 import pytest
 import respx
-from fastmcp import Client, FastMCP
+from fastmcp import Client, Context, FastMCP
 from fastmcp.exceptions import ToolError
 
 from boe_insights_mcp import launch, server, storechoice
@@ -189,13 +189,90 @@ async def test_a_local_server_served_over_http_anyway_refuses_and_touches_nothin
     built = create_server(settings=settings)
 
     async with auth.session(built, http_settings(store_dir)) as client:
+        names = {tool.name for tool in await client.list_tools()}
         with pytest.raises(ToolError, match="unavailable") as refused:
             await client.call_tool(TOOL, {"switch": "off"})
         with pytest.raises(ToolError, match="unavailable"):
             await client.call_tool(TOOL, {})
 
+    # Not listed over HTTP either (a listing filter), and refused in the tool body all the same.
+    assert TOOL not in names
+    assert "save_search" in names  # only this one tool is hidden
     assert "local server" in str(refused.value)
     assert not store_dir.exists()  # nothing remembered, nothing created
+
+
+async def test_a_local_server_served_over_stateless_http_does_not_list_the_tool(
+    store_dir: Path,
+) -> None:
+    built = create_server(settings=local_settings(store_dir))
+
+    names = await list_over_asgi(built.http_app(path="/mcp", stateless_http=True), "/mcp")
+
+    assert TOOL not in names
+    assert "get_law_overview" in names
+
+
+async def test_a_local_server_served_over_sse_does_not_list_the_tool(store_dir: Path) -> None:
+    # An SSE stream never ends inside the in-process transport, so this one binds 127.0.0.1 on a
+    # free port, as ``tests/test_request_limits.py`` does. It takes well under a second.
+    import asyncio
+    import socket
+
+    import uvicorn
+    from fastmcp.client.transports import SSETransport
+
+    app = create_server(settings=local_settings(store_dir)).http_app(path="/sse", transport="sse")
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    port = listener.getsockname()[1]
+    served = uvicorn.Server(uvicorn.Config(app, log_level="warning", lifespan="on"))
+    task = asyncio.create_task(served.serve(sockets=[listener]))
+    try:
+        async with asyncio.timeout(20):
+            while not served.started:
+                await asyncio.sleep(0.01)
+            async with Client(SSETransport(f"http://127.0.0.1:{port}/sse")) as client:
+                names = {tool.name for tool in await client.list_tools()}
+                with pytest.raises(ToolError, match="unavailable"):
+                    await client.call_tool(TOOL, {"switch": "off"})
+    finally:
+        served.should_exit = True
+        await task
+
+    assert TOOL not in names
+    assert "get_law_overview" in names
+    assert not store_dir.exists()
+
+
+async def list_over_asgi(app: Any, path: str) -> set[str]:
+    """The tool names a client lists from ``app`` served in process (no socket)."""
+    import httpx2
+    from fastmcp.client.transports import StreamableHttpTransport
+
+    def factory(
+        headers: dict[str, str] | None = None,
+        timeout: httpx2.Timeout | None = None,
+        auth: httpx2.Auth | None = None,
+        **extra: Any,
+    ) -> httpx2.AsyncClient:
+        return httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=app),
+            headers=headers,
+            timeout=timeout,
+            auth=auth,
+            **extra,
+        )
+
+    transport = StreamableHttpTransport(f"http://localhost{path}", httpx_client_factory=factory)
+    async with app.lifespan(app), Client(transport) as client:
+        return {tool.name for tool in await client.list_tools()}
+
+
+async def test_the_listing_filter_is_absent_where_the_tool_is(store_dir: Path) -> None:
+    # The local in-memory client (stdio-like) still sees the tool, filter or not.
+    async with Client(create_server(settings=local_settings(store_dir))) as client:
+        assert TOOL in {tool.name for tool in await client.list_tools()}
 
 
 async def test_a_server_with_an_injected_store_has_no_tool(store_dir: Path) -> None:
@@ -232,6 +309,131 @@ async def test_the_tool_body_refuses_when_the_server_is_remote_or_has_no_switch(
 
     assert not store_dir.exists()
     await holder.aclose()
+
+
+async def test_the_tool_body_refuses_inside_an_http_request_even_with_a_local_context(
+    store_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Independent of the served-over-HTTP test: the body asks the transport itself.
+    holder = StoreHolder(NullStore())
+    switch = StoreSwitch(local_settings(store_dir), holder, remembered=None)
+    ctx = SimpleNamespace(
+        lifespan_context={"remote": False, "store_switch": switch, "data_store": holder}
+    )
+    monkeypatch.setattr(server, "in_http_request", lambda: True)
+
+    with pytest.raises(ToolError, match="only on a local server"):
+        await server.store_settings(cast(Any, ctx), switch="off")
+
+    assert isinstance(holder.current, NullStore)
+    assert not store_dir.exists()
+    await holder.aclose()
+
+
+async def test_the_tool_body_refuses_a_real_lifespan_that_says_remote(store_dir: Path) -> None:
+    # Independent of the stand-in context above: the lifespan's own ``remote`` flag, with a
+    # switch present (stdio settings), is enough to refuse.
+    lifespan = _lifespan(None, local_settings(store_dir), None, True, None, True)
+
+    async with lifespan(NO_SERVER) as context:
+        assert context["store_switch"] is not None  # the premise: only ``remote`` stops it
+        with pytest.raises(ToolError, match="only on a local server"):
+            await server.store_settings(
+                cast(Any, SimpleNamespace(lifespan_context=context)), switch="off"
+            )
+
+    assert not store_dir.exists()
+
+
+# --- servers built without settings, and odd transports -------------------------------------------
+
+
+def with_switch_probe(built: FastMCP) -> FastMCP:
+    """Add a tool that says whether the lifespan provided a store switch."""
+
+    async def probe_store_switch(ctx: Context) -> bool:
+        """Whether a store switch is in the lifespan context."""
+        return ctx.lifespan_context.get("store_switch") is not None
+
+    built.tool(probe_store_switch)
+    return built
+
+
+async def test_a_server_built_without_arguments_follows_the_transport_in_the_environment(
+    store_dir: Path, monkeypatch: pytest.MonkeyPatch, reads: list[Path]
+) -> None:
+    monkeypatch.setenv("BOE_INSIGHTS_TRANSPORT", "http")
+    monkeypatch.setenv("BOE_INSIGHTS_CACHE", "memory")
+    monkeypatch.setenv("BOE_INSIGHTS_STORE_DIR", str(store_dir))
+
+    async with Client(with_switch_probe(create_server())) as client:
+        names = {tool.name for tool in await client.list_tools()}
+        instructions = client.instructions or ""
+        has_switch = (await client.call_tool("probe_store_switch", {})).data
+
+    assert TOOL not in names
+    assert TOOL not in instructions
+    assert "save_search" not in names  # open HTTP: the saved searches follow the variable too
+    assert reads == []
+    assert has_switch is False
+
+
+async def test_a_server_built_without_arguments_is_local_by_default(
+    store_dir: Path, monkeypatch: pytest.MonkeyPatch, reads: list[Path]
+) -> None:
+    monkeypatch.delenv("BOE_INSIGHTS_TRANSPORT", raising=False)
+    monkeypatch.setenv("BOE_INSIGHTS_CACHE", "memory")
+    monkeypatch.setenv("BOE_INSIGHTS_STORE_DIR", str(store_dir))
+
+    async with Client(with_switch_probe(create_server())) as client:
+        names = {tool.name for tool in await client.list_tools()}
+        has_switch = (await client.call_tool("probe_store_switch", {})).data
+
+    assert TOOL in names
+    assert reads == [store_dir]
+    assert has_switch is True
+
+
+def test_a_server_built_without_arguments_rejects_a_bad_variable_when_built(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("BOE_INSIGHTS_TRANSPORT", "carrier-pigeon")
+    expected = "BOE_INSIGHTS_TRANSPORT must be 'stdio' or 'http', got 'carrier-pigeon'"
+
+    with pytest.raises(ValueError) as from_env:
+        Settings.from_env()
+    with pytest.raises(ValueError) as built:
+        create_server()
+
+    assert str(built.value) == str(from_env.value) == expected
+
+
+@pytest.mark.parametrize("transport", ["HTTP", "sse", "streamable-http", "Stdio", ""])
+async def test_any_transport_but_exactly_stdio_counts_as_remote(
+    store_dir: Path, transport: str
+) -> None:
+    settings = local_settings(store_dir, transport=transport)
+
+    async with Client(create_server(settings=settings)) as client:
+        names = {tool.name for tool in await client.list_tools()}
+        instructions = client.instructions or ""
+
+    assert TOOL not in names
+    assert TOOL not in instructions
+    assert "save_search" not in names  # remote without sign-in: no saved searches either
+    assert not store_dir.exists()
+
+
+async def test_the_docs_build_lists_the_full_local_server_whatever_the_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from docs_build import reference
+
+    monkeypatch.setenv("BOE_INSIGHTS_TRANSPORT", "http")
+
+    names = {c.name for c in await reference.collect_components_async() if c.kind == "tools"}
+
+    assert {TOOL, "save_search"} <= names
 
 
 # --- the preference at startup --------------------------------------------------------------------
@@ -279,6 +481,20 @@ async def test_an_http_server_ignores_a_remembered_off(store_dir: Path) -> None:
     async with lifespan(NO_SERVER) as context:
         assert isinstance(context["data_store"].current, DuckDBStore)
         assert context["store_switch"] is None
+
+
+async def test_the_lifespan_itself_refuses_a_switch_for_http_settings(
+    store_dir: Path, reads: list[Path]
+) -> None:
+    # Defence in depth below ``_Mode``: even asked for a switch, a lifespan running with HTTP
+    # settings neither reads the preference nor provides one.
+    remember(store_dir, False)
+    lifespan = _lifespan(None, http_settings(store_dir), None, False, None, True)
+
+    async with lifespan(NO_SERVER) as context:
+        assert context["store_switch"] is None
+
+    assert reads == []
 
 
 async def test_a_remembered_off_starts_a_local_server_with_the_store_off(store_dir: Path) -> None:

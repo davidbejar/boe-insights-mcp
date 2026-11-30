@@ -24,8 +24,12 @@ import contextlib
 import json
 import logging
 import os
+import re
+import secrets
 import stat
-import tempfile
+import threading
+import time
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 
@@ -48,7 +52,9 @@ __all__ = [
     "CHOICE_FORMAT",
     "INSTALL_COMMAND",
     "MAX_CHOICE_BYTES",
+    "STALE_TEMPORARY_AGE",
     "StoreSwitch",
+    "forget_warnings",
     "read_remembered",
     "remember",
     "store_settings",
@@ -77,10 +83,72 @@ _SWITCHED_ON = "switched on with store_settings"
 _SWITCHED_OFF = "switched off with store_settings"
 _ENVIRONMENT_VARIABLE = "BOE_INSIGHTS_STORE"
 
-# The preference file is a different file from the store's DuckDB file, so opening and closing it
-# never touches DuckDB's POSIX lock, which is per file (api-notes, "Lock lost by an unrelated
-# open", is about descriptors of the same file). Nothing here opens ``store.duckdb`` or its WAL:
-# the counts in a report come from the store object, which opens the file the way it must.
+# What may be opened, and how. The preference file sits beside the store's DuckDB file, whose lock
+# is a POSIX lock: closing ANY descriptor of that file in this process drops it (api-notes, "Lock
+# lost by an unrelated open"), and the store's thread may hold a connection at that moment. A
+# symbolic or hard link named ``store-choice.json`` that leads to ``store.duckdb`` or its WAL would
+# make an ordinary open-and-close of the preference do exactly that. So:
+#   - the name is first examined with ``lstat`` (no link followed, nothing opened): only a regular
+#     file with one name (``st_nlink == 1``) owned by this user goes further. A hard link IS the
+#     store's file, so the harm would be done by opening it at all; no check after the open could
+#     undo it, which is why this check comes before the open and not only after it;
+#   - it is then opened with ``O_NOFOLLOW`` (a symlink swapped in meanwhile fails with ``ELOOP``)
+#     and ``O_NONBLOCK`` (a named pipe swapped in does not wait for a writer, which would hang the
+#     server's start), and ``fstat`` on the descriptor must show a regular, single-named, own file
+#     too. What is left is a hard link swapped in between the ``lstat`` and the open, which needs
+#     write access to the user's own private directory.
+# The store's counts in a report come from the store object, which opens its file the way it must.
+_READ_FLAGS = (
+    os.O_RDONLY
+    | getattr(os, "O_NOFOLLOW", 0)
+    | getattr(os, "O_NONBLOCK", 0)
+    | getattr(os, "O_CLOEXEC", 0)
+    | getattr(os, "O_BINARY", 0)
+)
+# ``O_EXCL`` refuses any existing name, a dangling symlink included, so a new temporary file is
+# never reached through a link; ``O_NOFOLLOW`` says the same where it exists.
+_CREATE_FLAGS = (
+    os.O_WRONLY
+    | os.O_CREAT
+    | os.O_EXCL
+    | getattr(os, "O_NOFOLLOW", 0)
+    | getattr(os, "O_CLOEXEC", 0)
+    | getattr(os, "O_BINARY", 0)
+)
+_TEMPORARY = re.compile(r"\.store-choice-[A-Za-z0-9_]+\.tmp")
+_TEMPORARY_TRIES = 100
+
+_TWO_NAMES = "it has other names (hard links)"
+_LINK_TRIES = 5
+_LINK_PAUSE = 0.002
+
+STALE_TEMPORARY_AGE = 60.0
+"""Seconds after which a leftover temporary file is a killed writer's and is removed.
+
+A write takes milliseconds from creating its temporary file to renaming it, so a younger one may
+belong to another process writing right now; removing it would make that write fail.
+"""
+
+# Problems already logged, as (path, problem): each is a warning once per process, not once per
+# read (a report reads the file once or twice). Reads run on worker threads, hence the lock.
+_WARNED: set[tuple[str, str]] = set()
+_WARNED_LOCK = threading.Lock()
+
+
+def forget_warnings() -> None:
+    """Forget which problems were logged (tests)."""
+    with _WARNED_LOCK:
+        _WARNED.clear()
+
+
+def _warn_once(path: Path, problem: str) -> None:
+    """Log that the choice in ``path`` is ignored because of ``problem``, once per process."""
+    key = (str(path), problem)
+    with _WARNED_LOCK:
+        if key in _WARNED:
+            return
+        _WARNED.add(key)
+    _LOG.warning("ignoring the remembered store choice in %s: %s", path, problem)
 
 
 def _choice_text(on: bool) -> str:
@@ -88,51 +156,117 @@ def _choice_text(on: bool) -> str:
     return json.dumps({"format": CHOICE_FORMAT, "store": "on" if on else "off"}) + "\n"
 
 
+def _unsafe(status: os.stat_result, *, open_already: bool = False) -> str | None:
+    """Why a file with ``status`` must not be read as the choice, or ``None`` when it may.
+
+    ``open_already``: ``status`` is from ``fstat`` on an open descriptor.
+    """
+    if not stat.S_ISREG(status.st_mode):
+        return "not a regular file"
+    # An open file may have lost its only name since (no names: ``remember`` in another process
+    # renamed a newer choice over it), which is still the old choice and nobody else's file.
+    names_allowed = (0, 1) if open_already else (1,)
+    if status.st_nlink not in names_allowed:
+        return _TWO_NAMES
+    if hasattr(os, "geteuid") and status.st_uid != os.geteuid():
+        return "owned by another user"
+    return None
+
+
 def read_remembered(directory: Path) -> bool | None:
     """The remembered choice in ``directory``: ``True`` on, ``False`` off, ``None`` for none.
 
-    Never raises and creates nothing. Anything but a regular file this program could have written
-    (missing, unreadable, too long, not JSON, an unknown format or value) is ``None``.
+    Never raises, never blocks for long and creates nothing. Anything but a regular file with one
+    name, owned by this user, that this program could have written (missing, a link, a pipe,
+    unreadable, too long, not JSON, an unknown format or value) is ``None``.
     """
     path = directory / CHOICE_FILE_NAME
+    outcome: bool | str | None = None
+    for attempt in range(_LINK_TRIES):
+        if attempt:
+            time.sleep(_LINK_PAUSE)
+        outcome = _read_once(path)
+        # Two names can be a rename by ``remember`` in another thread or process caught in the
+        # middle: on APFS (observed while building this, a reader racing a writer saw
+        # ``st_nlink == 2`` about once in a hundred reads) the file briefly counts both its
+        # temporary name and the target's. That settles at once; a real hard link does not, and
+        # after the last try (about 8 ms in all) it is refused like any other problem.
+        if outcome != _TWO_NAMES:
+            break
+    if isinstance(outcome, str):
+        _warn_once(path, outcome)
+        return None
+    return outcome
+
+
+def _read_once(path: Path) -> bool | str | None:
+    """One try at reading the choice in ``path``: the choice, ``None`` (no file) or a problem."""
     try:
-        # ``stat`` first, by path: opening a named pipe for reading would block until a writer
-        # came, and the server reads this file while it starts.
-        if not stat.S_ISREG(path.stat().st_mode):
-            _LOG.warning("ignoring %s: not a regular file", path)
-            return None
-        with path.open("rb") as handle:
-            raw = handle.read(MAX_CHOICE_BYTES + 1)
+        seen = os.lstat(path)
     except FileNotFoundError:
         return None
-    except OSError:
-        _LOG.warning("ignoring the remembered store choice: %s cannot be read", path, exc_info=True)
+    except OSError as error:
+        return f"cannot be examined ({error.strerror})"
+    problem = _unsafe(seen)
+    if problem is not None:
+        return problem
+    try:
+        descriptor = os.open(path, _READ_FLAGS)
+    except FileNotFoundError:
         return None
-    choice = _parse(raw)
-    if choice is None:
-        _LOG.warning(
-            "ignoring the remembered store choice in %s: not a choice this version wrote", path
-        )
-    return choice
+    except OSError as error:
+        # ``ELOOP`` among them: a symlink put there since the ``lstat``.
+        return f"cannot be opened ({error.strerror})"
+    try:
+        opened = os.fstat(descriptor)
+        # Checked again on what was actually opened. It may be another file than the ``lstat``
+        # saw (``remember`` in another process renames a new file over the name at any moment);
+        # that is fine as long as it passes the same test.
+        problem = _unsafe(opened, open_already=True)
+        if problem is not None:
+            return problem
+        raw = _read_at_most(descriptor, MAX_CHOICE_BYTES + 1)
+    except OSError as error:
+        return f"cannot be read ({error.strerror})"
+    finally:
+        os.close(descriptor)
+    return _parse(raw)
 
 
-def _parse(raw: bytes) -> bool | None:
-    """The choice ``raw`` holds, or ``None`` when it is not exactly a file of this format."""
+def _read_at_most(descriptor: int, limit: int) -> bytes:
+    """Up to ``limit`` bytes from ``descriptor``, stopping at the end of the file."""
+    chunks: list[bytes] = []
+    size = 0
+    while size < limit:
+        chunk = os.read(descriptor, limit - size)
+        if not chunk:
+            break
+        chunks.append(chunk)
+        size += len(chunk)
+    return b"".join(chunks)
+
+
+def _parse(raw: bytes) -> bool | str:
+    """The choice ``raw`` holds, or why it is not exactly a file of this format (a ``str``)."""
     if len(raw) > MAX_CHOICE_BYTES:
-        return None
+        return "longer than this program writes"
     try:
         data = json.loads(raw.decode("utf-8"))
     except ValueError:
         # ``UnicodeDecodeError`` and ``JSONDecodeError`` are both ``ValueError``.
-        return None
+        return "not JSON"
     if not isinstance(data, dict):
-        return None
+        return "not a JSON object"
     version = data.get("format")
     # ``type(...) is int``: JSON ``true`` is a Python ``bool``, which ``isinstance`` takes for 1.
     if type(version) is not int or version != CHOICE_FORMAT:
-        return None
+        return "a format this version does not know"
     store = data.get("store")
-    return True if store == "on" else False if store == "off" else None
+    if store == "on":
+        return True
+    if store == "off":
+        return False
+    return "neither on nor off"
 
 
 def remember(directory: Path, on: bool) -> bool:
@@ -140,20 +274,22 @@ def remember(directory: Path, on: bool) -> bool:
 
     Missing directories are created with mode 0o700 (an existing one is left as it is) and the
     file has mode 0o600. The file is replaced atomically: a reader in another process sees the
-    old choice or the new one, never part of a file.
+    old choice or the new one, never part of a file. A link at the file's name is replaced, never
+    written through. Temporary files that a killed writer left are removed first.
     """
     target = directory / CHOICE_FILE_NAME
     try:
         make_private_directories(directory)
-        # ``mkstemp`` creates the file with mode 0o600 whatever the umask, in the same directory,
-        # so ``os.replace`` below is a rename within one file system, which POSIX makes atomic.
-        descriptor, staged = tempfile.mkstemp(prefix=".store-choice-", suffix=".tmp", dir=directory)
+        _remove_stale_temporaries(directory)
+        descriptor, staged = _create_temporary(directory)
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
                 handle.write(_choice_text(on))
                 handle.flush()
                 # On disk before the rename, so a crash cannot leave the new name on empty data.
                 os.fsync(handle.fileno())
+            # A rename within one directory, which POSIX makes atomic. It acts on the name: a
+            # symlink there is replaced by the new file and whatever it pointed to is untouched.
             os.replace(staged, target)
         except BaseException:
             with contextlib.suppress(OSError):
@@ -163,6 +299,56 @@ def remember(directory: Path, on: bool) -> bool:
         _LOG.warning("could not remember the store choice in %s", directory, exc_info=True)
         return False
     return True
+
+
+def _temporary_names() -> Iterator[str]:
+    """Random names for temporary files, without end (tests replace it)."""
+    while True:
+        yield secrets.token_hex(8)
+
+
+def _create_temporary(directory: Path) -> tuple[int, Path]:
+    """Create a new temporary file in ``directory`` (mode 0o600) and return it, open for writing.
+
+    Raises ``FileExistsError`` when every name tried was taken, ``OSError`` for anything else.
+    """
+    # Not ``tempfile.mkstemp``, which does the same, so that the flags are stated here, where the
+    # reasoning about links is, and the temporary names follow the pattern the clean-up removes.
+    # The mode is 0o600 from the first byte; a umask can only narrow it.
+    for name, _ in zip(_temporary_names(), range(_TEMPORARY_TRIES), strict=False):
+        candidate = directory / f".store-choice-{name}.tmp"
+        try:
+            return os.open(candidate, _CREATE_FLAGS, 0o600), candidate
+        except FileExistsError:
+            continue
+    raise FileExistsError(f"no free temporary name in {directory}")
+
+
+def _remove_stale_temporaries(directory: Path) -> None:
+    """Remove this program's leftover temporary files from ``directory``; best effort.
+
+    Only names of the temporary pattern, only regular files (a link or folder of that name is
+    left), only this user's, only older than ``STALE_TEMPORARY_AGE``. Each is examined with
+    ``lstat`` and removed with ``unlink``, by path: nothing is opened.
+    """
+    now = time.time()
+    try:
+        entries = list(os.scandir(directory))
+    except OSError:
+        return
+    for entry in entries:
+        if not _TEMPORARY.fullmatch(entry.name):
+            continue
+        try:
+            status = entry.stat(follow_symlinks=False)
+            if (
+                stat.S_ISREG(status.st_mode)
+                and (not hasattr(os, "geteuid") or status.st_uid == os.geteuid())
+                and now - status.st_mtime > STALE_TEMPORARY_AGE
+            ):
+                os.unlink(entry.path)
+        except OSError:
+            _LOG.debug("could not remove %s", entry.path, exc_info=True)
 
 
 def _word(on: bool | None) -> StoreSwitchValue | None:
