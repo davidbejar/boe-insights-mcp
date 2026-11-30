@@ -33,8 +33,11 @@ from boe_insights_mcp.models import Block, BlockVersion, IndexEntry
 from boe_insights_mcp.repeal import (
     LawRepeal,
     RepealInputs,
+    RepealSignal,
     assess_repeal,
     fetch_repeal_inputs,
+    kept_in_force,
+    signal_name,
 )
 from boe_insights_mcp.schemas import (
     ArticleCandidate,
@@ -282,11 +285,78 @@ def law_repeal_note(repeal: LawRepeal | None, on: date, state: ArticleState) -> 
     if not repeal.repealed:
         return None
     if state == "repealed":
+        window = _later_window(repeal, on, on)
+        if window is None:
+            return (
+                f"The whole law was repealed{since}, so this article is no longer in force; the "
+                "text shown is its last consolidated version."
+            )
+        # Inside the window the BOE's two dates disagree about this very day, so the repeal is
+        # reported with its source rather than stated, which the caveat would contradict.
         return (
-            f"The whole law was repealed{since}, so this article is no longer in force; the text "
-            "shown is its last consolidated version."
+            f"{_reported_repeal(window)}, so this article is reported as no longer in force; the "
+            f"text shown is its last consolidated version. {_caveat(window)}"
         )
     return f"The whole law was repealed later{since}: this text was in force on {on.isoformat()}."
+
+
+def _later_window(repeal: LawRepeal | None, start: date, end: date) -> _Window | None:
+    """The two repeal dates when ``start``..``end`` overlaps the days between them, else ``None``.
+
+    The window is half open, ``[repeal.on, repeal.later_on)``: on the later date both signals
+    agree. A single day is ``start == end``. The caveat and the reported wording of the repeal
+    sentences both ask this, so that they never disagree about where the window is.
+    """
+    if repeal is None or not repeal.repealed or repeal.on is None:
+        return None
+    if repeal.later_on is None or repeal.later_from is None:
+        return None
+    if not (start < repeal.later_on and end >= repeal.on):
+        return None
+    return _Window(repeal.on, repeal.later_on, repeal.later_from, repeal.later_announced)
+
+
+@dataclass(frozen=True)
+class _Window:
+    """A repeal with two dates from two signals, as ``_later_window`` finds it."""
+
+    on: date
+    later_on: date
+    later_from: RepealSignal
+    later_announced: bool
+
+
+def _reported_repeal(window: _Window) -> str:
+    """The opening of a reported repeal: "<source> dates the repeal of the whole law <date>"."""
+    # The earlier date is the other signal's: only the later one's source is recorded.
+    earlier = signal_name("note" if window.later_from == "flag" else "flag")
+    return (
+        f"{earlier[0].upper()}{earlier[1:]} dates the repeal of the whole law "
+        f"{window.on.isoformat()}"
+    )
+
+
+def _caveat(window: _Window) -> str:
+    """The caveat for a date, or a compared range, that falls between the two repeal dates.
+
+    For Ley 30/1992 the note dates the repeal 2016-10-02 and the metadata 2021-04-02, and in
+    between the note says some provisions were kept in force (api-notes, "Initial note"). Which
+    ones cannot be told from the data, so the state stays ``repealed`` and only this sentence
+    warns, pointing to the initial note. A later note date (never seen) is only reported with its
+    source.
+    """
+    which_is = ", which is in the future" if window.later_announced else ""
+    if window.later_from == "note":
+        return (
+            "The BOE's initial note gives a later repeal date for the whole law, "
+            f"{window.later_on.isoformat()}{which_is} (see the law's initial note with "
+            "get_law_overview)."
+        )
+    return (
+        "The BOE's metadata dates the repeal of the whole law later, on "
+        f"{window.later_on.isoformat()}{which_is}: {kept_in_force(future=window.later_announced)} "
+        "(see the law's initial note with get_law_overview)."
+    )
 
 
 def _index_on(block: Block, on: date) -> int | None:
@@ -524,7 +594,7 @@ async def compare_article_versions(
         "law_repealed_on": repeal.on if repeal is not None else None,
     }
     notes = list(loaded.notes)
-    repeal_sentence = _compare_repeal_note(repeal, end)
+    repeal_sentence = _compare_repeal_note(repeal, from_date, end)
     start, stop = _index_on(block, from_date), _index_on(block, end)
     if stop is None:
         # Versions are ordered by start date, so nothing in force on the later date means
@@ -594,8 +664,8 @@ def _absence(block: Block, on: date) -> str:
     return f"did not exist on {on.isoformat()} (no version was in force)"
 
 
-def _compare_repeal_note(repeal: LawRepeal | None, end: date) -> str | None:
-    """The repeal sentence for a comparison up to ``end``, only when it concerns that range."""
+def _compare_repeal_note(repeal: LawRepeal | None, start: date, end: date) -> str | None:
+    """The repeal sentence for a comparison of ``start``..``end``, when it concerns that range."""
     if repeal is None:
         return None
     if repeal.repealed is None:
@@ -607,6 +677,17 @@ def _compare_repeal_note(repeal: LawRepeal | None, end: date) -> str | None:
         since = (
             f" on {repeal.on.isoformat()}" if repeal.on is not None else " (the BOE gives no date)"
         )
+        # The whole compared range, not only its end: a range that spans the window (2015 to
+        # 2022 for Ley 30/1992) is as concerned as one that ends inside it.
+        window = _later_window(repeal, start, end)
+        if window is not None:
+            # As in ``law_repeal_note``: where the BOE's two dates disagree about the range, the
+            # repeal is reported with its source, which the caveat after it would otherwise
+            # contradict. Outside the window the sentence below stays as it was.
+            return (
+                f"{_reported_repeal(window)}; the article is reported as no longer in force "
+                f"from then. {_caveat(window)}"
+            )
         verb = "was repealed" if repeal.repealed else "is announced to be repealed"
         return f"The whole law {verb}{since}; the article is no longer in force from then."
     return None
@@ -737,10 +818,20 @@ def _structure_notes(
     # entry instead would defeat the compact output.
     if repeal.repealed and law_state("in_force", repeal, on, as_of_given=as_of_given) == "repealed":
         since = f" on {repeal.on.isoformat()}" if repeal.on is not None else " (no date given)"
-        notes.append(
-            f"The whole law was repealed{since}, so none of these entries is in force; the "
-            "table shows its last consolidated text."
-        )
+        # "None of these entries is in force" is exactly what a later date from the other signal
+        # puts in doubt, so the structure gets the same caveat as the article tools and, inside
+        # the window, reports the repeal instead of stating it.
+        if (window := _later_window(repeal, on, on)) is None:
+            notes.append(
+                f"The whole law was repealed{since}, so none of these entries is in force; the "
+                "table shows its last consolidated text."
+            )
+        else:
+            notes.append(
+                f"{_reported_repeal(window)}, so none of these entries is reported as in force; "
+                "the table shows its last consolidated text."
+            )
+            notes.append(_caveat(window))
     elif (sentence := law_repeal_note(repeal, on, "in_force")) is not None:
         notes.append(sentence)
     return notes

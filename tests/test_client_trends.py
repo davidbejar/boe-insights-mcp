@@ -119,6 +119,34 @@ async def test_has_cached_analysis_rejects_a_malformed_identifier(client: BoeCli
         await client.has_cached_analysis("../etc")
 
 
+async def test_has_cached_metadata_is_false_before_and_true_after_the_fetch(
+    router: respx.MockRouter,
+    client: BoeClient,
+    load_fixture: Callable[[str], bytes],
+    json_response: Callable[..., httpx.Response],
+) -> None:
+    route = router.get(f"{SEARCH_URL}/id/{LAW_ID}/metadatos").mock(
+        return_value=json_response(load_fixture("metadatos_in_force_ley40_2015.json"))
+    )
+
+    before = await client.has_cached_metadata(LAW_ID)
+    await client.get_law_metadata(LAW_ID)
+    after = await client.has_cached_metadata(LAW_ID)
+
+    assert (before, after) == (False, True)
+    assert route.call_count == 1  # the two lookups sent nothing and counted no cache hit
+    assert client.stats.cache_hits == 0
+
+
+async def test_has_cached_metadata_never_sends_a_request_and_rejects_a_bad_identifier(
+    router: respx.MockRouter, client: BoeClient
+) -> None:
+    assert await client.has_cached_metadata(LAW_ID) is False
+    assert router.calls.call_count == 0
+    with pytest.raises(ValueError):
+        await client.has_cached_metadata("../etc")
+
+
 async def test_the_analysis_lifetime_is_unchanged(
     router: respx.MockRouter,
     client: BoeClient,

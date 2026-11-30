@@ -15,6 +15,7 @@ import httpx
 import pytest
 import respx
 
+from boe_insights_mcp import legislation as legislation_module
 from boe_insights_mcp.cache import MemoryCache
 from boe_insights_mcp.client import BASE_URL, BoeClient
 from boe_insights_mcp.errors import BoeNotFoundError, BoeUnavailableError
@@ -856,7 +857,7 @@ async def test_overview_describes_the_law(client: BoeClient) -> None:
     assert overview.consolidation_state == "Finalizado"
     assert overview.url == f"https://www.boe.es/buscar/act.php?id={LEY_40}"
     assert overview.eli_url == "https://www.boe.es/eli/es/l/2015/10/01/40"
-    assert overview.repealed_on is None
+    assert (overview.repealed_on, overview.repeal_completed_on) == (None, None)
 
 
 @pytest.mark.usefixtures("ley_40")
@@ -1070,7 +1071,304 @@ async def test_overview_of_a_repealed_law_has_the_repeal_date(
 
     assert overview.status == "repealed"
     assert overview.repealed_on == date(2021, 4, 2)
-    assert "2021-04-02" in overview.status_note
+    assert overview.repeal_completed_on is None  # one signal: one date
+    assert overview.status_note == "The BOE flags this law as repealed on 2021-04-02."
+
+
+async def test_overview_of_ley_30_1992_reports_both_repeal_dates_named(
+    client: BoeClient, router: respx.MockRouter, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    # The real metadata (flag S, 20210402) and the real initial note ("con efectos de 2 de
+    # octubre de 2016" ... "hasta el 2 de abril de 2021, se mantuvieron en vigor ...").
+    mock_law(
+        router,
+        json_response,
+        load_fixture,
+        LEY_30_1992,
+        "metadatos_repealed_ley30_1992.json",
+        note="texto_bloque_no_ley30_1992_two_versions_empty_vigencia.xml",
+    )
+
+    overview = await get_law_overview(client, LEY_30_1992, today=date(2026, 11, 21), now=NOW)
+
+    assert overview.status == "repealed"
+    assert overview.repealed_on == date(2016, 10, 2)
+    assert overview.repeal_completed_on == date(2021, 4, 2)
+    assert overview.status_note == (
+        "Repealed with effect from 2016-10-02 (the BOE's initial note). The BOE's metadata "
+        "dates the repeal 2021-04-02: some provisions may have stayed in force until then; "
+        "see initial_note."
+    )
+    assert overview.initial_note is not None
+    assert "hasta el 2 de abril de 2021" in overview.initial_note
+
+
+# --- Real laws, one per shape of repeal note (api-notes, "Initial note", probe of 2026-11-30) ---
+#
+# Each pair is the recorded /metadatos and bloque/no of one law, so these pin the rules on what
+# the BOE sends rather than on a hand-made note.
+
+LEY_11_2007 = "BOE-A-2007-12352"
+LEY_6_1997 = "BOE-A-1997-7878"
+LEY_24_1998 = "BOE-A-1998-16713"
+
+
+async def test_overview_of_ley_11_2007_reports_two_dates_like_ley_30_1992(
+    client: BoeClient, router: respx.MockRouter, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    # A second real law with the two-date case, from the same provision of Ley 39/2015: the note
+    # says "con efectos de 2 de octubre de 2016" (in both of its versions) and, in the second
+    # version, that provisions were kept in force "a partir del día 2 de abril de 2021"; the
+    # metadata says 20210402.
+    mock_law(
+        router,
+        json_response,
+        load_fixture,
+        LEY_11_2007,
+        "metadatos_repealed_ley11_2007_two_dates.json",
+        note="texto_bloque_no_ley11_2007_repealed_with_tengase.xml",
+    )
+
+    overview = await get_law_overview(client, LEY_11_2007, today=date(2026, 11, 30), now=NOW)
+
+    assert overview.status == "repealed"
+    assert overview.repealed_on == date(2016, 10, 2)
+    assert overview.repeal_completed_on == date(2021, 4, 2)
+    assert overview.status_note == (
+        "Repealed with effect from 2016-10-02 (the BOE's initial note). The BOE's metadata "
+        "dates the repeal 2021-04-02: some provisions may have stayed in force until then; "
+        "see initial_note."
+    )
+
+
+async def test_overview_of_ley_6_1997_reads_its_con_efectos_desde_el_date(
+    client: BoeClient, router: respx.MockRouter, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    # "Norma derogada, con efectos desde el 2 de octubre de 2016, por ...": the date is worded,
+    # equals the metadata date (20161002), so there is one date and no second one.
+    mock_law(
+        router,
+        json_response,
+        load_fixture,
+        LEY_6_1997,
+        "metadatos_repealed_ley6_1997.json",
+        note="texto_bloque_no_ley6_1997_repealed_con_efectos_desde.xml",
+    )
+
+    overview = await get_law_overview(client, LEY_6_1997, today=date(2026, 11, 30), now=NOW)
+
+    assert overview.status == "repealed"
+    assert (overview.repealed_on, overview.repeal_completed_on) == (date(2016, 10, 2), None)
+    assert overview.initial_note is not None
+    assert "con efectos desde el 2 de octubre de 2016" in overview.initial_note
+    assert overview.status_note == "The BOE flags this law as repealed on 2016-10-02."
+
+
+async def test_overview_reads_con_efectos_desde_el_rather_than_the_version_start(
+    client: BoeClient, router: respx.MockRouter, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    # The real Ley 6/1997 note, but with no metadata flag and its version starting a year before
+    # the wording's date: only the wording can give 2016-10-02, the start date would give 2015.
+    metadata = load_fixture("metadatos_repealed_ley6_1997.json")
+    metadata = metadata.replace(b'"estatus_derogacion": "S"', b'"estatus_derogacion": "N"')
+    metadata = metadata.replace(b'"fecha_derogacion": "20161002",', b'"fecha_derogacion": "",')
+    note = load_fixture("texto_bloque_no_ley6_1997_repealed_con_efectos_desde.xml").replace(
+        b'fecha_vigencia="20161002"', b'fecha_vigencia="20151002"'
+    )
+    assert b"20151002" in note and b'"N"' in metadata
+    router.get(f"{SEARCH_URL}/id/{LEY_6_1997}/metadatos").mock(return_value=json_response(metadata))
+    router.get(f"{SEARCH_URL}/id/{LEY_6_1997}/analisis").mock(
+        return_value=json_response(load_fixture("analisis_ley40_2015.json"))
+    )
+    router.get(f"{SEARCH_URL}/id/{LEY_6_1997}/texto/bloque/no").mock(
+        return_value=httpx.Response(200, content=note, headers={"Content-Type": "application/xml"})
+    )
+
+    overview = await get_law_overview(client, LEY_6_1997, today=date(2026, 11, 30), now=NOW)
+
+    assert overview.status == "repealed"
+    assert (overview.repealed_on, overview.repeal_completed_on) == (date(2016, 10, 2), None)
+
+
+async def test_overview_of_ley_24_1998_takes_its_date_from_the_flag_when_the_note_has_none(
+    client: BoeClient, router: respx.MockRouter, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    # "Norma derogada por la disposición derogatoria única de la Ley 43/2010": no date in words.
+    # The version starts 2011-01-01, equal to the flag, which is the one date reported.
+    mock_law(
+        router,
+        json_response,
+        load_fixture,
+        LEY_24_1998,
+        "metadatos_repealed_ley24_1998.json",
+        note="texto_bloque_no_ley24_1998_repealed_no_date_in_words.xml",
+    )
+
+    overview = await get_law_overview(client, LEY_24_1998, today=date(2026, 11, 30), now=NOW)
+
+    assert overview.status == "repealed"
+    assert (overview.repealed_on, overview.repeal_completed_on) == (date(2011, 1, 1), None)
+    assert overview.status_note == "The BOE flags this law as repealed on 2011-01-01."
+
+
+async def test_overview_with_a_future_metadata_date_and_a_past_note_date(
+    client: BoeClient, router: respx.MockRouter, load_fixture: Loader
+) -> None:
+    metadata = load_fixture("metadatos_repealed_ley30_1992.json").replace(b"20210402", b"20270101")
+    router.get(f"{SEARCH_URL}/id/{LEY_30_1992}/metadatos").mock(
+        return_value=httpx.Response(200, content=metadata)
+    )
+    router.get(f"{SEARCH_URL}/id/{LEY_30_1992}/analisis").mock(
+        return_value=httpx.Response(200, content=load_fixture("analisis_ley40_2015.json"))
+    )
+    mock_note(
+        router,
+        load_fixture,
+        LEY_30_1992,
+        "texto_bloque_no_ley30_1992_two_versions_empty_vigencia.xml",
+    )
+
+    overview = await get_law_overview(client, LEY_30_1992, today=date(2026, 11, 21), now=NOW)
+
+    # Changed deliberately (B5): a future date is not "completed", so the field stays empty and
+    # the status note carries the date, as for an announced repeal.
+    assert overview.status == "repealed"
+    assert (overview.repealed_on, overview.repeal_completed_on) == (date(2016, 10, 2), None)
+    assert "2027-01-01, which is in the future" in overview.status_note
+
+
+async def test_overview_with_a_future_note_date_and_a_past_metadata_date(
+    client: BoeClient, router: respx.MockRouter, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    note = load_fixture("texto_bloque_no_ley30_1992_two_versions_empty_vigencia.xml").replace(
+        b"2 de octubre de 2016", b"2 de octubre de 2027"
+    )
+    router.get(f"{SEARCH_URL}/id/{LEY_30_1992}/metadatos").mock(
+        return_value=json_response(load_fixture("metadatos_repealed_ley30_1992.json"))
+    )
+    router.get(f"{SEARCH_URL}/id/{LEY_30_1992}/analisis").mock(
+        return_value=json_response(load_fixture("analisis_ley40_2015.json"))
+    )
+    router.get(f"{SEARCH_URL}/id/{LEY_30_1992}/texto/bloque/no").mock(
+        return_value=httpx.Response(200, content=note, headers={"Content-Type": "application/xml"})
+    )
+
+    overview = await get_law_overview(client, LEY_30_1992, today=date(2026, 11, 21), now=NOW)
+
+    assert overview.status == "repealed"
+    # The later date comes from the note, not from the metadata: it is not a completion date.
+    assert (overview.repealed_on, overview.repeal_completed_on) == (date(2021, 4, 2), None)
+    assert overview.status_note == (
+        "The BOE gives two repeal dates for the whole law: 2021-04-02 in its metadata and "
+        "2027-10-02 in its initial note, which is in the future. The earlier one is used here; "
+        "see initial_note."
+    )
+
+
+@pytest.mark.parametrize(
+    ("today", "completed"),
+    [(date(2021, 4, 1), None), (date(2021, 4, 2), date(2021, 4, 2))],
+)
+async def test_the_later_metadata_date_is_a_completion_date_only_once_it_has_passed(
+    client: BoeClient,
+    router: respx.MockRouter,
+    json_response: JsonResponse,
+    load_fixture: Loader,
+    today: date,
+    completed: date | None,
+) -> None:
+    mock_law(
+        router,
+        json_response,
+        load_fixture,
+        LEY_30_1992,
+        "metadatos_repealed_ley30_1992.json",
+        note="texto_bloque_no_ley30_1992_two_versions_empty_vigencia.xml",
+    )
+
+    overview = await get_law_overview(client, LEY_30_1992, today=today, now=NOW)
+
+    assert (overview.repealed_on, overview.repeal_completed_on) == (date(2016, 10, 2), completed)
+    assert ("which is in the future" in overview.status_note) is (completed is None)
+
+
+def mock_ley_30_note(router: respx.MockRouter, body: bytes) -> None:
+    """Serve ``body`` as the initial note of Ley 30/1992."""
+    router.get(f"{SEARCH_URL}/id/{LEY_30_1992}/texto/bloque/no").mock(
+        return_value=httpx.Response(200, content=body, headers={"Content-Type": "application/xml"})
+    )
+
+
+async def test_overview_with_a_note_date_not_read_from_its_wording_reports_one_date(
+    client: BoeClient, router: respx.MockRouter, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    # The real note without "con efectos de ...": its date would only be the version's
+    # publication date (2015-10-02), a stand-in, so it is not paired with the metadata date.
+    mock_law(router, json_response, load_fixture, LEY_30_1992, "metadatos_repealed_ley30_1992.json")
+    mock_ley_30_note(
+        router,
+        load_fixture("texto_bloque_no_ley30_1992_two_versions_empty_vigencia.xml").replace(
+            b"Norma derogada, con efectos de 2 de octubre de 2016, por", b"Norma derogada por"
+        ),
+    )
+
+    overview = await get_law_overview(client, LEY_30_1992, today=date(2026, 11, 21), now=NOW)
+
+    assert (overview.status, overview.repealed_on, overview.repeal_completed_on) == (
+        "repealed",
+        date(2021, 4, 2),
+        None,
+    )
+    assert overview.status_note == "The BOE flags this law as repealed on 2021-04-02."
+
+
+async def test_overview_with_an_unflagged_metadata_date_keeps_the_note_wording(
+    client: BoeClient, router: respx.MockRouter, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    # ``estatus_derogacion`` N but a ``fecha_derogacion``: only a set flag makes the date a signal.
+    metadata = load_fixture("metadatos_repealed_ley30_1992.json").replace(
+        b'"estatus_derogacion": "S"', b'"estatus_derogacion": "N"'
+    )
+    assert b'"estatus_derogacion": "N"' in metadata
+    router.get(f"{SEARCH_URL}/id/{LEY_30_1992}/metadatos").mock(
+        return_value=json_response(metadata)
+    )
+    router.get(f"{SEARCH_URL}/id/{LEY_30_1992}/analisis").mock(
+        return_value=json_response(load_fixture("analisis_ley40_2015.json"))
+    )
+    mock_ley_30_note(
+        router, load_fixture("texto_bloque_no_ley30_1992_two_versions_empty_vigencia.xml")
+    )
+
+    overview = await get_law_overview(client, LEY_30_1992, today=date(2026, 11, 21), now=NOW)
+
+    assert (overview.status, overview.repealed_on, overview.repeal_completed_on) == (
+        "repealed",
+        date(2016, 10, 2),
+        None,
+    )
+    assert overview.status_note.startswith("The BOE's consolidated text opens with a repeal note")
+    assert overview.status_note.endswith("even though the BOE metadata flag is not set.")
+
+
+async def test_overview_with_both_dates_in_the_future_reports_neither_as_a_field(
+    client: BoeClient, router: respx.MockRouter, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    mock_law(
+        router,
+        json_response,
+        load_fixture,
+        LEY_30_1992,
+        "metadatos_repealed_ley30_1992.json",
+        note="texto_bloque_no_ley30_1992_two_versions_empty_vigencia.xml",
+    )
+
+    overview = await get_law_overview(client, LEY_30_1992, today=date(2015, 1, 1), now=NOW)
+
+    assert overview.status != "repealed"
+    assert (overview.repealed_on, overview.repeal_completed_on) == (None, None)
+    assert "announced for 2016-10-02 (the BOE's initial note)" in overview.status_note
+    assert "the BOE's metadata dates it 2021-04-02" in overview.status_note
 
 
 async def test_overview_of_an_unknown_law_raises_not_found(
@@ -1124,6 +1422,7 @@ async def test_overview_of_a_law_repealed_only_by_its_note_is_repealed(
 
     assert overview.status == "repealed"
     assert overview.repealed_on == date(2018, 12, 7)
+    assert overview.repeal_completed_on is None  # one signal: one date
     assert "opens with a repeal note" in overview.status_note
     assert overview.initial_note is not None
     assert overview.initial_note.startswith("Norma derogada, con efectos de 7 de diciembre de 2018")
@@ -1183,6 +1482,7 @@ async def test_overview_of_a_flagged_law_without_a_note_is_repealed_with_no_note
     overview = await get_law_overview(client, law_id, now=NOW)
 
     assert overview.status == "repealed"
+    assert overview.repeal_completed_on is None
     assert overview.initial_note is None
     assert "could not be checked" not in overview.status_note
 
@@ -1413,9 +1713,15 @@ HISTORY = (
 
 
 @pytest.fixture
-def history_routes(router: respx.MockRouter, json_response: JsonResponse) -> None:
+def history_routes(
+    router: respx.MockRouter, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    """The analysis and the metadata of Ley 40/2015 (``fecha_actualizacion`` 2026-11-20 08:50)."""
     router.get(f"{SEARCH_URL}/id/{LEY_40}/analisis").mock(
         return_value=json_response(later_body(*HISTORY))
+    )
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/metadatos").mock(
+        return_value=json_response(load_fixture("metadatos_in_force_ley40_2015.json"))
     )
 
 
@@ -1513,6 +1819,7 @@ async def test_amendment_history_of_a_law_nobody_amended_is_empty(
     router.get(f"{SEARCH_URL}/id/{LEY_40}/analisis").mock(
         return_value=json_response(analysis_body())
     )
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/metadatos").mock(return_value=httpx.Response(404))
 
     result = await get_amendment_history(client, LEY_40, now=NOW)
 
@@ -1520,24 +1827,207 @@ async def test_amendment_history_of_a_law_nobody_amended_is_empty(
     assert set(result.groups.values()) == {0}
 
 
+def requested_endpoints(router: respx.MockRouter) -> list[str]:
+    """The last path segment of every request sent, in order of arrival."""
+    return [call.request.url.path.rsplit("/", 1)[-1] for call in router.calls]
+
+
+# Changed deliberately: this test used to assert that the history made the analysis request
+# alone and left ``data_updated_at`` null. The analysis carries no update date (api-notes 5), so
+# the history now reads the law's metadata too, for the date.
 @pytest.mark.usefixtures("history_routes")
-async def test_amendment_history_uses_only_the_analysis_request_and_stamps_provenance(
+async def test_amendment_history_makes_two_requests_and_stamps_the_metadata_date(
     client: BoeClient, router: respx.MockRouter
 ) -> None:
     result = await get_amendment_history(client, f" {LEY_40.lower()} ", now=NOW)
 
-    assert [call.request.url.path.rsplit("/", 1)[-1] for call in router.calls] == ["analisis"]
+    assert sorted(requested_endpoints(router)) == ["analisis", "metadatos"]
     assert result.law_id == LEY_40
     assert result.provenance.generated_at == NOW
+    assert result.provenance.data_updated_at == datetime(2026, 11, 20, 8, 50, tzinfo=UTC)
     assert result.provenance.attribution.startswith("Basado en datos")
+
+
+@pytest.mark.usefixtures("history_routes")
+async def test_amendment_history_requests_the_analysis_and_the_metadata_concurrently(
+    router: respx.MockRouter, client: BoeClient, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    # Each request is answered only once the other one has arrived, so both must be in flight
+    # at the same time: done one after the other, the first would wait for ever (here: 2 s).
+    analysis_requested = asyncio.Event()
+    metadata_requested = asyncio.Event()
+
+    async def metadata_meets_the_analysis(request: httpx.Request) -> httpx.Response:
+        metadata_requested.set()
+        await asyncio.wait_for(analysis_requested.wait(), timeout=2)
+        return json_response(load_fixture("metadatos_in_force_ley40_2015.json"))
+
+    async def analysis_meets_the_metadata(request: httpx.Request) -> httpx.Response:
+        analysis_requested.set()
+        await asyncio.wait_for(metadata_requested.wait(), timeout=2)
+        return json_response(later_body(*HISTORY))
+
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/metadatos").mock(side_effect=metadata_meets_the_analysis)
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/analisis").mock(side_effect=analysis_meets_the_metadata)
+
+    result = await get_amendment_history(client, LEY_40, now=NOW)
+
+    assert result.total == 7
+    assert result.provenance.data_updated_at == datetime(2026, 11, 20, 8, 50, tzinfo=UTC)
+
+
+# --- get_amendment_history: the wait for the update date is bounded ---------------------------
+#
+# The date is optional: once the analysis is in, the metadata gets a short grace period and is
+# then given up, so a slow metadata request cannot hold back the answer.
+
+
+@pytest.mark.usefixtures("history_routes")
+async def test_a_stamp_arriving_just_after_the_analysis_is_still_reported(
+    router: respx.MockRouter,
+    client: BoeClient,
+    json_response: JsonResponse,
+    load_fixture: Loader,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The metadata is answered only after the analysis has reached the use case: without a
+    # grace period (or with none left) the date would be dropped.
+    analysis_returned = asyncio.Event()
+    get_analysis = client.get_law_analysis
+
+    async def analysis_then_signal(law_id: str) -> Any:
+        analysis = await get_analysis(law_id)
+        analysis_returned.set()
+        return analysis
+
+    async def metadata_after_the_analysis(request: httpx.Request) -> httpx.Response:
+        await analysis_returned.wait()
+        return json_response(load_fixture("metadatos_in_force_ley40_2015.json"))
+
+    monkeypatch.setattr(client, "get_law_analysis", analysis_then_signal)
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/metadatos").mock(side_effect=metadata_after_the_analysis)
+
+    result = await get_amendment_history(client, LEY_40, now=NOW)
+
+    assert result.provenance.data_updated_at == datetime(2026, 11, 20, 8, 50, tzinfo=UTC)
+
+
+def test_the_grace_period_for_the_stamp_is_two_seconds() -> None:
+    assert legislation_module._STAMP_GRACE_SECONDS == 2.0
+
+
+@pytest.mark.usefixtures("history_routes")
+async def test_a_slow_stamp_is_given_up_after_the_grace_period_leaving_nothing_behind(
+    router: respx.MockRouter, http: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    limiter = RateLimiter(min_interval=0, max_concurrency=2)
+    client = BoeClient(cache=MemoryCache(), limiter=limiter, http=http, max_retries=0)
+    metadata_cancelled = asyncio.Event()
+
+    async def metadata_never_answers(request: httpx.Request) -> httpx.Response:
+        try:
+            await asyncio.Event().wait()
+        finally:
+            metadata_cancelled.set()
+        raise AssertionError("unreachable")
+
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/metadatos").mock(side_effect=metadata_never_answers)
+    # A tiny grace period instead of the real 2 s; the bound below fails the test if the use
+    # case waits for the metadata instead.
+    monkeypatch.setattr(legislation_module, "_STAMP_GRACE_SECONDS", 0.01)
+
+    async with asyncio.timeout(1):
+        result = await get_amendment_history(client, LEY_40, now=NOW)
+
+    assert (result.total, result.provenance.data_updated_at) == (7, None)
+    # The abandoned request is cancelled, not left running: its handler saw the cancellation,
+    # both limiter slots can be taken again and no task is left behind.
+    async with asyncio.timeout(1):
+        await metadata_cancelled.wait()
+        async with limiter, limiter:
+            pass
+    for _ in range(5):
+        await asyncio.sleep(0)
+    assert asyncio.all_tasks() == {asyncio.current_task()}
+
+
+@pytest.mark.usefixtures("history_routes")
+async def test_an_analysis_failure_is_raised_at_once_while_the_stamp_is_pending(
+    router: respx.MockRouter, client: BoeClient, xml_response: XmlResponse, load_fixture: Loader
+) -> None:
+    metadata_cancelled = asyncio.Event()
+
+    async def metadata_never_answers(request: httpx.Request) -> httpx.Response:
+        try:
+            await asyncio.Event().wait()
+        finally:
+            metadata_cancelled.set()
+        raise AssertionError("unreachable")
+
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/metadatos").mock(side_effect=metadata_never_answers)
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/analisis").mock(
+        return_value=xml_response(load_fixture("error_404_unknown_id.xml"), 404)
+    )
+
+    # The real grace period: the error must not wait for it, or for the metadata.
+    async with asyncio.timeout(1):
+        with pytest.raises(BoeNotFoundError):  # the original error, not an ExceptionGroup
+            await get_amendment_history(client, LEY_40, now=NOW)
+
+    assert metadata_cancelled.is_set()
+
+
+@pytest.mark.usefixtures("history_routes")
+async def test_amendment_history_sends_no_metadata_request_when_it_is_cached(
+    client: BoeClient, router: respx.MockRouter
+) -> None:
+    await client.get_law_metadata(LEY_40)  # what get_law_overview would have left in the cache
+    before = len(router.calls)
+
+    result = await get_amendment_history(client, LEY_40, now=NOW)
+
+    assert requested_endpoints(router)[before:] == ["analisis"]
+    assert result.provenance.data_updated_at == datetime(2026, 11, 20, 8, 50, tzinfo=UTC)
+
+
+@pytest.mark.usefixtures("history_routes")
+@pytest.mark.parametrize(
+    "failure",
+    [
+        pytest.param(httpx.Response(503), id="unavailable"),
+        pytest.param(httpx.Response(404, content=b"<status><code>404</code></status>"), id="404"),
+        pytest.param(httpx.Response(200, content=b"not json"), id="unreadable"),
+        pytest.param(httpx.ReadTimeout("slow"), id="timeout"),
+        # Not a ``BoeError``: the client lets it through. Optional data must still not fail.
+        pytest.param(httpx.DecodingError("bad gzip"), id="decoding"),
+        pytest.param(RuntimeError("unexpected"), id="any-exception"),
+    ],
+)
+async def test_amendment_history_answers_with_no_date_when_the_metadata_fails(
+    router: respx.MockRouter, http: httpx.AsyncClient, failure: Any
+) -> None:
+    no_retries = BoeClient(
+        cache=MemoryCache(), limiter=RateLimiter(min_interval=0), http=http, max_retries=0
+    )
+    route = router.get(f"{SEARCH_URL}/id/{LEY_40}/metadatos")
+    if isinstance(failure, Exception):
+        route.mock(side_effect=failure)
+    else:
+        route.mock(return_value=failure)
+
+    result = await get_amendment_history(no_retries, LEY_40, now=NOW)
+
+    assert result.total == 7
+    assert result.provenance.data_updated_at is None
 
 
 async def test_amendment_history_of_an_unknown_law_raises_not_found(
     client: BoeClient, router: respx.MockRouter, xml_response: XmlResponse, load_fixture: Loader
 ) -> None:
-    router.get(f"{SEARCH_URL}/id/BOE-A-1999-1/analisis").mock(
-        return_value=xml_response(load_fixture("error_404_unknown_id.xml"), 404)
-    )
+    for endpoint in ("analisis", "metadatos"):
+        router.get(f"{SEARCH_URL}/id/BOE-A-1999-1/{endpoint}").mock(
+            return_value=xml_response(load_fixture("error_404_unknown_id.xml"), 404)
+        )
 
     with pytest.raises(BoeNotFoundError):
         await get_amendment_history(client, "BOE-A-1999-1")

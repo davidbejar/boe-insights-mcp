@@ -1,0 +1,41 @@
+{
+    "status": {
+        "code": "200",
+        "text": "ok"
+    },
+    "data": [
+        {
+            "fecha_actualizacion": "20251218T165946Z",
+            "identificador": "BOE-A-1998-16713",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7723",
+                "texto": "Jefatura del Estado"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "19980713",
+            "numero_oficial": "24\/1998",
+            "titulo": "Ley 24\/1998, de 13 de julio, del Servicio Postal Universal y de Liberalizaci\u00f3n de los Servicios Postales.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19980714",
+            "diario_numero": "167",
+            "fecha_vigencia": "19980715",
+            "estatus_derogacion": "S",
+            "fecha_derogacion": "20110101",
+            "estatus_anulacion": "N",
+            "vigencia_agotada": "S",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/l\/1998\/07\/13\/24",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1998-16713"
+        }
+    ]
+}

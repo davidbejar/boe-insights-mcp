@@ -3,6 +3,7 @@
 All files are real responses from `https://www.boe.es/datosabiertos/api/`, retrieved 2026-11-21 with
 `User-Agent: boe-insights-mcp-dev/0.0 (open-source MCP server; API probe)`.
 `Accept: application/json` unless stated otherwise. Base `B` = `https://www.boe.es/datosabiertos/api`.
+Exception: the five files added for the repeal-date rules (`*ley6_1997*`, `*ley24_1998*`, `metadatos_repealed_ley11_2007_two_dates.json`) were retrieved 2026-11-30 by a probe of the same client and are raw bodies, byte for byte.
 Trimming only removes repeated array items / dictionary entries / XML sibling elements; no field names, nesting or values were altered.
 Files marked "re-serialised" were passed through `json.dumps(indent=4, ensure_ascii=False)` (so `\/` and `\uXXXX` escapes differ from the raw bytes).
 Error responses are XML even when `Accept: application/json` was sent (observed).
@@ -93,6 +94,11 @@ Index files were re-serialised with `json.dumps(indent=4, ensure_ascii=False)` (
 | `texto_bloque_no_ley11_2007_repealed_with_tengase.xml` | `.../id/BOE-A-2007-12352/texto/bloque/no` | none |
 | `texto_bloque_no_ley22_2011_repealed.xml` | `.../id/BOE-A-2011-13046/texto/bloque/no` | none |
 | `texto_bloque_no_ley7_2010_repealed_transitional.xml` | `.../id/BOE-A-2010-5292/texto/bloque/no` | none |
+| `texto_bloque_no_ley6_1997_repealed_con_efectos_desde.xml` | `.../id/BOE-A-1997-7878/texto/bloque/no` (Ley 6/1997; the date is worded "con efectos desde el", not "con efectos de"; version `fecha_vigencia` equals the flag date) | none (542 B, raw body from the 2026-11-30 probe cache) |
+| `texto_bloque_no_ley24_1998_repealed_no_date_in_words.xml` | `.../id/BOE-A-1998-16713/texto/bloque/no` (Ley 24/1998; "Norma derogada por la disposición derogatoria única ..." with no date in words; version `fecha_vigencia` 20110101 equals the flag date) | none (498 B, raw body, probe 2026-11-30) |
+| `metadatos_repealed_ley6_1997.json` | `.../id/BOE-A-1997-7878/metadatos` (`estatus_derogacion` S, `fecha_derogacion` 20161002) | none (1 401 B, raw body, probe 2026-11-30) |
+| `metadatos_repealed_ley24_1998.json` | `.../id/BOE-A-1998-16713/metadatos` (`estatus_derogacion` S, `fecha_derogacion` 20110101) | none (1 405 B, raw body, probe 2026-11-30) |
+| `metadatos_repealed_ley11_2007_two_dates.json` | `.../id/BOE-A-2007-12352/metadatos` (`fecha_derogacion` 20210402 while its note, `texto_bloque_no_ley11_2007_repealed_with_tengase.xml`, says 2 October 2016) | none (1 399 B, raw body, probe 2026-11-30) |
 | `texto_bloque_no_rd424_2005_rename_not_repeal.xml` | `.../id/BOE-A-2005-6970/texto/bloque/no` (in-force law; note about a future rename; version has `fpub=""`) | none |
 | `texto_bloque_no_rd1624_1992_correction_not_repeal.xml` | `.../id/BOE-A-1992-28925/texto/bloque/no` (correction note, empty `<p> </p>` paragraphs) | none |
 | `error_404_bloque_no_in_force_law.xml` | `.../id/BOE-A-2015-10566/texto/bloque/no` (Ley 40/2015; same 404 for Ley 39/2015, Ley 30/2007, Ley 7/2007, RDLeg 1/2008) | none |

@@ -267,6 +267,38 @@ def test_entries_that_all_share_a_state_are_described_once_in_the_note() -> None
     assert notes == ["Every entry is repealed on 2020-01-01."]
 
 
+def test_a_date_between_the_two_repeal_dates_adds_the_caveat_to_the_structure_note() -> None:
+    # Ley 30/1992's shape: the note dates the repeal 2016-10-02, the metadata 2021-04-02.
+    repeal = LawRepeal(
+        repealed=True,
+        on=date(2016, 10, 2),
+        announced=False,
+        unchecked=(),
+        later_on=date(2021, 4, 2),
+        later_from="flag",
+    )
+
+    inside = _structure_notes(
+        [entry("in_force")], repeal, date(2018, 1, 1), as_of_given=True, effective_from=None
+    )
+    after = _structure_notes(
+        [entry("in_force")], repeal, date(2021, 4, 2), as_of_given=True, effective_from=None
+    )
+
+    assert inside == [
+        "The BOE's initial note dates the repeal of the whole law 2016-10-02, so none of these "
+        "entries is reported as in force; the table shows its last consolidated text.",
+        "The BOE's metadata dates the repeal of the whole law later, on 2021-04-02: some "
+        "provisions may have stayed in force until then (see the law's initial note with "
+        "get_law_overview).",
+    ]
+    # Outside the window: the sentence from before the two dates were reported, byte for byte.
+    assert after == [
+        "The whole law was repealed on 2016-10-02, so none of these entries is in force; the "
+        "table shows its last consolidated text."
+    ]
+
+
 def test_uniform_state_is_found_only_when_all_entries_agree_and_none_is_in_force() -> None:
     assert _uniform_state([entry("repealed"), entry("repealed")]) == "repealed"
     assert _uniform_state([entry("repealed"), entry("in_force")]) is None
@@ -315,6 +347,40 @@ async def test_wholly_repealed_law_gets_the_repeal_note(
     # The entries themselves still describe the last consolidated text: only a block with its
     # own repeal marker (article 40 of the trimmed text) shows a state.
     assert [e.block_id for e in result.entries if e.state] == ["a40"]
+
+
+async def test_two_repeal_dates_reach_the_structure_note_through_the_use_case(
+    client: BoeClient,
+    router: respx.MockRouter,
+    law: Callable[..., Law],
+    json_response: JsonResponse,
+    load_fixture: Loader,
+) -> None:
+    # No recorded full text has both signals (the replay cassette has no ``/texto`` for Ley
+    # 30/1992), so the LOPD text (note: "con efectos de 7 de diciembre de 2018") is paired with
+    # its metadata flagged S and dated later, the shape of Ley 30/1992's two dates.
+    law(LOPD, **LOPD_FILES)
+    flagged = load_fixture(LOPD_FILES["metadata"]).replace(
+        b'"estatus_derogacion": "N"', b'"estatus_derogacion": "S", "fecha_derogacion": "20210402"'
+    )
+    assert b'"fecha_derogacion": "20210402"' in flagged
+    router.get(f"{BASE_URL}legislacion-consolidada/id/{LOPD}/metadatos").mock(
+        return_value=json_response(flagged)
+    )
+
+    inside = await structure(client, LOPD, as_of=date(2020, 1, 1))
+    after = await structure(client, LOPD, as_of=date(2022, 1, 1))
+
+    assert inside.note == (
+        "The BOE's initial note dates the repeal of the whole law 2018-12-07, so none of these "
+        "entries is reported as in force; the table shows its last consolidated text. The BOE's "
+        "metadata dates the repeal of the whole law later, on 2021-04-02: some provisions may "
+        "have stayed in force until then (see the law's initial note with get_law_overview)."
+    )
+    assert after.note == (
+        "The whole law was repealed on 2018-12-07, so none of these entries is in force; the "
+        "table shows its last consolidated text."
+    )
 
 
 async def test_the_initial_note_is_found_by_its_kind_whatever_its_id(

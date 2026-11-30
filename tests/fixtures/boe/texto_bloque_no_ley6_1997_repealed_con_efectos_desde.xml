@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <bloque id="no" tipo="nota_inicial">
+      <version id_norma="BOE-A-2015-10566" fecha_publicacion="20151002" fecha_vigencia="20161002">
+        <p class="siempreSeVe">Norma derogada, con efectos desde el 2 de octubre de 2016, por la disposición derogatoria única.c) de la Ley 40/2015, de 1 de octubre. <a class="refPost">Ref. BOE-A-2015-10566#ddunica</a>.</p>
+      </version>
+    </bloque>
+  </data>
+</response>

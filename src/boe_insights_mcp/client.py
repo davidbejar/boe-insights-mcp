@@ -501,6 +501,15 @@ class BoeClient:
         path = f"legislacion-consolidada/id/{_checked_law_id(law_id)}/analisis"
         return await self._cache.get(self._cache_key(path, None, _JSON, None)) is not None
 
+    async def has_cached_metadata(self, law_id: str) -> bool:
+        """Whether the metadata of ``law_id`` is in the cache right now; sends no request.
+
+        ``saved_searches`` uses it to read an already-cached stamp after its time budget is
+        spent, as ``has_cached_analysis`` does for analyses. Only presence is checked.
+        """
+        path = f"legislacion-consolidada/id/{_checked_law_id(law_id)}/metadatos"
+        return await self._cache.get(self._cache_key(path, None, _JSON, None)) is not None
+
     async def get_text_index(self, law_id: str) -> list[IndexEntry]:
         """Return the block index of one law's text, in document order."""
         path = f"legislacion-consolidada/id/{_checked_law_id(law_id)}/texto/indice"

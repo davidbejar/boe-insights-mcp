@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <bloque id="no" tipo="nota_inicial">
+      <version id_norma="BOE-A-2010-20139" fecha_publicacion="20101231" fecha_vigencia="20110101">
+        <p class="siempreSeVe">Norma derogada por la disposición derogatoria única de la Ley 43/2010, de 30 de diciembre. <a class="refPost">Ref. BOE-A-2010-20139#ddunica</a>.</p>
+      </version>
+    </bloque>
+  </data>
+</response>
