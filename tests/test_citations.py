@@ -494,6 +494,11 @@ async def test_a_date_between_the_two_repeal_dates_is_not_in_force_with_a_caveat
     check = result.results[0]
     assert (check.status, check.state, check.law_repealed) == ("not_in_force", "repealed", True)
     assert check.note is not None
+    # Reported, not stated: "no longer in force" would contradict the caveat after it.
+    assert check.note.startswith(
+        "The BOE's initial note dates the repeal of the whole law 2016-10-02, so this article is "
+        "reported as no longer in force"
+    )
     assert check.note.endswith(
         "The BOE's metadata dates the repeal of the whole law later, on 2021-04-02: some "
         "provisions may have stayed in force until then (see the law's initial note with "

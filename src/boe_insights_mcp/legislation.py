@@ -36,7 +36,7 @@ from boe_insights_mcp.query import SortField, build_search_query
 from boe_insights_mcp.references import ParsedReference, fold, parse_reference
 from boe_insights_mcp.repeal import (
     RepealSignal,
-    later_date_consequence,
+    kept_in_force,
     signal_name,
     whole_law_repeal,
 )
@@ -59,7 +59,7 @@ from boe_insights_mcp.schemas import (
     YearCount,
 )
 from boe_insights_mcp.structure import parse_publication_note
-from boe_insights_mcp.versions import repeal_date, repeal_note, repeal_version_date
+from boe_insights_mcp.versions import RepealDate, repeal_date, repeal_note, repeal_version_date
 
 __all__ = [
     "CODE_TABLES",
@@ -123,6 +123,10 @@ _SAMPLE_SIZE = 10
 _TITLE_SEARCH_LIMIT = 10
 _MAX_NUMBER_HITS = 200
 MAX_AMENDMENT_LIMIT = 100
+# Seconds the amendment history waits for the law's update date once the analysis is in. The
+# date is optional, so a slow metadata request (up to the client's whole retry budget) must not
+# hold back the answer; a cached or prompt one still arrives within this.
+_STAMP_GRACE_SECONDS = 2.0
 
 # Relation texts of the BOE "relaciones-posteriores" table, folded (lower case, no accents), that
 # put an amending norm in a group. The first group with a match wins, so the order is the
@@ -187,21 +191,21 @@ def derive_status(
     repeal_references: int,
     repeal_note: BlockVersion | None,
     *,
-    repeal_on: date | None = None,
+    repeal_on: RepealDate | None = None,
 ) -> tuple[LawStatus, str]:
     """Return the legal status of a law and a plain-English note explaining it.
 
     ``repeal_references`` is the number of later norms whose relation is a repeal
     (:func:`_repeal_reference_count`); ``repeal_note`` is the version of the law's initial note
     that announces a repeal (``versions.repeal_note``), or ``None``, and ``repeal_on`` the date
-    that note gives (``versions.repeal_date``; read from ``repeal_note`` itself when omitted).
-    Precedence: annulled, repealed (the flag or the note, in effect today), validity exhausted,
-    not yet in force, partially repealed, in force. A repeal dated after ``today`` is only
-    announced: the status is then the one the other rules give, and the note says so. When the
-    flag's date and the note's differ, the earlier one decides and the note names both with
-    their sources. The BOE's repeal flag marks only whole-law repeals, so a law that later norms
-    repeal in part (or in full, without the flag) is reported as ``partially_repealed`` rather
-    than ``in_force``.
+    that note gives, with its origin (``versions.repeal_date``; read from ``repeal_note`` itself
+    when omitted). Precedence: annulled, repealed (the flag or the note, in effect today),
+    validity exhausted, not yet in force, partially repealed, in force. A repeal dated after
+    ``today`` is only announced: the status is then the one the other rules give, and the note
+    says so. When the flag's date and the note's worded date differ, the earlier one decides
+    and the note names both with their sources. The BOE's repeal flag marks only whole-law
+    repeals, so a law that later norms repeal in part (or in full, without the flag) is reported
+    as ``partially_repealed`` rather than ``in_force``.
     """
     # Order encodes how strong each signal is. The two BOE flags are authoritative, so they come
     # first and an annulled or repealed law is never reported as "not yet in force". The repeal
@@ -229,6 +233,8 @@ def derive_status(
         return "repealed", _two_dates_note(
             repeal.on, repeal.later_on, repeal.later_from or "flag", future=repeal.later_announced
         )
+    # One date, or two that agree: the flag's wording below names the metadata date neutrally
+    # ("flags ... as repealed on"), whatever the note's date and its origin.
     if repeal.in_effect and metadata.repealed:
         when = f" on {metadata.repealed_on.isoformat()}" if metadata.repealed_on else ""
         return "repealed", f"The BOE flags this law as repealed{when}."
@@ -259,17 +265,27 @@ def derive_status(
 def _two_dates_note(on: date, later_on: date, later_from: RepealSignal, *, future: bool) -> str:
     """The status note of a repeal in effect since ``on`` whose other signal gives ``later_on``.
 
-    The earlier date is when the repeal took effect (``repeal.whole_law_repeal``); the later one
-    is named with its source and what it may mean, in the future tense when ``future``. For Ley
-    30/1992 the note gives 2016-10-02 and the metadata 2021-04-02 (api-notes, "Initial note").
+    The earlier date decides (``repeal.whole_law_repeal``). Two arrangements, worded apart:
+    the note's date earlier (Ley 30/1992: 2016-10-02, the metadata 2021-04-02, api-notes
+    "Initial note"), where the later metadata date may mean that some provisions were kept in
+    force; and the metadata's date earlier (never seen), where both are only reported with their
+    sources. ``future`` puts the later date in the future tense.
     """
-    earlier_from: RepealSignal = "note" if later_from == "flag" else "flag"
     which_is = ", which is in the future" if future else ""
-    later_source = signal_name(later_from)
+    if later_from == "note":
+        # "With effect from" is said only of a date read from the note's own wording ("con
+        # efectos de"); the metadata's date has no wording, and what its field means in general
+        # is not verified (api-notes, "Initial note"). So neither date is called the effective
+        # one, and nothing is said of what the later one may mean.
+        return (
+            f"The BOE gives two repeal dates for the whole law: {on.isoformat()} in its metadata "
+            f"and {later_on.isoformat()} in its initial note{which_is}. The earlier one is used "
+            "here; see initial_note."
+        )
     return (
-        f"Repealed with effect from {on.isoformat()} ({signal_name(earlier_from)}). "
-        f"{later_source[0].upper()}{later_source[1:]} dates the repeal {later_on.isoformat()}"
-        f"{which_is}: {later_date_consequence(later_from, future=future)}; see initial_note."
+        f"Repealed with effect from {on.isoformat()} ({signal_name('note')}). "
+        f"The BOE's metadata dates the repeal {later_on.isoformat()}{which_is}: "
+        f"{kept_in_force(future=future)}; see initial_note."
     )
 
 
@@ -798,18 +814,19 @@ async def get_law_overview(
     moment = utc_now(now)
     repeal_version = repeal_note(data.note)
     now_day = madrid_today(moment, today)
+    note_date = repeal_date(data.note)
     status, note = derive_status(
         metadata,
         now_day,
         _repeal_reference_count(analysis),
         repeal_version,
-        repeal_on=repeal_date(data.note),
+        repeal_on=note_date,
     )
     repeal = whole_law_repeal(
         flagged=metadata.repealed,
         flag_on=metadata.repealed_on,
         note_version=repeal_version,
-        note_on=repeal_date(data.note),
+        note_on=note_date,
         today=now_day,
     )
     if not data.note_checked:
@@ -836,9 +853,12 @@ async def get_law_overview(
         # Only a later date from the metadata flag is a completion date: for Ley 30/1992 it is
         # the end of the provisions kept in force (api-notes, "Initial note"). A later note date
         # (never seen) is a disagreement about when the repeal took effect, so it stays in the
-        # status note.
+        # status note. A future one has not completed anything yet: like an announced repeal,
+        # it is in the status note only.
         repeal_completed_on=(
-            repeal.later_on if not repeal.announced and repeal.later_from == "flag" else None
+            repeal.later_on
+            if not repeal.announced and repeal.later_from == "flag" and not repeal.later_announced
+            else None
         ),
         initial_note=_initial_note_text(data.note),
         consolidation_state=(
@@ -893,13 +913,14 @@ def _year_counts(items: Iterable[AmendmentItem]) -> list[YearCount]:
 
 async def _fetch_updated_at(client: BoeClient, law_id: str) -> datetime | None:
     """The law's ``fecha_actualizacion`` from its metadata, or ``None`` when it cannot be read."""
-    # The stamp is extra information next to what the caller asked for. It must not fail the
-    # tool, and, inside the task group below, an exception would also cancel the analysis
-    # request that is the answer (the same reasoning as ``_fetch_note``). Only ``BoeError`` is
-    # caught: a bad identifier is the analysis's ``ValueError`` too, and cancellation must pass.
+    # The stamp is extra information next to what the caller asked for, so nothing that goes
+    # wrong with it may fail the tool or, inside the task group below, cancel the analysis that
+    # is the answer. The catch is broad on purpose: the client lets some failures through as
+    # they are (``httpx.DecodingError`` is not a ``BoeError``), and a bad identifier is reported
+    # by the analysis anyway. ``Exception``, never ``BaseException``: cancellation must pass.
     try:
         return (await client.get_law_metadata(law_id)).updated_at
-    except BoeError:
+    except Exception:
         return None
 
 
@@ -910,28 +931,34 @@ async def _fetch_analysis_and_stamp(
 
     The analysis carries no date (api-notes 5), so the stamp comes from ``/metadatos``, as in
     ``get_law_overview``. The metadata response is cached for ``METADATA_TTL`` under the key
-    the other tools use, so this usually costs no request. An analysis failure is raised (the
-    original error, not an ``ExceptionGroup``); a metadata failure only leaves the stamp
-    ``None``.
+    the other tools use, so this usually costs no request; the stamp may therefore be newer than
+    a cached analysis, as in the overview. Once the analysis is in, the stamp gets
+    ``_STAMP_GRACE_SECONDS`` more and is then given up (``None``). An analysis failure is raised
+    at once (the original error, not an ``ExceptionGroup``); a metadata failure only leaves the
+    stamp ``None``.
     """
     # Both requests are independent, so they run concurrently (the client's rate limiter still
-    # spaces them) and the answer is not delayed by a second round trip. TaskGroup cancels the
-    # metadata request when the analysis fails: nobody would use its result.
-    analysis: asyncio.Task[LawAnalysis] | None = None
+    # spaces them) and the answer is not delayed by a second round trip. The analysis is awaited
+    # in the group's body and the stamp is a child task, so the group does the clean-up in every
+    # case: when the analysis fails (or this call is cancelled) it cancels the stamp and waits
+    # for it before raising, and when the grace period runs out ``asyncio.timeout`` cancels the
+    # await, which cancels the stamp task, and the group again waits for it. The client gives the
+    # rate limiter's slot back when a request is cancelled (``ratelimit``), and the stamp task
+    # never raises (``_fetch_updated_at``), so the group can only hold the analysis error.
     try:
         async with asyncio.TaskGroup() as group:
-            analysis = group.create_task(client.get_law_analysis(law_id))
-            updated = group.create_task(_fetch_updated_at(client, law_id))
+            stamp = group.create_task(_fetch_updated_at(client, law_id))
+            analysis = await client.get_law_analysis(law_id)
+            try:
+                async with asyncio.timeout(_STAMP_GRACE_SECONDS):
+                    updated = await stamp
+            except TimeoutError:
+                updated = None
     except ExceptionGroup as failures:
         # Callers and ``server._guard`` catch ``BoeError`` and ``ValueError`` by type, so
-        # re-raise a member, not the group. The analysis error wins: it is what was asked for,
-        # and it says whether the law exists (a bad identifier raises from both calls).
-        if analysis is not None and analysis.done() and not analysis.cancelled():
-            error = analysis.exception()
-            if error is not None:
-                raise error from None
+        # re-raise the member, not the group.
         raise failures.exceptions[0] from None
-    return analysis.result(), updated.result()
+    return analysis, updated
 
 
 async def get_amendment_history(

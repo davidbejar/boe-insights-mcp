@@ -9,8 +9,8 @@ The module has a pure half (:func:`whole_law_repeal`, :func:`assess_repeal`), bu
 ``versions`` (which reads the note), and one small I/O function (:func:`fetch_repeal_inputs`)
 that gets the two signals from the ``client`` concurrently and degrades instead of failing.
 When the two signals give different dates, the earlier one decides and the later one is carried
-along; :func:`signal_name` and :func:`later_date_consequence` are the wording that the overview
-and the article tools share to describe it.
+along; :func:`signal_name` and :func:`kept_in_force` are the wording that the overview and the
+article tools share to describe it.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from typing import Literal
 from boe_insights_mcp.client import BoeClient
 from boe_insights_mcp.errors import BoeError, BoeNotFoundError
 from boe_insights_mcp.models import Block, BlockVersion, LawMetadata
-from boe_insights_mcp.versions import repeal_date, repeal_note
+from boe_insights_mcp.versions import RepealDate, repeal_date, repeal_note
 
 __all__ = [
     "LawRepeal",
@@ -32,7 +32,7 @@ __all__ = [
     "WholeLawRepeal",
     "assess_repeal",
     "fetch_repeal_inputs",
-    "later_date_consequence",
+    "kept_in_force",
     "signal_name",
     "whole_law_repeal",
 ]
@@ -53,7 +53,8 @@ class WholeLawRepeal:
     announced: bool
     """Signalled, but dated after the day asked about: not in effect yet."""
     later_on: date | None = None
-    """The other signal's date when both give one and it is later than ``on``; else ``None``."""
+    """The other signal's date when both are real signals with dates and it is later than
+    ``on``; else ``None`` (see :func:`whole_law_repeal`)."""
     later_from: RepealSignal | None = None
     """Which signal gives ``later_on``."""
     later_announced: bool = False
@@ -70,33 +71,45 @@ def whole_law_repeal(
     flagged: bool,
     flag_on: date | None,
     note_version: BlockVersion | None,
-    note_on: date | None,
+    note_on: RepealDate | None,
     today: date,
 ) -> WholeLawRepeal:
     """Combine the metadata flag (and its date) with the repeal note into one verdict.
 
     ``note_version`` is the initial-note version that announces a repeal (``None`` for no such
-    note) and ``note_on`` the date it gives. Either signal is enough (api-notes, "Initial
-    note"). When both give a date the earlier one is used: for Ley 30/1992 the note says the
-    repeal took effect on 2016-10-02 while the metadata date, 2021-04-02, is when the last
-    transitional provisions ended, and the earlier date is the one that matters for almost every
-    article. The later date is kept as ``later_on`` (with its source) so that the tools can say
-    that some provisions may have applied until then. A repeal dated after ``today`` is
-    announced, not in effect.
+    note) and ``note_on`` the date it gives, with its origin. Either signal is enough
+    (api-notes, "Initial note"). When both give a date the earlier one is used: for Ley 30/1992
+    the note says the repeal took effect on 2016-10-02 while the metadata date, 2021-04-02, is
+    when the last transitional provisions ended, and the earlier date is the one that matters
+    for almost every article. The later date is kept as ``later_on`` (with its source) so that
+    the tools can report it, but only when both dates are real signals: the metadata date with
+    the flag set, and the note date read from the note's wording. A note date that is only the
+    version's start date is used when no metadata date exists, and never paired. A repeal dated
+    after ``today`` is announced, not in effect.
     """
     signalled = flagged or note_version is not None
     # A note date without a repeal note is not a signal (the caller may pass the date of a note
     # that is a rename or a correction), so it is dropped from both dates.
-    signals: tuple[tuple[date | None, RepealSignal], ...] = (
-        (flag_on, "flag"),
-        (note_on if note_version is not None else None, "note"),
-    )
-    dated: list[tuple[date, RepealSignal]] = [(d, s) for d, s in signals if d is not None]
-    on = min((d for d, _ in dated), default=None)
+    note_date = note_on if note_version is not None else None
+    # ``on``: the earliest date given, as before two dates were reported, except that a note
+    # date that is only the version's start date (``worded`` false) gives way to a metadata date.
+    # For Ley 30/1992 without the wording that stand-in would be 2015-10-02, the publication of
+    # the repealing law, while the metadata says 2021-04-02. An unflagged metadata date still
+    # takes part here, as it always has; only the pairing below requires the flag.
+    candidates = [d for d in (flag_on, note_date.on if note_date else None) if d is not None]
+    if note_date is not None and not note_date.worded and flag_on is not None:
+        candidates = [flag_on]
+    on = min(candidates, default=None)
+    # The second date is reported only when two real signals disagree: the flag set with its
+    # date, and a note date read from its wording. An unflagged metadata date or a stand-in note
+    # date is not the BOE stating a repeal date, so it must not create a two-date claim.
+    paired: list[tuple[date, RepealSignal]] = []
+    if flagged and flag_on is not None and note_date is not None and note_date.worded:
+        paired = [(flag_on, "flag"), (note_date.on, "note")]
     # Only two signals exist, so a later date is the one of the pair that is not ``on``. Equal
     # dates are one date: nothing to report.
     later: tuple[date, RepealSignal] | None = next(
-        ((d, s) for d, s in dated if on is not None and d > on), None
+        ((d, s) for d, s in paired if on is not None and d > on), None
     )
     return WholeLawRepeal(
         signalled=signalled,
@@ -113,25 +126,19 @@ def signal_name(signal: RepealSignal) -> str:
     return "the BOE's metadata" if signal == "flag" else "the BOE's initial note"
 
 
-def later_date_consequence(signal: RepealSignal, *, future: bool) -> str:
-    """What a later date from ``signal`` may mean, in the tense ``future`` asks for.
+def kept_in_force(*, future: bool) -> str:
+    """What a later metadata date may mean, in the tense ``future`` asks for.
 
     Shared by the overview's status note and the article tools' caveat so that both say the
     same, and no more than the data does. A later metadata date was, for Ley 30/1992, the end of
     the provisions the note says were kept in force (api-notes, "Initial note"); that is one law,
-    so it is put as "may". A later note date has not been seen: the note gives the date the
-    repeal took effect, so it may not have taken effect before it.
+    so it is put as "may". A later note date (never seen) gets no such reading: the tools only
+    report it with its source.
     """
-    if signal == "flag":
-        return (
-            "some provisions may remain in force until then"
-            if future
-            else "some provisions may have stayed in force until then"
-        )
     return (
-        "the repeal may not take effect until then"
+        "some provisions may remain in force until then"
         if future
-        else "the repeal may not have taken effect until then"
+        else "some provisions may have stayed in force until then"
     )
 
 

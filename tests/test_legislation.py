@@ -15,6 +15,7 @@ import httpx
 import pytest
 import respx
 
+from boe_insights_mcp import legislation as legislation_module
 from boe_insights_mcp.cache import MemoryCache
 from boe_insights_mcp.client import BASE_URL, BoeClient
 from boe_insights_mcp.errors import BoeNotFoundError, BoeUnavailableError
@@ -1121,11 +1122,10 @@ async def test_overview_with_a_future_metadata_date_and_a_past_note_date(
 
     overview = await get_law_overview(client, LEY_30_1992, today=date(2026, 11, 21), now=NOW)
 
+    # Changed deliberately (B5): a future date is not "completed", so the field stays empty and
+    # the status note carries the date, as for an announced repeal.
     assert overview.status == "repealed"
-    assert (overview.repealed_on, overview.repeal_completed_on) == (
-        date(2016, 10, 2),
-        date(2027, 1, 1),
-    )
+    assert (overview.repealed_on, overview.repeal_completed_on) == (date(2016, 10, 2), None)
     assert "2027-01-01, which is in the future" in overview.status_note
 
 
@@ -1150,7 +1150,97 @@ async def test_overview_with_a_future_note_date_and_a_past_metadata_date(
     assert overview.status == "repealed"
     # The later date comes from the note, not from the metadata: it is not a completion date.
     assert (overview.repealed_on, overview.repeal_completed_on) == (date(2021, 4, 2), None)
-    assert "The BOE's initial note dates the repeal 2027-10-02" in overview.status_note
+    assert overview.status_note == (
+        "The BOE gives two repeal dates for the whole law: 2021-04-02 in its metadata and "
+        "2027-10-02 in its initial note, which is in the future. The earlier one is used here; "
+        "see initial_note."
+    )
+
+
+@pytest.mark.parametrize(
+    ("today", "completed"),
+    [(date(2021, 4, 1), None), (date(2021, 4, 2), date(2021, 4, 2))],
+)
+async def test_the_later_metadata_date_is_a_completion_date_only_once_it_has_passed(
+    client: BoeClient,
+    router: respx.MockRouter,
+    json_response: JsonResponse,
+    load_fixture: Loader,
+    today: date,
+    completed: date | None,
+) -> None:
+    mock_law(
+        router,
+        json_response,
+        load_fixture,
+        LEY_30_1992,
+        "metadatos_repealed_ley30_1992.json",
+        note="texto_bloque_no_ley30_1992_two_versions_empty_vigencia.xml",
+    )
+
+    overview = await get_law_overview(client, LEY_30_1992, today=today, now=NOW)
+
+    assert (overview.repealed_on, overview.repeal_completed_on) == (date(2016, 10, 2), completed)
+    assert ("which is in the future" in overview.status_note) is (completed is None)
+
+
+def mock_ley_30_note(router: respx.MockRouter, body: bytes) -> None:
+    """Serve ``body`` as the initial note of Ley 30/1992."""
+    router.get(f"{SEARCH_URL}/id/{LEY_30_1992}/texto/bloque/no").mock(
+        return_value=httpx.Response(200, content=body, headers={"Content-Type": "application/xml"})
+    )
+
+
+async def test_overview_with_a_note_date_not_read_from_its_wording_reports_one_date(
+    client: BoeClient, router: respx.MockRouter, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    # The real note without "con efectos de ...": its date would only be the version's
+    # publication date (2015-10-02), a stand-in, so it is not paired with the metadata date.
+    mock_law(router, json_response, load_fixture, LEY_30_1992, "metadatos_repealed_ley30_1992.json")
+    mock_ley_30_note(
+        router,
+        load_fixture("texto_bloque_no_ley30_1992_two_versions_empty_vigencia.xml").replace(
+            b"Norma derogada, con efectos de 2 de octubre de 2016, por", b"Norma derogada por"
+        ),
+    )
+
+    overview = await get_law_overview(client, LEY_30_1992, today=date(2026, 11, 21), now=NOW)
+
+    assert (overview.status, overview.repealed_on, overview.repeal_completed_on) == (
+        "repealed",
+        date(2021, 4, 2),
+        None,
+    )
+    assert overview.status_note == "The BOE flags this law as repealed on 2021-04-02."
+
+
+async def test_overview_with_an_unflagged_metadata_date_keeps_the_note_wording(
+    client: BoeClient, router: respx.MockRouter, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    # ``estatus_derogacion`` N but a ``fecha_derogacion``: only a set flag makes the date a signal.
+    metadata = load_fixture("metadatos_repealed_ley30_1992.json").replace(
+        b'"estatus_derogacion": "S"', b'"estatus_derogacion": "N"'
+    )
+    assert b'"estatus_derogacion": "N"' in metadata
+    router.get(f"{SEARCH_URL}/id/{LEY_30_1992}/metadatos").mock(
+        return_value=json_response(metadata)
+    )
+    router.get(f"{SEARCH_URL}/id/{LEY_30_1992}/analisis").mock(
+        return_value=json_response(load_fixture("analisis_ley40_2015.json"))
+    )
+    mock_ley_30_note(
+        router, load_fixture("texto_bloque_no_ley30_1992_two_versions_empty_vigencia.xml")
+    )
+
+    overview = await get_law_overview(client, LEY_30_1992, today=date(2026, 11, 21), now=NOW)
+
+    assert (overview.status, overview.repealed_on, overview.repeal_completed_on) == (
+        "repealed",
+        date(2016, 10, 2),
+        None,
+    )
+    assert overview.status_note.startswith("The BOE's consolidated text opens with a repeal note")
+    assert overview.status_note.endswith("even though the BOE metadata flag is not set.")
 
 
 async def test_overview_with_both_dates_in_the_future_reports_neither_as_a_field(
@@ -1654,25 +1744,129 @@ async def test_amendment_history_makes_two_requests_and_stamps_the_metadata_date
 async def test_amendment_history_requests_the_analysis_and_the_metadata_concurrently(
     router: respx.MockRouter, client: BoeClient, json_response: JsonResponse, load_fixture: Loader
 ) -> None:
+    # Each request is answered only once the other one has arrived, so both must be in flight
+    # at the same time: done one after the other, the first would wait for ever (here: 2 s).
     analysis_requested = asyncio.Event()
+    metadata_requested = asyncio.Event()
 
-    async def metadata_waits_for_the_analysis(request: httpx.Request) -> httpx.Response:
-        # A sequential implementation would never send the analysis while this call waits.
-        await asyncio.wait_for(analysis_requested.wait(), timeout=5)
+    async def metadata_meets_the_analysis(request: httpx.Request) -> httpx.Response:
+        metadata_requested.set()
+        await asyncio.wait_for(analysis_requested.wait(), timeout=2)
         return json_response(load_fixture("metadatos_in_force_ley40_2015.json"))
 
-    async def analysis_signals(request: httpx.Request) -> httpx.Response:
+    async def analysis_meets_the_metadata(request: httpx.Request) -> httpx.Response:
         analysis_requested.set()
+        await asyncio.wait_for(metadata_requested.wait(), timeout=2)
         return json_response(later_body(*HISTORY))
 
-    router.get(f"{SEARCH_URL}/id/{LEY_40}/metadatos").mock(
-        side_effect=metadata_waits_for_the_analysis
-    )
-    router.get(f"{SEARCH_URL}/id/{LEY_40}/analisis").mock(side_effect=analysis_signals)
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/metadatos").mock(side_effect=metadata_meets_the_analysis)
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/analisis").mock(side_effect=analysis_meets_the_metadata)
 
     result = await get_amendment_history(client, LEY_40, now=NOW)
 
     assert result.total == 7
+    assert result.provenance.data_updated_at == datetime(2026, 11, 20, 8, 50, tzinfo=UTC)
+
+
+# --- get_amendment_history: the wait for the update date is bounded ---------------------------
+#
+# The date is optional: once the analysis is in, the metadata gets a short grace period and is
+# then given up, so a slow metadata request cannot hold back the answer.
+
+
+@pytest.mark.usefixtures("history_routes")
+async def test_a_stamp_arriving_just_after_the_analysis_is_still_reported(
+    router: respx.MockRouter,
+    client: BoeClient,
+    json_response: JsonResponse,
+    load_fixture: Loader,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The metadata is answered only after the analysis has reached the use case: without a
+    # grace period (or with none left) the date would be dropped.
+    analysis_returned = asyncio.Event()
+    get_analysis = client.get_law_analysis
+
+    async def analysis_then_signal(law_id: str) -> Any:
+        analysis = await get_analysis(law_id)
+        analysis_returned.set()
+        return analysis
+
+    async def metadata_after_the_analysis(request: httpx.Request) -> httpx.Response:
+        await analysis_returned.wait()
+        return json_response(load_fixture("metadatos_in_force_ley40_2015.json"))
+
+    monkeypatch.setattr(client, "get_law_analysis", analysis_then_signal)
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/metadatos").mock(side_effect=metadata_after_the_analysis)
+
+    result = await get_amendment_history(client, LEY_40, now=NOW)
+
+    assert result.provenance.data_updated_at == datetime(2026, 11, 20, 8, 50, tzinfo=UTC)
+
+
+def test_the_grace_period_for_the_stamp_is_two_seconds() -> None:
+    assert legislation_module._STAMP_GRACE_SECONDS == 2.0
+
+
+@pytest.mark.usefixtures("history_routes")
+async def test_a_slow_stamp_is_given_up_after_the_grace_period_leaving_nothing_behind(
+    router: respx.MockRouter, http: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    limiter = RateLimiter(min_interval=0, max_concurrency=2)
+    client = BoeClient(cache=MemoryCache(), limiter=limiter, http=http, max_retries=0)
+    metadata_cancelled = asyncio.Event()
+
+    async def metadata_never_answers(request: httpx.Request) -> httpx.Response:
+        try:
+            await asyncio.Event().wait()
+        finally:
+            metadata_cancelled.set()
+        raise AssertionError("unreachable")
+
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/metadatos").mock(side_effect=metadata_never_answers)
+    # A tiny grace period instead of the real 2 s; the bound below fails the test if the use
+    # case waits for the metadata instead.
+    monkeypatch.setattr(legislation_module, "_STAMP_GRACE_SECONDS", 0.01)
+
+    async with asyncio.timeout(1):
+        result = await get_amendment_history(client, LEY_40, now=NOW)
+
+    assert (result.total, result.provenance.data_updated_at) == (7, None)
+    # The abandoned request is cancelled, not left running: its handler saw the cancellation,
+    # both limiter slots can be taken again and no task is left behind.
+    async with asyncio.timeout(1):
+        await metadata_cancelled.wait()
+        async with limiter, limiter:
+            pass
+    for _ in range(5):
+        await asyncio.sleep(0)
+    assert asyncio.all_tasks() == {asyncio.current_task()}
+
+
+@pytest.mark.usefixtures("history_routes")
+async def test_an_analysis_failure_is_raised_at_once_while_the_stamp_is_pending(
+    router: respx.MockRouter, client: BoeClient, xml_response: XmlResponse, load_fixture: Loader
+) -> None:
+    metadata_cancelled = asyncio.Event()
+
+    async def metadata_never_answers(request: httpx.Request) -> httpx.Response:
+        try:
+            await asyncio.Event().wait()
+        finally:
+            metadata_cancelled.set()
+        raise AssertionError("unreachable")
+
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/metadatos").mock(side_effect=metadata_never_answers)
+    router.get(f"{SEARCH_URL}/id/{LEY_40}/analisis").mock(
+        return_value=xml_response(load_fixture("error_404_unknown_id.xml"), 404)
+    )
+
+    # The real grace period: the error must not wait for it, or for the metadata.
+    async with asyncio.timeout(1):
+        with pytest.raises(BoeNotFoundError):  # the original error, not an ExceptionGroup
+            await get_amendment_history(client, LEY_40, now=NOW)
+
+    assert metadata_cancelled.is_set()
 
 
 @pytest.mark.usefixtures("history_routes")
@@ -1696,6 +1890,9 @@ async def test_amendment_history_sends_no_metadata_request_when_it_is_cached(
         pytest.param(httpx.Response(404, content=b"<status><code>404</code></status>"), id="404"),
         pytest.param(httpx.Response(200, content=b"not json"), id="unreadable"),
         pytest.param(httpx.ReadTimeout("slow"), id="timeout"),
+        # Not a ``BoeError``: the client lets it through. Optional data must still not fail.
+        pytest.param(httpx.DecodingError("bad gzip"), id="decoding"),
+        pytest.param(RuntimeError("unexpected"), id="any-exception"),
     ],
 )
 async def test_amendment_history_answers_with_no_date_when_the_metadata_fails(

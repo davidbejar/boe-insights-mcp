@@ -19,6 +19,7 @@ from boe_insights_mcp.models import Block, BlockVersion, Paragraph
 from boe_insights_mcp.textparse import parse_block
 from boe_insights_mcp.versions import (
     ParagraphChange,
+    RepealDate,
     VersionDiff,
     VersionEvent,
     diff_versions,
@@ -1271,7 +1272,10 @@ def test_a_quoted_paragraph_alone_does_not_make_live_text_repealed() -> None:
 def test_repeal_date_comes_from_the_wording_of_the_note(
     load_fixture: Loader, fixture: str, expected: date
 ) -> None:
-    assert versions_module.repeal_date(parse_block(load_fixture(fixture))) == expected
+    # Read from the wording, so the date says so: it can be paired with the metadata's date.
+    assert versions_module.repeal_date(parse_block(load_fixture(fixture))) == RepealDate(
+        expected, worded=True
+    )
 
 
 @pytest.mark.parametrize(
@@ -1297,13 +1301,18 @@ def test_repeal_date_falls_back_to_the_earliest_repeal_version_start() -> None:
     earlier = note_version("Norma derogada, sin fecha.", law="a", effective=date(2016, 1, 1))
     corrections = note_version("Incluye correcciones.", law="c", effective=date(2001, 1, 1))
 
-    assert versions_module.repeal_date(make_block(later, corrections, earlier)) == date(2016, 1, 1)
+    # A start date is only a stand-in, so it is marked as not read from the wording.
+    assert versions_module.repeal_date(make_block(later, corrections, earlier)) == RepealDate(
+        date(2016, 1, 1), worded=False
+    )
 
 
 def test_repeal_date_uses_the_publication_date_when_the_version_has_no_effective_date() -> None:
     version = note_version("Norma derogada.", published=date(2015, 10, 2))
 
-    assert versions_module.repeal_date(make_block(version)) == date(2015, 10, 2)
+    assert versions_module.repeal_date(make_block(version)) == RepealDate(
+        date(2015, 10, 2), worded=False
+    )
 
 
 def test_repeal_date_ignores_an_impossible_date_in_the_wording() -> None:
@@ -1311,13 +1320,17 @@ def test_repeal_date_ignores_an_impossible_date_in_the_wording() -> None:
         "Norma derogada, con efectos de 31 de abril de 2018.", effective=date(2018, 5, 1)
     )
 
-    assert versions_module.repeal_date(make_block(version)) == date(2018, 5, 1)
+    assert versions_module.repeal_date(make_block(version)) == RepealDate(
+        date(2018, 5, 1), worded=False
+    )
 
 
 def test_repeal_date_reads_a_date_with_non_breaking_spaces_and_upper_case_month() -> None:
     version = note_version(f"Norma derogada, con efectos de 7{NBSP}de Diciembre{NBSP}de 2018.")
 
-    assert versions_module.repeal_date(make_block(version)) == date(2018, 12, 7)
+    assert versions_module.repeal_date(make_block(version)) == RepealDate(
+        date(2018, 12, 7), worded=True
+    )
 
 
 def test_a_partially_repealed_note_is_not_a_whole_law_repeal() -> None:

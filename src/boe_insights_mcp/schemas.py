@@ -275,13 +275,13 @@ class LawOverview(_Output):
     status_note: str = Field(description="Plain-English explanation of the status, with caveats.")
     repealed_on: date | None = Field(
         default=None,
-        description="When the repeal of the whole law took effect, if known; None for an "
-        "announced repeal (see status_note).",
+        description="The BOE's repeal date for the whole law, if known: the earlier one when its "
+        "note and metadata differ; None for an announced repeal (see status_note).",
     )
     repeal_completed_on: date | None = Field(
         default=None,
-        description="A later repeal date in the BOE's metadata, when it differs: some provisions "
-        "may remain in force until then (see initial_note).",
+        description="A later repeal date in the BOE's metadata, when it differs and has passed: "
+        "some provisions may have stayed in force until then (see initial_note).",
     )
     initial_note: str | None = Field(
         default=None,

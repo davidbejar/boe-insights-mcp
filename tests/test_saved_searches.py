@@ -14,6 +14,7 @@ from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
+import httpx
 import pytest
 
 from boe_insights_mcp import saved_searches
@@ -715,8 +716,9 @@ async def test_results_follow_the_list_order_but_laws_are_read_first(
         ("segundo", "law"),
     ]
     assert fake.log[0] == ("analysis", LAW)
-    # Changed deliberately: a law is read with its metadata (for the update date), then the days.
-    assert [kind for kind, _ in fake.log] == ["analysis", "metadata", "day", "day"]
+    # Changed deliberately: the law's metadata (only for the update date) is read last, after
+    # the days, so that it never takes time from a search's own reading.
+    assert [kind for kind, _ in fake.log] == ["analysis", "day", "day", "metadata"]
 
 
 async def test_the_provenance_of_a_check_that_read_the_gazette(store: SavedSearchStore) -> None:
@@ -1193,7 +1195,15 @@ async def test_a_law_without_a_metadata_stamp_leaves_the_gazette_day(
 
 @pytest.mark.parametrize(
     "failure",
-    [BoeUnavailableError("down"), BoeNotFoundError("gone"), BoeResponseError("garbled")],
+    [
+        BoeUnavailableError("down"),
+        BoeNotFoundError("gone"),
+        BoeResponseError("garbled"),
+        # Not ``BoeError``s (the real client lets ``httpx.DecodingError`` through): optional
+        # data must not fail a check whatever goes wrong.
+        httpx.DecodingError("bad gzip"),
+        RuntimeError("unexpected"),
+    ],
 )
 async def test_a_failing_metadata_request_loses_neither_the_result_nor_the_check(
     store: SavedSearchStore, failure: Exception
@@ -1316,6 +1326,83 @@ async def test_a_metadata_request_is_one_more_request_per_law_inside_the_budget(
 
     assert [kind for kind, _ in fake.log] == ["analysis", "metadata"]
     assert result.provenance.data_updated_at == STAMP
+
+
+async def test_the_stamps_are_read_after_every_law_and_day_was_read(
+    store: SavedSearchStore,
+) -> None:
+    await seed_law(store, "uno", LAW, minutes=0)
+    await seed_law(store, "dos", SECOND_LAW, minutes=1)
+    await seed_gazette(store, checked_through=ago(2), minutes=2)
+    fake = FakeBoe(
+        days={ago(1): summary(ago(1), item("A1"))},
+        metadata={
+            LAW: metadata(updated_at=OLDER_STAMP),
+            SECOND_LAW: metadata(SECOND_LAW, updated_at=STAMP),
+        },
+        analyses={LAW: later(), SECOND_LAW: later()},
+    )
+
+    result = await check(store, fake)
+
+    assert fake.log == [
+        ("analysis", LAW),
+        ("analysis", SECOND_LAW),
+        ("day", ago(1)),
+        ("day", TODAY),
+        ("metadata", LAW),
+        ("metadata", SECOND_LAW),
+    ]
+    assert result.provenance.data_updated_at == STAMP
+
+
+async def test_a_tight_budget_checks_every_law_and_skips_only_the_stamps(
+    store: SavedSearchStore,
+) -> None:
+    first, second, third = "BOE-A-2000-1", "BOE-A-2000-2", "BOE-A-2000-3"
+    await seed_law(store, "uno", first, minutes=0)
+    await seed_law(store, "dos", second, minutes=1)
+    await seed_law(store, "tres", third, minutes=2)
+    fake = FakeBoe(
+        metadata={law: metadata(law, updated_at=STAMP) for law in (first, second, third)},
+        analyses={first: later(MODIFIES), second: later(REPEALS), third: later(ADDS)},
+        seconds_each=2.0,
+    )
+
+    # Deadline: 11 s minus the 5 s margin = 6 s. The third analysis starts at 4 s and ends at
+    # 6 s, so every law is read and no stamp request fits (interleaved, the third law would have
+    # been left "partial" for the sake of two stamps).
+    result = await check(store, fake, time_limit=11.0)
+
+    assert fake.requested_analyses == [first, second, third]
+    assert fake.requested_metadata == []
+    assert [r.status for r in result.results] == ["checked", "checked", "checked"]
+    assert result.complete is True
+    assert result.provenance.data_updated_at is None
+
+
+async def test_the_stamps_stop_at_the_deadline_and_keep_what_was_read(
+    store: SavedSearchStore,
+) -> None:
+    await seed_law(store, "uno", LAW, minutes=0)
+    await seed_law(store, "dos", SECOND_LAW, minutes=1)
+    fake = FakeBoe(
+        metadata={
+            LAW: metadata(updated_at=OLDER_STAMP),
+            SECOND_LAW: metadata(SECOND_LAW, updated_at=STAMP),
+        },
+        analyses={LAW: later(), SECOND_LAW: later()},
+        seconds_each=2.0,
+    )
+
+    # Deadline at 6 s: the analyses end at 2 s and 4 s, the first stamp starts at 4 s (in time)
+    # and ends at 6 s, so the second is not requested.
+    result = await check(store, fake, time_limit=11.0)
+
+    assert fake.requested_metadata == [LAW]
+    assert [r.status for r in result.results] == ["checked", "checked"]
+    # The newest of what was read, not of everything: the unread stamp is newer.
+    assert result.provenance.data_updated_at == OLDER_STAMP
 
 
 async def test_saving_a_law_search_stamps_the_metadata_date(store: SavedSearchStore) -> None:

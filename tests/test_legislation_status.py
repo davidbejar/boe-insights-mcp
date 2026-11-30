@@ -15,7 +15,7 @@ from boe_insights_mcp.legislation import derive_status
 from boe_insights_mcp.models import Block, BlockVersion, LawMetadata, Paragraph
 from boe_insights_mcp.repeal import RepealInputs, assess_repeal, whole_law_repeal
 from boe_insights_mcp.textparse import parse_block
-from boe_insights_mcp.versions import repeal_date, repeal_note
+from boe_insights_mcp.versions import RepealDate, repeal_date, repeal_note
 
 TODAY = date(2026, 11, 21)
 
@@ -489,7 +489,7 @@ def test_a_note_date_without_a_repeal_note_is_not_a_second_date() -> None:
         flagged=True,
         flag_on=date(2021, 4, 2),
         note_version=None,
-        note_on=date(2016, 10, 2),
+        note_on=RepealDate(date(2016, 10, 2), worded=True),
         today=TODAY,
     )
 
@@ -578,11 +578,14 @@ def test_a_future_note_date_after_a_past_metadata_date_is_not_called_past() -> N
         repeal_on=repeal_date(note),
     )
 
+    # Changed deliberately (B4): this used to say "Repealed with effect from 2021-04-02" for a
+    # metadata date and that "the repeal may not take effect until then". Both dates are now
+    # only reported with their sources; the earlier one still decides.
     assert status == "repealed"
     assert text == (
-        "Repealed with effect from 2021-04-02 (the BOE's metadata). The BOE's initial note "
-        "dates the repeal 2027-01-01, which is in the future: the repeal may not take effect "
-        "until then; see initial_note."
+        "The BOE gives two repeal dates for the whole law: 2021-04-02 in its metadata and "
+        "2027-01-01 in its initial note, which is in the future. The earlier one is used here; "
+        "see initial_note."
     )
 
 
@@ -598,10 +601,10 @@ def test_a_past_note_date_after_an_earlier_metadata_date_is_named_too() -> None:
     )
 
     assert text == (
-        "Repealed with effect from 2021-04-02 (the BOE's metadata). The BOE's initial note "
-        "dates the repeal 2022-01-01: the repeal may not have taken effect until then; "
-        "see initial_note."
+        "The BOE gives two repeal dates for the whole law: 2021-04-02 in its metadata and "
+        "2022-01-01 in its initial note. The earlier one is used here; see initial_note."
     )
+    assert "with effect" not in text  # the metadata date is not read from any wording
 
 
 def test_two_future_dates_are_an_announced_repeal_naming_both() -> None:
@@ -661,4 +664,147 @@ def test_a_note_alone_keeps_the_note_wording() -> None:
         "The BOE's consolidated text opens with a repeal note "
         '("Norma derogada, con efectos de 7 de diciembre de 2018."), even though the BOE metadata '
         "flag is not set."
+    )
+
+
+# --- Where a date comes from: only a worded note date and a flagged metadata date pair up ------
+
+
+def stripped_ley_30_note(load_fixture: Callable[[str], bytes]) -> Block:
+    """The real Ley 30/1992 note with its "con efectos de" wording taken out."""
+    body = load_fixture(LEY_30_NOTE).replace(
+        b"Norma derogada, con efectos de 2 de octubre de 2016, por", b"Norma derogada por"
+    )
+    assert b"con efectos de" not in body
+    return parse_block(body)
+
+
+def test_a_note_without_the_wording_gives_a_stand_in_date_not_read_from_it(
+    load_fixture: Callable[[str], bytes],
+) -> None:
+    # The version's publication date (its ``fecha_vigencia`` is empty), marked as a stand-in.
+    assert repeal_date(stripped_ley_30_note(load_fixture)) == RepealDate(
+        date(2015, 10, 2), worded=False
+    )
+
+
+def test_a_stand_in_note_date_makes_no_second_date_and_the_flag_date_is_the_date(
+    load_fixture: Callable[[str], bytes],
+) -> None:
+    note = stripped_ley_30_note(load_fixture)
+
+    verdict = whole_law_repeal(
+        flagged=True,
+        flag_on=date(2021, 4, 2),
+        note_version=repeal_note(note),
+        note_on=repeal_date(note),
+        today=TODAY,
+    )
+    status, text = derive_status(
+        make_law(repealed=True, repealed_on=date(2021, 4, 2)),
+        TODAY,
+        0,
+        repeal_note(note),
+        repeal_on=repeal_date(note),
+    )
+
+    # The stand-in (2015-10-02, the publication of Ley 39/2015) is not the BOE's word on when
+    # the repeal took effect, so it neither beats the metadata date nor pairs up with it.
+    assert (verdict.on, verdict.later_on, verdict.later_from) == (date(2021, 4, 2), None, None)
+    assert (status, text) == ("repealed", "The BOE flags this law as repealed on 2021-04-02.")
+
+
+def test_derive_status_reads_the_origin_of_the_date_itself_when_none_is_given(
+    load_fixture: Callable[[str], bytes],
+) -> None:
+    note = stripped_ley_30_note(load_fixture)
+
+    _, text = derive_status(
+        make_law(repealed=True, repealed_on=date(2021, 4, 2)), TODAY, 0, repeal_note(note)
+    )
+
+    assert text == "The BOE flags this law as repealed on 2021-04-02."
+
+
+def test_a_stand_in_note_date_still_serves_when_it_is_the_only_date(
+    load_fixture: Callable[[str], bytes],
+) -> None:
+    note = stripped_ley_30_note(load_fixture)
+
+    verdict = whole_law_repeal(
+        flagged=False,
+        flag_on=None,
+        note_version=repeal_note(note),
+        note_on=repeal_date(note),
+        today=TODAY,
+    )
+
+    assert (verdict.in_effect, verdict.on, verdict.later_on) == (True, date(2015, 10, 2), None)
+
+
+def test_assess_repeal_makes_no_second_date_from_a_stand_in_note_date(
+    load_fixture: Callable[[str], bytes],
+) -> None:
+    inputs = RepealInputs(
+        make_law(repealed=True, repealed_on=date(2021, 4, 2)),
+        stripped_ley_30_note(load_fixture),
+        note_checked=True,
+    )
+
+    repeal = assess_repeal(inputs, today=TODAY)
+
+    assert (repeal.repealed, repeal.on, repeal.later_on, repeal.later_from) == (
+        True,
+        date(2021, 4, 2),
+        None,
+        None,
+    )
+
+
+def test_an_unflagged_metadata_date_is_not_a_second_repeal_date(
+    load_fixture: Callable[[str], bytes],
+) -> None:
+    # ``estatus_derogacion`` N with a ``fecha_derogacion``: only a set flag makes it a signal.
+    note = parse_block(load_fixture(LEY_30_NOTE))
+    law = make_law(repealed=False, repealed_on=date(2021, 4, 2))
+
+    verdict = whole_law_repeal(
+        flagged=False,
+        flag_on=date(2021, 4, 2),
+        note_version=repeal_note(note),
+        note_on=repeal_date(note),
+        today=TODAY,
+    )
+    status, text = derive_status(law, TODAY, 0, repeal_note(note), repeal_on=repeal_date(note))
+    repeal = assess_repeal(RepealInputs(law, note, note_checked=True), today=TODAY)
+
+    assert (verdict.on, verdict.later_on, verdict.later_from) == (date(2016, 10, 2), None, None)
+    assert (repeal.on, repeal.later_on) == (date(2016, 10, 2), None)
+    # The wording from before the two dates were reported: the note, quoted.
+    assert status == "repealed"
+    assert text == (
+        "The BOE's consolidated text opens with a repeal note "
+        '("Norma derogada, con efectos de 2 de octubre de 2016, por la disposición derogatoria '
+        'única.2.a) de la Ley 39/2015, de 1 de octubre."), even though the BOE metadata flag is '
+        "not set."
+    )
+
+
+def test_two_future_dates_name_both_only_when_both_are_signals(
+    load_fixture: Callable[[str], bytes],
+) -> None:
+    note = stripped_ley_30_note(load_fixture)
+
+    _, text = derive_status(
+        make_law(repealed=True, repealed_on=date(2027, 6, 1)),
+        date(2015, 1, 1),
+        0,
+        repeal_note(note),
+        repeal_on=repeal_date(note),
+    )
+
+    # The metadata date is the date; the stand-in neither replaces it nor is named beside it.
+    assert "dates it" not in text
+    assert text.endswith(
+        " A repeal of the whole law is announced for 2027-06-01, which is in the future."
     )
