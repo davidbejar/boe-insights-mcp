@@ -71,3 +71,27 @@ data: law version history, amendment analysis and legislative trends.
 
 - One branch and one pull request per increment.
 - Conventional commit messages (e.g. `feat:`, `fix:`, `docs:`, `test:`, `chore:`).
+
+## Working method
+
+This repository is also a showcase of how its maintainer does agentic coding. These rules apply to
+every Claude Code session here.
+
+- **Interview first.** Before planning an increment or starting a long stretch of work, interview
+  the maintainer in as many rounds as needed and confirm every major decision (features,
+  architecture, framework, security, testing, docs). Use the question dialog, several questions
+  with options per round.
+- **Ask, do not assume.** When a request is unclear or a decision belongs to the maintainer, ask
+  before acting.
+- **Explain, then wait.** Before each increment, explain its work packages: what each is for and
+  how it will be built. Then wait for questions. A question about starting is not a go: start only
+  on an explicit go, and that go covers only the packages just listed.
+- **The main agent orchestrates, subagents do the work.** The main agent plans, briefs, reviews and
+  reports, and may read the repository and the pull request state to do so. Every change is made
+  by subagents, small jobs included, launched in parallel when the work is independent.
+- **Fit the subagent to the task.** Choose each subagent's model and reasoning effort from the
+  complexity and length of its task: a small model at low effort for mechanical changes, the most
+  capable model for security code (sign-in, allow-list), written tests first and reviewed by a
+  second, independent subagent.
+- **The maintainer releases.** Never merge, tag, publish or open the next pull request without an
+  explicit instruction, including when the maintainer is away.
