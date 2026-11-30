@@ -92,6 +92,19 @@ async def server_facts(cassette: Path) -> tuple[str | None, list[Any]]:
         return mcp.instructions, await mcp.list_tools()
 
 
+async def test_the_eval_server_offers_no_store_settings_tool_and_does_not_name_it(
+    cassette: Path,
+) -> None:
+    # The tool would change every eval prompt and let a run write the user's store preference.
+    async with open_replay_session(cassette)() as session:
+        names = {tool.name for tool in await session.server.list_tools()}
+        instructions = session.instructions or ""
+
+    assert "store_settings" not in names
+    assert "store_settings" not in instructions
+    assert "most_amended_laws" in names
+
+
 async def test_a_two_step_tool_conversation_ends_graded_correct(cassette: Path) -> None:
     model = StubModel(tool_turn("t1", "read_article", READ_ARTICLE), final("42"))
 

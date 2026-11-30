@@ -117,6 +117,7 @@ _TOOL_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "delete_saved_search",
         ),
     ),
+    ("store", ("store_settings",)),
 )
 
 SAVED_SEARCH_TOOLS: frozenset[str] = frozenset(dict(_TOOL_GROUPS)["saved"])
@@ -147,11 +148,13 @@ _LABELS: dict[Language, dict[str, str]] = {
         "group_gazette": "The daily gazette",
         "group_citations": "Citations",
         "group_saved": "Saved searches",
+        "group_store": "The local store",
         "group_other": "Other tools",
         "note_saved": (
             "Available only when the server runs locally or when you are signed in. Saved "
             "searches belong to one person; nothing is sent automatically."
         ),
+        "note_store": "Available only when the server runs locally.",
         "static_resources": "Static resources",
         "resource_templates": "Resource templates",
         "uri": "URI",
@@ -203,12 +206,14 @@ _LABELS: dict[Language, dict[str, str]] = {
         "group_gazette": "El diario oficial día a día",
         "group_citations": "Citas",
         "group_saved": "Búsquedas guardadas",
+        "group_store": "El almacén local",
         "group_other": "Otras herramientas",
         "note_saved": (
             "Disponibles solo cuando el servidor se ejecuta en local o con la sesión iniciada. "
             "Las búsquedas guardadas pertenecen a una persona; no se envía nada de forma "
             "automática."
         ),
+        "note_store": "Disponible solo cuando el servidor se ejecuta en local.",
         "static_resources": "Recursos estáticos",
         "resource_templates": "Plantillas de recursos",
         "uri": "URI",
@@ -382,7 +387,9 @@ async def collect_components_async() -> list[Component]:
     nothing touches the disk, and only its listing methods are called: its lifespan, which would
     create the BOE client, never runs, so there is no network access.
     """
-    # ``settings=None`` is the stdio (local) mode, the one that exposes all 36 entries.
+    # ``settings=None`` is the stdio (local) mode, the one that exposes all 37 entries; with no
+    # client and no ``data_store`` injected it builds its own store, so ``store_settings`` is
+    # listed too (nothing is built: the lifespan never runs).
     server = create_server(store=SavedSearchStore.in_directory(None))
     components: list[Component] = [
         Component(
@@ -655,7 +662,8 @@ def _sections(
             entries = [by_name[n] for n in names if n in by_name]
             placed.update(c.name for c in entries)
             if entries:
-                note = labels["note_saved"] if group == "saved" else None
+                # A group whose tools exist only in some modes says so (``note_<group>``).
+                note = labels.get(f"note_{group}")
                 sections.append((labels[f"group_{group}"], note, entries))
         other = sorted((c for c in components if c.name not in placed), key=lambda c: c.name)
         if other:

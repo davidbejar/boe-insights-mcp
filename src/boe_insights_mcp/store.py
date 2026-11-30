@@ -71,6 +71,7 @@ __all__ = [
     "StoredAnalysis",
     "create_store",
     "duckdb_installed",
+    "make_private_directories",
     "resolve_store",
     "stamp_text",
 ]
@@ -800,8 +801,11 @@ def _create_schema(connection: Connection) -> None:
     )
 
 
-def _make_private_directories(directory: Path) -> None:
-    """Create ``directory`` and the missing parents, each with mode 0o700."""
+def make_private_directories(directory: Path) -> None:
+    """Create ``directory`` and the missing parents, each with mode 0o700; raises ``OSError``.
+
+    Shared with ``storechoice``, whose preference file lives in the same directory.
+    """
     # The same as ``searchstore._make_private_directories``: ``mkdir(parents=True, mode=...)``
     # applies the mode to the last directory only, and the umask can narrow it further. A
     # directory that already exists is not changed: it may be the operator's, shared with others.
@@ -1285,7 +1289,7 @@ class DuckDBStore:
             if read_only:
                 raise _NoFile
             try:
-                _make_private_directories(self._directory)
+                make_private_directories(self._directory)
             except OSError as error:
                 raise _Unusable(f"cannot create {self._directory}: {error}") from error
         connection = self._open(read_only, deadline)

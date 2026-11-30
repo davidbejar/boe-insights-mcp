@@ -104,6 +104,10 @@ source_hash = "0ddf60cfcb05"
 summary = "Elimina una búsqueda guardada. No se puede deshacer."
 source_hash = "c625dcb1830f"
 
+[tools.store_settings]
+summary = "Muestra el almacén local en el que el servidor conserva entre sesiones los datos descargados del BOE (el catálogo y los datos de modificaciones), o lo activa o desactiva. Desactivarlo no borra nada. La elección se recuerda para los siguientes arranques, salvo que `BOE_INSIGHTS_STORE` la fije."
+source_hash = "77d2c32bfb93"
+
 # --- Recursos -----------------------------------------------------------------------------------
 
 [resources.saved_searches]

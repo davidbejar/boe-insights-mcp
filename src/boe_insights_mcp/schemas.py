@@ -82,6 +82,9 @@ __all__ = [
     "SearchCheck",
     "SearchLegislationResult",
     "SpikeContribution",
+    "StoreSettingsResult",
+    "StoreSkips",
+    "StoreSwitchValue",
     "StructureItem",
     "TopDepartmentsResult",
     "TopicSpec",
@@ -1250,4 +1253,51 @@ class AmendmentChainResult(_Output):
         "'amendments'; see note. Use include='all' to see them.",
     )
     note: str | None = Field(default=None, description="What to do when not complete.")
+    provenance: Provenance
+
+
+# --- store_settings ------------------------------------------------------------------------------
+
+# The on/off values of ``store_settings`` and of ``BOE_INSIGHTS_STORE``: the same words, so the
+# model and the operator name a state the same way.
+StoreSwitchValue = Literal["on", "off"]
+
+
+class StoreSkips(_Output):
+    """Store operations skipped since the store was last switched on in this server."""
+
+    reads_skipped: int
+    writes_dropped: int
+    queue_full: int = Field(description="Skipped because too many operations were waiting.")
+    timed_out: int = Field(
+        description="Skipped after waiting too long, usually for another process using the file."
+    )
+    failed: int
+
+
+class StoreSettingsResult(_Output):
+    """The local store of downloaded BOE data: its state, and whether this call changed it."""
+
+    active: bool = Field(description="Whether the store is in use now.")
+    reason: str = Field(description="Why it is on or off.")
+    changed: bool = Field(description="True when this call switched the store.")
+    environment: StoreSwitchValue | None = Field(
+        description="BOE_INSIGHTS_STORE as the operator set it; it overrides this tool."
+    )
+    remembered: StoreSwitchValue | None = Field(
+        description="The choice kept for later server starts; null when none is kept."
+    )
+    duckdb_installed: bool = Field(description="Whether the optional duckdb extra is installed.")
+    path: str | None = Field(description="The store's file.")
+    laws_with_amendment_data: int | None = Field(
+        description="Laws whose amendment data is stored; null when off or unreadable."
+    )
+    catalogue_rows: int | None = Field(
+        description="Laws in the stored copy of the catalogue; null when off or unreadable."
+    )
+    catalogue_replaced_at: datetime | None = Field(
+        description="When the stored catalogue was last replaced (UTC)."
+    )
+    skipped: StoreSkips | None = Field(description="Null when the store is off.")
+    note: str | None = None
     provenance: Provenance

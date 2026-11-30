@@ -11,12 +11,14 @@ or :mod:`boe_insights_mcp.articles` and turns client errors into messages the mo
 gazette tools ``get_daily_summary`` and ``scan_gazette``, ``verify_citation``,
 ``explore_amendment_chain`` and the five saved-search tools ``save_search``,
 ``list_saved_searches``, ``check_saved_searches``, ``edit_saved_search`` and
-``delete_saved_search``, left out when the server is open over HTTP); it also registers the
-resources and prompts of ``resources`` and ``prompts``.
+``delete_saved_search``, left out when the server is open over HTTP, and ``store_settings``, only
+on a local server that builds its own store); it also registers the resources and prompts of
+``resources`` and ``prompts``.
 ``main`` starts it over stdio, or over HTTP when asked (see ``launch``).
 Layering: tool functions here -> use cases in ``legislation``, ``articles``, ``trends``,
-``gazette``, ``citations``, ``amendment_chains`` and ``saved_searches`` -> ``client`` (and
-``catalogue`` for the trend tools and the chain explorer, ``searchstore`` for saved searches).
+``gazette``, ``citations``, ``amendment_chains``, ``saved_searches`` and ``storechoice`` ->
+``client`` (and ``catalogue`` for the trend tools and the chain explorer, ``searchstore`` for saved
+searches, ``store`` and ``storework`` for the optional on-disk store).
 This is also where the cache, rate limiter, client, catalogue store, saved-search store and the
 optional on-disk store (``store``, held by ``storework.StoreHolder``) are created, in the lifespan.
 The tool docstrings, ``Field`` descriptions and ``_INSTRUCTIONS_*`` are sent to the language model,
@@ -25,6 +27,7 @@ so they are model-facing text; explanations for human readers live in ``#`` comm
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import os
 import sys
@@ -51,6 +54,7 @@ from boe_insights_mcp import (
     prompts,
     resources,
     saved_searches,
+    storechoice,
     trends,
 )
 from boe_insights_mcp import citations as citation_checks
@@ -70,6 +74,7 @@ from boe_insights_mcp.legislation import (
     ScopeFilter,
 )
 from boe_insights_mcp.login import AllowListedGitHubProvider, redirect_patterns
+from boe_insights_mcp.owner import in_http_request
 from boe_insights_mcp.query import SortField
 from boe_insights_mcp.ratelimit import RateLimiter
 from boe_insights_mcp.schemas import (
@@ -94,6 +99,8 @@ from boe_insights_mcp.schemas import (
     SaveSearchResult,
     ScanGazetteResult,
     SearchLegislationResult,
+    StoreSettingsResult,
+    StoreSwitchValue,
     TopDepartmentsResult,
     TopicSpec,
     VerifyCitationResult,
@@ -101,6 +108,7 @@ from boe_insights_mcp.schemas import (
 from boe_insights_mcp.searchstore import SavedSearchStore
 from boe_insights_mcp.settings import Settings
 from boe_insights_mcp.store import NullStore, Store, create_store
+from boe_insights_mcp.storechoice import StoreSwitch
 from boe_insights_mcp.storework import StoreHolder
 from boe_insights_mcp.trends import DateBasis, GroupBy, TrendFilters
 
@@ -131,6 +139,12 @@ _INSTRUCTIONS_SAVED_SEARCHES = (
     "live on the server and nothing is sent automatically: when the user asks what is new, call "
     "check_saved_searches and repeat it while complete is false. "
 )
+# The one sentence about the store switch, kept apart for the same reason: only a local server
+# that builds its own store has the tool (see ``_Mode.store_settings``).
+_INSTRUCTIONS_STORE = (
+    "store_settings shows or switches the local store of downloaded data; call it only when the "
+    "user asks. "
+)
 _INSTRUCTIONS_TAIL = (
     "Resources and prompts only mirror these tools. The status of a law is derived from BOE "
     "flags, so treat it as an indication. When quoting results, pass on the attribution "
@@ -160,6 +174,12 @@ _LISTS = ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_h
 _CHANGES = ToolAnnotations(
     read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False
 )
+# ``store_settings`` changes state only when given a value; repeating it changes nothing more
+# (idempotent); switching off keeps the file and switching on loses nothing, so it is not
+# destructive; it reads and writes only this machine's files (closed world).
+_SETTINGS = ToolAnnotations(
+    read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+)
 
 
 async def _guard(call: Awaitable[_T], tool: str) -> _T:
@@ -179,7 +199,8 @@ def _build_cache(settings: Settings) -> Cache:
 def _build_store(config: Settings, *, remembered: bool | None = None) -> Store:
     """The on-disk store ``config`` asks for; ``store.NullStore`` when it is off. Never raises.
 
-    ``remembered`` is the operator's remembered on/off choice, which nothing records yet.
+    ``remembered`` is the choice ``store_settings`` remembered (``storechoice``), for a local
+    server; ``None`` when there is none or it is not consulted (over HTTP).
     """
     return create_store(config, remembered=remembered)
 
@@ -190,13 +211,15 @@ def _lifespan(
     store: SavedSearchStore | None,
     remote: bool,
     data_store: Store | None = None,
+    store_settings: bool = False,
 ) -> Any:
     """Build the server lifespan, which makes the client and the saved-search store available.
 
     An injected client or store is used as it is and never closed. Otherwise the cache, limiter,
     client and store are created when the server starts and closed when it stops. The optional
     on-disk store (``data_store``) is the injected one, else ``NullStore`` with an injected
-    client, else the one the settings ask for.
+    client, else the one the settings ask for. With ``store_settings`` (``_Mode.store_settings``)
+    the remembered choice is read first and a ``storechoice.StoreSwitch`` is provided too.
     """
     # Why a lifespan: the client owns long-lived state (an HTTP connection pool, the disk cache,
     # the rate limiter's timing) that every tool call must share. Creating it per call would
@@ -206,7 +229,7 @@ def _lifespan(
 
     @lifespan
     async def client_lifespan(server: FastMCP) -> AsyncIterator[dict[str, Any]]:
-        """Provide ``{"client", "catalogue", "searches", "remote", "data_store"}`` while running."""
+        """Provide the client, catalogue, searches, remote flag, store holder and store switch."""
         # An injected client (tests) needs no settings, so the environment is not read.
         config = (
             (settings if settings is not None else Settings.from_env()) if client is None else None
@@ -224,10 +247,27 @@ def _lifespan(
         # The same rule for the on-disk store: with an injected client (tests, and the evals,
         # which replay recorded answers) it is off unless one is injected, so neither can read
         # or write the user's store. Building it creates nothing on disk (``create_store``).
+        # The remembered choice is read only where the switch exists: over HTTP the operator's
+        # ``BOE_INSIGHTS_STORE`` (or the default) decides alone, and nothing a local session
+        # remembered in a shared directory changes what a remote server does. The transport is
+        # checked again on the settings actually used, which ``from_env`` may have produced.
+        switchable = store_settings and config is not None and config.transport == "stdio"
+        remembered = (
+            await asyncio.to_thread(storechoice.read_remembered, config.store_dir)
+            if switchable and config is not None
+            else None
+        )
         holder = StoreHolder(
             data_store
             if data_store is not None
-            else (_build_store(config) if config is not None else NullStore())
+            else (
+                _build_store(config, remembered=remembered) if config is not None else NullStore()
+            )
+        )
+        switch = (
+            StoreSwitch(config, holder, remembered=remembered)
+            if switchable and config is not None and data_store is None
+            else None
         )
         try:
             if config is None:
@@ -239,6 +279,7 @@ def _lifespan(
                     "searches": searches,
                     "remote": remote,
                     "data_store": holder,
+                    "store_switch": switch,
                 }
                 return
             cache = _build_cache(config)
@@ -258,6 +299,7 @@ def _lifespan(
                         "searches": searches,
                         "remote": remote,
                         "data_store": holder,
+                        "store_switch": switch,
                     }
             finally:
                 await cache.close()
@@ -301,6 +343,22 @@ def _catalogue(ctx: Context) -> CatalogueStore:
 def _data_store(ctx: Context) -> StoreHolder:
     """Return the holder of the optional on-disk store that the lifespan stored in the context."""
     return ctx.lifespan_context["data_store"]
+
+
+def _store_switch(ctx: Context) -> StoreSwitch:
+    """Return the store switch of a local server; raises ``ToolError`` anywhere else."""
+    # The tool is not registered over HTTP at all (``_Mode.store_settings``). But a server built
+    # as local can still be served over HTTP (``fastmcp run module:create_server`` with an HTTP
+    # transport), so, as for the saved-search owner (``owner.current_owner``), the transport of
+    # the request itself has the last word. It also refuses on a server that does not own its
+    # store. Either way it refuses before reading or writing anything.
+    switch = ctx.lifespan_context.get("store_switch")
+    if _remote(ctx) or in_http_request() or switch is None:
+        raise ToolError(
+            "store_settings is unavailable (not_supported, not retryable): it works only on a "
+            "local server that manages its own store."
+        )
+    return switch
 
 
 # The tool functions below are plain module-level coroutines. Their docstrings, parameter
@@ -1226,6 +1284,22 @@ async def delete_saved_search(
     )
 
 
+async def store_settings(
+    ctx: Context,
+    switch: Annotated[
+        StoreSwitchValue | None,
+        Field(description="'on' or 'off' to switch the store; omit to only report."),
+    ] = None,
+) -> StoreSettingsResult:
+    """Show the local store that keeps downloaded BOE data (the catalogue and amendment data)
+    between sessions, or switch it on or off. Switching off deletes nothing. Call it only when the
+    user asks about the store.
+    """
+    # Not ``_guard``ed against BOE errors because it makes no BOE request; it never raises for a
+    # store or file problem either (``storechoice``), so only ``_store_switch`` can refuse.
+    return await storechoice.store_settings(_store_switch(ctx), switch)
+
+
 # (function, display title). Registered by ``create_server`` in this order.
 _TOOLS: tuple[tuple[Callable[..., Awaitable[Any]], str], ...] = (
     (search_legislation, "Search Spanish legislation"),
@@ -1257,13 +1331,19 @@ _SAVED_SEARCH_TOOLS: tuple[tuple[Callable[..., Awaitable[Any]], str], ...] = (
     (delete_saved_search, "Delete a saved search"),
 )
 
-# Every tool is ``_READ_ONLY`` unless it is listed here: only the saved-search tools differ.
+# Registered last, and only on a local server that builds its own store (see ``_Mode``).
+_STORE_TOOLS: tuple[tuple[Callable[..., Awaitable[Any]], str], ...] = (
+    (store_settings, "Show or switch the local store"),
+)
+
+# Every tool is ``_READ_ONLY`` unless it is listed here: the saved-search and store tools differ.
 _ANNOTATIONS: dict[Callable[..., Awaitable[Any]], ToolAnnotations] = {
     save_search: _SAVES,
     list_saved_searches: _LISTS,
     check_saved_searches: _SAVES,
     edit_saved_search: _CHANGES,
     delete_saved_search: _CHANGES,
+    store_settings: _SETTINGS,
 }
 
 # FastMCP's default is ["user"], which grants write access to the profile. This server needs only
@@ -1292,24 +1372,44 @@ class _Mode:
     * open HTTP: anyone who can reach the port, so there is no one to own a saved search and
       the saved-search tools, resource and instructions are left out;
     * signed-in HTTP: a verified GitHub user on the allow-list, rows owned by their id.
+
+    Independently, a server either builds its own on-disk store from its settings or is given
+    one (or a client, which implies the null store): tests and the evals are given theirs.
     """
 
     remote: bool
     """Served over HTTP, signed in or not: owners must come from a token, never ``local``."""
     signed_in: bool
     """HTTP with an authentication provider in effect."""
+    builds_store: bool = False
+    """The store comes from the settings (and the remembered choice), not from the caller."""
 
     @classmethod
-    def of(cls, settings: Settings | None, auth: AuthProvider | None) -> _Mode:
+    def of(
+        cls, settings: Settings | None, auth: AuthProvider | None, *, builds_store: bool = False
+    ) -> _Mode:
         """The mode of a server with these settings and authentication provider."""
         remote = settings is not None and settings.transport == "http"
         # An authentication provider means nothing over stdio, which has no HTTP layer.
-        return cls(remote=remote, signed_in=remote and auth is not None)
+        return cls(remote=remote, signed_in=remote and auth is not None, builds_store=builds_store)
 
     @property
     def saved_searches(self) -> bool:
         """Whether saved searches exist: they need to know whose they are."""
         return not self.remote or self.signed_in
+
+    @property
+    def store_settings(self) -> bool:
+        """Whether ``store_settings`` exists: local only, and only over a store of our own.
+
+        The one predicate for the tool, its instruction sentence, reading the remembered choice
+        and the switch in the lifespan. Over HTTP a caller is someone else: they must never write
+        a file on the host or switch a store that other users share, so the tool does not exist
+        there, signed in or not. A server given its store (tests, and the evals, which must not
+        see a tool that would change every prompt and write the user's preference) has nothing of
+        its own to switch.
+        """
+        return not self.remote and self.builds_store
 
 
 def create_server(
@@ -1326,18 +1426,20 @@ def create_server(
     the environment) when the server starts. An injected ``client`` or ``store`` is used as it
     is and left open; with an injected client and no store, saved searches live in memory.
     ``data_store`` is the optional on-disk store (``store``); with an injected client and none
-    given it is off (``NullStore``), otherwise ``settings`` decide.
+    given it is off (``NullStore``), otherwise ``settings`` decide. ``store_settings`` exists only
+    on a local server given neither a client nor a ``data_store`` (see ``_Mode.store_settings``).
     ``settings`` (stdio when ``None``) and ``auth`` choose the mode (see ``_Mode``); with ``auth``
     over HTTP, only the users of ``settings.allowed_users`` may use anything.
     """
-    mode = _Mode.of(settings, auth)
+    mode = _Mode.of(settings, auth, builds_store=client is None and data_store is None)
     # ``mask_error_details=True``: see ``_guard``.
     server = FastMCP(
         "boe-insights",
         instructions=_INSTRUCTIONS_HEAD
         + (_INSTRUCTIONS_SAVED_SEARCHES if mode.saved_searches else "")
+        + (_INSTRUCTIONS_STORE if mode.store_settings else "")
         + _INSTRUCTIONS_TAIL,
-        lifespan=_lifespan(client, settings, store, mode.remote, data_store),
+        lifespan=_lifespan(client, settings, store, mode.remote, data_store, mode.store_settings),
         mask_error_details=True,
         auth=auth if mode.signed_in else None,
         website_url=WEBSITE_URL,
@@ -1357,7 +1459,11 @@ def create_server(
         server.add_middleware(
             AuthMiddleware(auth=allow_check(AllowList.parse(settings.allowed_users)))
         )
-    for function, title in (*_TOOLS, *(_SAVED_SEARCH_TOOLS if mode.saved_searches else ())):
+    for function, title in (
+        *_TOOLS,
+        *(_SAVED_SEARCH_TOOLS if mode.saved_searches else ()),
+        *(_STORE_TOOLS if mode.store_settings else ()),
+    ):
         server.tool(function, title=title, annotations=_ANNOTATIONS.get(function, _READ_ONLY))
     launch.register_health(server)
     resources.register(server, with_saved_searches=mode.saved_searches)
