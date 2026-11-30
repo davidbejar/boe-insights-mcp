@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -153,6 +154,15 @@ async def test_settings_with_the_store_on_build_the_duckdb_store_and_create_noth
         assert current.path == tmp_path / "store" / "store.duckdb"
 
     assert not (tmp_path / "store").exists()  # nothing was written, so nothing was created
+
+
+def test_the_developers_shell_does_not_reach_the_tests() -> None:
+    # ``tests/conftest.py`` clears these, and redirects the platform cache folder too.
+    for variable in ("BOE_INSIGHTS_STORE", "BOE_INSIGHTS_STORE_DIR", "BOE_INSIGHTS_CACHE_DIR"):
+        assert variable not in os.environ
+    real_cache = Path(platformdirs.user_cache_dir("boe-insights-mcp"))
+    assert Settings().cache_dir != real_cache
+    assert Settings.from_env({}).cache_dir != real_cache
 
 
 def test_tests_never_point_at_the_real_store_directory() -> None:

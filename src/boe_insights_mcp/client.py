@@ -207,6 +207,35 @@ class FetchedAnalysis:
     fetch_number: int | None
     """The number of the request that produced it, comparable with ``fetches_started``;
     ``None`` when the cache served it (a cache entry records no time)."""
+    age: str | None = None
+    """The response's ``Age`` header as sent; ``None`` when absent or when the cache served it."""
+
+    @property
+    def front_cached(self) -> bool:
+        """Whether a cache in front of the BOE says it held the response (``Age`` above 0).
+
+        An ``Age`` that is not a whole number of seconds counts as held: nothing proves it fresh.
+        """
+        if self.age is None:
+            return False
+        text = self.age.strip()
+        return not (text.isdigit() and int(text) == 0)
+
+
+@dataclass(frozen=True)
+class _Download:
+    """A body as the BOE sent it, with the response's ``Age`` header (``None`` when absent)."""
+
+    body: bytes
+    age: str | None
+
+
+@dataclass(frozen=True)
+class _Origin:
+    """Which fetch produced a body: its number and its response's ``Age`` header."""
+
+    number: int
+    age: str | None
 
 
 @dataclass
@@ -218,7 +247,7 @@ class _Flight:
     which this client started fetches (see ``BoeClient.fetches_started``).
     """
 
-    task: asyncio.Task[bytes]
+    task: asyncio.Task[_Download]
     number: int
     waiters: int = 0
 
@@ -479,7 +508,7 @@ class BoeClient:
                 "The analysis could not be read (remembered from an earlier request)"
             )
         try:
-            analysis, number = await self._resolve_numbered(
+            analysis, origin = await self._resolve_numbered(
                 cached,
                 key,
                 f"{self._base_url}{path}",
@@ -498,7 +527,9 @@ class BoeClient:
             )
             await self._cache.set(key, marker, ANALYSIS_FAILURE_TTL)
             raise
-        return FetchedAnalysis(analysis=analysis, fetch_number=number)
+        if origin is None:
+            return FetchedAnalysis(analysis=analysis, fetch_number=None)
+        return FetchedAnalysis(analysis=analysis, fetch_number=origin.number, age=origin.age)
 
     async def read_catalogue_stamp(self) -> datetime | None:
         """When the cached catalogue pages were downloaded, or ``None`` when no stamp is cached.
@@ -774,8 +805,8 @@ class BoeClient:
         ttl: float,
         build: Callable[[bytes], _T],
         accept: str,
-    ) -> tuple[_T, int | None]:
-        """:meth:`_resolve`, and the number of the fetch behind the body (``None``: the cache)."""
+    ) -> tuple[_T, _Origin | None]:
+        """:meth:`_resolve`, and the fetch behind the body (``None``: the cache served it)."""
         if cached is not None:
             try:
                 result = _parse(cached, build)
@@ -788,8 +819,8 @@ class BoeClient:
             else:
                 self._cache_hits += 1
                 return result, None
-        body, number = await self._fetch_shared(key, url, params, ttl, build, accept)
-        return _parse(body, build), number
+        body, origin = await self._fetch_shared(key, url, params, ttl, build, accept)
+        return _parse(body, build), origin
 
     async def _fetch_shared(
         self,
@@ -799,10 +830,11 @@ class BoeClient:
         ttl: float,
         build: Callable[[bytes], _T],
         accept: str,
-    ) -> tuple[bytes, int]:
+    ) -> tuple[bytes, _Origin]:
         """Fetch and cache a body once for all concurrent callers of ``key`` (single flight).
 
-        Returns the body and the fetch's number (see :attr:`fetches_started`).
+        Returns the body and its origin: the fetch's number (see :attr:`fetches_started`) and the
+        response's ``Age`` header.
 
         The fetch runs in its own task, so cancelling one caller leaves the others unharmed; it
         is cancelled only when no caller is left waiting. The entry is removed when it ends.
@@ -825,7 +857,8 @@ class BoeClient:
             task.add_done_callback(lambda done, flight=flight: self._land(key, flight, done))
         flight.waiters += 1
         try:
-            return await asyncio.shield(flight.task), flight.number
+            download = await asyncio.shield(flight.task)
+            return download.body, _Origin(flight.number, download.age)
         finally:
             flight.waiters -= 1
             if flight.waiters == 0 and not flight.task.done():
@@ -842,7 +875,7 @@ class BoeClient:
         if self._flights.get(key) is flight:
             del self._flights[key]
 
-    def _land(self, key: str, flight: _Flight, task: asyncio.Task[bytes]) -> None:
+    def _land(self, key: str, flight: _Flight, task: asyncio.Task[_Download]) -> None:
         """Done callback: drop the flight and mark its error as seen (waiters re-raise it)."""
         self._forget(key, flight)
         if not task.cancelled():
@@ -858,16 +891,18 @@ class BoeClient:
         ttl: float,
         build: Callable[[bytes], _T],
         accept: str,
-    ) -> bytes:
-        """Download the body, check that it parses, cache it and return it."""
-        body = await self._request(url, params, accept)
-        _parse(body, build)  # validate before caching
-        await self._cache.set(key, body, ttl)
-        return body
+    ) -> _Download:
+        """Download the body, check that it parses, cache it and return it with its ``Age``."""
+        download = await self._request(url, params, accept)
+        _parse(download.body, build)  # validate before caching
+        # Only the body is cached, as before: the ``Age`` matters to the caller of this fetch
+        # (the optional store, api-notes 9), and a body served from our cache has none to give.
+        await self._cache.set(key, download.body, ttl)
+        return download
 
     async def _request(
         self, url: str, params: Mapping[str, str | int] | None, accept: str
-    ) -> bytes:
+    ) -> _Download:
         """GET ``url`` and return the body, retrying transient failures within the budget."""
         # ``total_timeout`` bounds the whole call, so a caller (and the model behind it) is never
         # left waiting minutes on retries. The deadline is checked before each attempt, caps each
@@ -898,7 +933,7 @@ class BoeClient:
                     )
                 else:
                     if response.status_code == 200:
-                        return body
+                        return _Download(body, response.headers.get("Age"))
                     failure = _error_for(response, body)
                     delay = _retry_after(response)
             if not failure.retryable or attempt == self._max_retries:

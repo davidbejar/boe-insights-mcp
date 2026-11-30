@@ -5,7 +5,8 @@ that ``catalogue.CatalogueStore`` downloads, with every ``models.LawSummary`` fi
 update stamp (``fecha_actualizacion``, ``yyyymmddTHHMMSSZ``). The amendment data of a law is its
 parsed ``/analisis`` (``models.LawAnalysis``), kept with the update stamp the caller saw for that
 law at or before the fetch and with the time of the fetch (``analyses`` and ``law_references``).
-A stored analysis is handed back only while its stamp equals the caller's current one.
+A stored analysis is handed back only while its stamp equals the caller's current one, and is
+never replaced by one with an older stamp.
 
 It sits beside the HTTP cache (``cache``) and the saved-searches file (``searchstore``) and
 replaces neither. It is a cache: losing it costs requests, never data. Everything about it is
@@ -14,10 +15,13 @@ caller); a store that cannot work answers "not stored", drops writes, logs and c
 
 Two backends share the :class:`Store` protocol, as the two caches share ``cache.Cache``:
 :class:`NullStore` (off: stores nothing) and :class:`DuckDBStore`. :func:`resolve_store` is the
-pure on/off rule and :func:`create_store` the factory ``server`` will call with ``settings``.
-``duckdb`` is an optional extra, so it is imported lazily and only here. Nothing calls this module
-yet; the tools are wired to it in a later increment. Every DuckDB access of the process must go
-through this module (see ``_Lane``), including the SQL a later increment runs over the tables.
+pure on/off rule and :func:`create_store` the factory the ``server`` lifespan calls with
+``settings`` (and ``storechoice.StoreSwitch`` when the store is switched on at run time).
+``duckdb`` is an optional extra, so it is imported lazily and only here. The server uses the store
+through ``storework``: the catalogue table is filled after each download, and
+``most_amended_laws`` and ``explore_amendment_chain`` read and fill the analyses. Every DuckDB
+access of the process must go through this module (see ``_Lane``), including any SQL run over the
+tables later.
 
 The file-locking facts this design relies on were measured on this project's target platform and
 are recorded in ``docs/api-notes.md``, section "DuckDB file locking"; the comments below cite it.
@@ -295,9 +299,10 @@ class Store(Protocol):
 
         ``stamp`` must be the law's update stamp as seen in the catalogue at or before the fetch,
         never one read after it (api-notes, "Verified after the probe of 2026-11-30": a later
-        stamp could pair a new stamp with an old analysis). ``None`` stores nothing. Returns
-        whether it was stored; ``False`` for a write that had already started when its caller
-        stopped waiting does not exclude that it still lands afterwards (whole, never half).
+        stamp could pair a new stamp with an old analysis). ``None`` stores nothing, and so does
+        a stamp older than the one already stored for the law. Returns whether it was stored;
+        ``False`` for a write that had already started when its caller stopped waiting does not
+        exclude that it still lands afterwards (whole, never half).
         """
         ...
 
@@ -643,8 +648,22 @@ def _rebuild(
 
 def _write_analysis(
     connection: Connection, law_id: str, stamp: str, fetched_at: datetime, analysis: LawAnalysis
-) -> None:
-    """Replace everything stored for ``law_id`` by ``analysis``."""
+) -> bool:
+    """Replace everything stored for ``law_id`` by ``analysis``, unless a newer stamp is stored.
+
+    Returns whether it was written.
+    """
+    # A call working from an older catalogue (another process, or a snapshot a day old) would
+    # otherwise put its older stamp back over a newer one, and every call on the newer catalogue
+    # would then pay a request to undo it. The stamp text is ``yyyymmddTHHMMSSZ`` in UTC, so
+    # comparing the text compares the times. Checked in the write's own transaction, which holds
+    # the file's only write lock, so no other writer can slip in between.
+    connection.execute(
+        "SELECT count(*) FROM main.analyses WHERE law_id = ? AND update_stamp > ?", [law_id, stamp]
+    )
+    (newer,) = connection.fetchone()
+    if newer:
+        return False
     connection.execute("DELETE FROM main.law_references WHERE law_id = ?", [law_id])
     connection.execute("DELETE FROM main.analyses WHERE law_id = ?", [law_id])
     connection.execute(
@@ -659,6 +678,7 @@ def _write_analysis(
     )
     if analysis.earlier or analysis.later:
         connection.execute(_INSERT_REFERENCES, _reference_columns(law_id, analysis))
+    return True
 
 
 def _replace_catalogue(
@@ -1127,9 +1147,11 @@ class DuckDBStore:
         result = await self._run(
             "write",
             lambda connection: _write_analysis(connection, law_id, text, fetched_at, analysis),
-            absent=None,
+            absent=False,
         )
-        return result is not _SKIPPED
+        # ``False`` from the body is a newer stamp already stored: not written, and not a failure
+        # (nothing is counted as skipped).
+        return result is True
 
     async def status(self) -> StoreStatus:
         """What the file holds and what was skipped; counts are ``None`` when unavailable.

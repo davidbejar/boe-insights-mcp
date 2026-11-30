@@ -294,6 +294,7 @@ class NumberingClient:
         self.joins: dict[str, int] = {}
         self.fetches_started = 7  # requests of earlier calls (the catalogue pages among them)
         self.requested: list[str] = []
+        self.ages: dict[str, str] = {}  # the ``Age`` header a law's response carries
 
     async def has_cached_analysis(self, law_id: str) -> bool:
         return law_id in self.cached
@@ -311,7 +312,7 @@ class NumberingClient:
             number = self.fetches_started
             self.requested.append(law_id)
         self.cached.add(law_id)
-        return FetchedAnalysis(self.analyses[law_id], number)
+        return FetchedAnalysis(self.analyses[law_id], number, age=self.ages.get(law_id))
 
 
 class PlainClient:
@@ -472,3 +473,210 @@ async def test_without_a_store_nothing_is_read_or_queued() -> None:
         assert lookup.stored("A") is None
         assert await lookup.fetch("A") == analysis_named("a")
         assert holder is None or holder.pending == 0
+
+
+# --- the BOE's front cache (api-notes 9) ---------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("age", "stored"),
+    [(None, True), ("0", True), (" 0 ", True), ("52", False), ("soon", False), ("-1", False)],
+)
+async def test_only_a_response_no_front_cache_held_is_stored(age: str | None, stored: bool) -> None:
+    # A front-cached body can predate the stamp listed seconds before the request.
+    client = NumberingClient({"A": analysis_named("a")})
+    if age is not None:
+        client.ages["A"] = age
+    lookup, holder, store = await lookup_over(client, {"A": STAMP})
+
+    assert await lookup.fetch("A") == analysis_named("a")  # used either way
+    await holder.flush()
+
+    assert [law_id for law_id, *_ in store.analyses] == (["A"] if stored else [])
+    await holder.aclose()
+
+
+# --- the memo of confirmed hits ------------------------------------------------------------------
+
+
+class Ticker:
+    """A settable monotonic clock."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+async def test_a_confirmed_hit_is_not_read_again_by_a_later_call() -> None:
+    store = RecordingStore()
+    store.kept["A"] = (analysis_named("a"), STAMP)
+    holder = StoreHolder(store)
+    catalogue = stamped_catalogue({"A": STAMP, "B": STAMP})
+
+    first = AnalysisLookup(NumberingClient({}), holder, catalogue, fetched_at=NOW)
+    await first.look_up(["A", "B"])
+    second = AnalysisLookup(NumberingClient({}), holder, catalogue, fetched_at=NOW)
+    await second.look_up(["A", "B"])
+
+    # The second call asks the store only for B, which was not stored; A comes from the memo.
+    assert store.reads == [[("A", STAMP), ("B", STAMP)], [("B", STAMP)]]
+    assert second.stored("A") == analysis_named("a")
+    await holder.aclose()
+
+
+async def test_a_moved_stamp_makes_a_memo_entry_unreachable() -> None:
+    store = RecordingStore()
+    store.kept["A"] = (analysis_named("a"), STAMP)
+    holder = StoreHolder(store)
+    await AnalysisLookup(
+        NumberingClient({}), holder, stamped_catalogue({"A": STAMP}), fetched_at=NOW
+    ).look_up(["A"])
+
+    later = AnalysisLookup(
+        NumberingClient({}), holder, stamped_catalogue({"A": OTHER_STAMP}), fetched_at=NOW
+    )
+    await later.look_up(["A"])
+
+    assert later.stored("A") is None
+    assert store.reads[-1] == [("A", OTHER_STAMP)]
+    assert holder.remembered("A", STAMP) is None  # dropped, not kept beside the new stamp
+    await holder.aclose()
+
+
+async def test_switching_the_store_forgets_the_memo() -> None:
+    # "Off" must mean that no call uses stored data any more, the memo included.
+    store = RecordingStore()
+    holder = StoreHolder(store)
+    holder.remember("A", STAMP, analysis_named("a"))
+
+    holder.current = NullStore()
+    off = AnalysisLookup(
+        NumberingClient({}), holder, stamped_catalogue({"A": STAMP}), fetched_at=NOW
+    )
+    await off.look_up(["A"])
+    assert off.stored("A") is None
+
+    holder.current = store
+    assert holder.remembered("A", STAMP) is None
+    await holder.aclose()
+
+
+async def test_a_store_that_switched_itself_off_is_bypassed_memo_included() -> None:
+    class Off(RecordingStore):
+        @property
+        def active(self) -> bool:
+            return False
+
+    holder = StoreHolder(RecordingStore())
+    holder.remember("A", STAMP, analysis_named("a"))
+    holder.current = Off()  # as a switch would, so the memo is gone too
+    holder.remember("A", STAMP, analysis_named("a"))  # and nothing is kept while it is off
+    lookup = AnalysisLookup(
+        NumberingClient({}), holder, stamped_catalogue({"A": STAMP}), fetched_at=NOW
+    )
+
+    await lookup.look_up(["A"])
+
+    assert lookup.stored("A") is None
+    await holder.aclose()
+
+
+async def test_the_memo_is_bounded_by_references_and_keeps_what_it_has_when_full(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(storework, "MEMO_MAX_REFERENCES", 10)
+    holder = StoreHolder(RecordingStore())
+    four_refs = LawAnalysis.model_validate(
+        {
+            "later": [
+                {"law_id": f"X{n}", "relation": {"code": "270", "text": "SE MODIFICA"}, "text": "t"}
+                for n in range(4)
+            ]
+        }
+    )
+
+    holder.remember("A", STAMP, four_refs)  # weight 5 (one per reference, one for the law)
+    holder.remember("B", STAMP, four_refs)  # 10: full
+    holder.remember("C", STAMP, analysis_named("c"))  # refused: the first entries stay
+
+    # A call examines laws in the same order every time, so the first entries are the ones the
+    # next call meets first; evicting them for later ones would bring the stall back.
+    assert holder.remembered("A", STAMP) == four_refs
+    assert holder.remembered("B", STAMP) == four_refs
+    assert holder.remembered("C", STAMP) is None
+    await holder.aclose()
+
+
+async def test_memo_entries_expire_and_make_room(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(storework, "MEMO_MAX_REFERENCES", 2)
+    ticker = Ticker()
+    holder = StoreHolder(RecordingStore(), clock=ticker)
+    holder.remember("A", STAMP, analysis_named("a"))
+    holder.remember("B", STAMP, analysis_named("b"))
+
+    ticker.now = storework.MEMO_TTL + 1
+    holder.remember("C", STAMP, analysis_named("c"))
+
+    assert holder.remembered("A", STAMP) is None
+    assert holder.remembered("C", STAMP) == analysis_named("c")
+    await holder.aclose()
+
+
+# --- a store read never outlasts the call --------------------------------------------------------
+
+
+class HangingReads(RecordingStore):
+    """Reads that never answer (a hung file system)."""
+
+    async def read_analyses(
+        self, requests: Sequence[tuple[str, datetime | None]]
+    ) -> dict[str, StoredAnalysis]:
+        self.reads.append(list(requests))
+        await asyncio.Event().wait()
+        raise AssertionError("unreachable")
+
+
+async def test_a_read_is_cut_at_the_time_given_and_counts_as_not_stored() -> None:
+    lookup, holder, store = await lookup_over(NumberingClient({}), {"A": STAMP}, HangingReads())
+
+    await asyncio.wait_for(lookup.look_up(["A"], timeout=0.05), timeout=2)
+
+    assert lookup.stored("A") is None
+    assert len(store.reads) == 1
+    await holder.aclose()
+
+
+# --- closing ------------------------------------------------------------------------------------
+
+
+async def test_closing_passes_on_its_own_cancellation(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A worker that takes its time to stop: closing waits for it, and a cancellation of the
+    # closing itself, arriving meanwhile, must not be swallowed.
+    monkeypatch.setattr(storework, "SHUTDOWN_GRACE", 0.01)
+    release = asyncio.Event()
+    stopping = asyncio.Event()
+
+    class Stubborn(RecordingStore):
+        async def replace_catalogue(self, laws: Sequence[LawSummary]) -> bool:
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                stopping.set()
+                await release.wait()
+                raise
+            return True
+
+    holder = StoreHolder(Stubborn())
+    holder.replace_catalogue_later(catalogue_of("A"))
+    await asyncio.sleep(0)
+    closing = asyncio.create_task(holder.aclose())
+    await stopping.wait()
+
+    closing.cancel()
+    await asyncio.sleep(0)
+    release.set()
+
+    with pytest.raises(asyncio.CancelledError):
+        await closing

@@ -25,8 +25,9 @@ store and to the two use cases; the lookup calls ``client`` for what the store d
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import logging
+import time
+from collections import OrderedDict
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime
@@ -39,6 +40,8 @@ from boe_insights_mcp.store import NullStore, Store
 
 __all__ = [
     "MAX_PENDING_WRITES",
+    "MEMO_MAX_REFERENCES",
+    "MEMO_TTL",
     "SHUTDOWN_GRACE",
     "STORE_READ_CHUNK",
     "AnalysisLookup",
@@ -65,12 +68,36 @@ One read of 100 analyses of about 45 references each took about 30 ms on the dev
 (budget or time) has not read far ahead of where it stopped.
 """
 
+MEMO_MAX_REFERENCES = 20_000
+"""How much the memo of confirmed store hits may hold: one unit per law plus one per reference.
+
+Measured on the recorded analyses (``tracemalloc``, parsed models): about 1.2 KiB per law and 1.25
+KiB per reference (Ley 40/2015, 43 references: 52 KiB; RDL 8/2020, 44: 54 KiB). So this is about
+25 MB at most. All 12 500 laws of the catalogue would take hundreds of MB at their usual 10 to 40
+references, so the memo covers a part: roughly the first 500 to 2 000 laws of a ranking, which is
+the part a repeated call meets first (see :meth:`StoreHolder.remember`).
+"""
+
+MEMO_TTL = 6 * 3600.0
+"""Seconds a memo entry is used; the same lifetime as an analysis in the HTTP cache
+(``client.ANALYSIS_TTL``), which the memo stands in for after a store read."""
+
 SHUTDOWN_GRACE = 2.0
 """Seconds the server waits at shutdown for queued writes before abandoning the rest.
 
 One write takes about 16 ms and a catalogue replacement about 0.3 s (api-notes, "DuckDB file
 locking"), so this lets a normal backlog land without making a stopping server feel stuck.
 """
+
+
+@dataclass(frozen=True)
+class _Memo:
+    """One confirmed store hit: the stamp it matched, the analysis, its weight and its time."""
+
+    stamp: datetime
+    analysis: LawAnalysis
+    weight: int
+    since: float
 
 
 @dataclass(frozen=True)
@@ -88,14 +115,84 @@ class StoreHolder:
     :meth:`aclose` when the server stops.
     """
 
-    def __init__(self, store: Store) -> None:
-        """Hold ``store``; the worker starts with the first write."""
-        self.current: Store = store
-        """The active store. Read at use time; replacing it redirects writes still queued."""
+    def __init__(self, store: Store, *, clock: Callable[[], float] = time.monotonic) -> None:
+        """Hold ``store``; the worker starts with the first write. ``clock`` ages the memo."""
+        self._current: Store = store
+        self._clock = clock
         self._queue: asyncio.Queue[_Job] = asyncio.Queue(MAX_PENDING_WRITES)
         self._worker: asyncio.Task[None] | None = None
         self._closed = False
         self._pending = 0
+        # Laws whose analysis the store has confirmed under a stamp, in the order they came in.
+        self._memo: OrderedDict[str, _Memo] = OrderedDict()
+        self._memo_weight = 0
+
+    @property
+    def current(self) -> Store:
+        """The active store. Read at use time; replacing it redirects writes still queued."""
+        return self._current
+
+    @current.setter
+    def current(self, store: Store) -> None:
+        """Make ``store`` the active one (``storechoice.StoreSwitch``) and forget the memo."""
+        # The memo holds what the previous store confirmed. Switched off, no call may use stored
+        # data any more, the memo included; switched to a new store, it must confirm for itself.
+        self._current = store
+        self._memo.clear()
+        self._memo_weight = 0
+
+    def remembered(self, law_id: str, stamp: datetime) -> LawAnalysis | None:
+        """The analysis the store confirmed for ``law_id`` under exactly ``stamp``, if remembered.
+
+        An entry under another stamp, or older than ``MEMO_TTL``, is dropped and not returned.
+        """
+        entry = self._memo.get(law_id)
+        if entry is None:
+            return None
+        if entry.stamp != stamp or self._clock() - entry.since >= MEMO_TTL:
+            # A moved stamp makes the entry useless for good (stamps are compared for equality,
+            # as by the store); it would otherwise sit in the memo until it expired.
+            self._forget(law_id)
+            return None
+        return entry.analysis
+
+    def remember(self, law_id: str, stamp: datetime, analysis: LawAnalysis) -> None:
+        """Keep a store hit for later calls, if it fits in ``MEMO_MAX_REFERENCES``.
+
+        When it does not fit even after expired entries are dropped, it is not kept.
+        """
+        if not self._current.active:
+            return
+        self._forget(law_id)
+        weight = 1 + len(analysis.earlier) + len(analysis.later)
+        if self._memo_weight + weight > MEMO_MAX_REFERENCES:
+            self._drop_expired()
+        if self._memo_weight + weight > MEMO_MAX_REFERENCES:
+            # Full: the new entry is refused rather than an old one evicted. A ranking examines
+            # its candidates in the same order on every call, so the entries kept first are the
+            # ones the next call meets first. Evicting them for later ones (least recently used)
+            # would, on a set larger than the memo, throw out exactly what the next call needs
+            # first, and repeated calls would stall again (each re-reading the same leading
+            # laws until its time ran out). Entries leave by age, by a moved stamp, or by a
+            # switch of store.
+            return
+        self._memo[law_id] = _Memo(stamp, analysis, weight, self._clock())
+        self._memo_weight += weight
+
+    def _forget(self, law_id: str) -> None:
+        """Drop the memo entry of ``law_id``, if any."""
+        entry = self._memo.pop(law_id, None)
+        if entry is not None:
+            self._memo_weight -= entry.weight
+
+    def _drop_expired(self) -> None:
+        """Drop the memo entries older than ``MEMO_TTL`` (they are in arrival order)."""
+        now = self._clock()
+        while self._memo:
+            law_id, entry = next(iter(self._memo.items()))
+            if now - entry.since < MEMO_TTL:
+                return
+            self._forget(law_id)
 
     @property
     def pending(self) -> int:
@@ -155,12 +252,21 @@ class StoreHolder:
             # that thread dies with it, which leaves the file sound (api-notes, "DuckDB file
             # locking", "Kill").
             worker.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
+            try:
                 await worker
-            # Jobs the worker never reached are dropped; empty the queue so ``pending`` says so.
-            while not self._queue.empty():
-                self._queue.get_nowait()
-                self._done()
+            except asyncio.CancelledError:
+                # The worker's own cancellation ends here. But the same exception also arrives
+                # when this closing is itself cancelled while it waits (a shutdown cut short),
+                # and that one must go on to the caller.
+                current = asyncio.current_task()
+                if current is not None and current.cancelling():
+                    raise
+            finally:
+                # Jobs the worker never reached are dropped; empty the queue so ``pending`` says
+                # so.
+                while not self._queue.empty():
+                    self._queue.get_nowait()
+                    self._done()
 
     def _done(self) -> None:
         """Count one queued write as finished (run, failed or dropped)."""
@@ -169,7 +275,7 @@ class StoreHolder:
 
     def _enqueue(self, label: str, run: Callable[[Store], Awaitable[bool]]) -> None:
         """Queue one write for the worker, or drop it when there is no point or no room."""
-        if self._closed or not self.current.active:
+        if self._closed or not self._current.active:
             # Off (``NullStore``) or switched itself off: nothing to do, not even a task.
             return
         try:
@@ -193,7 +299,7 @@ class StoreHolder:
         while True:
             job = await self._queue.get()
             try:
-                if not await job.run(self.current):
+                if not await job.run(self._current):
                     # Not an error: the store already logged and counted why (locked, off...).
                     _LOG.debug("store %s not done", job.label)
             except Exception:
@@ -266,6 +372,10 @@ class AnalysisLookup:
         # analysis whose request number is above it was requested after the stamps were seen.
         #
         # What is therefore never stored:
+        #   - an analysis whose response a cache in front of the BOE held (``Age`` above 0, or
+        #     unreadable; api-notes 9 and "Verified after the probe of 2026-11-30"): request
+        #     order says nothing about how old such a body is, so it may predate the stamp. It is
+        #     still used for the result, as without a store.
         #   - an analysis the HTTP cache served. ``ANALYSIS_TTL`` keeps it up to 6 hours and the
         #     cache entry records no fetch time (``cache.Cache`` holds bodies only), so it may
         #     predate this snapshot: the law may have changed in between, and the snapshot's
@@ -285,30 +395,56 @@ class AnalysisLookup:
         """Whether looking in the store can find anything (an active store)."""
         return self._store.active
 
-    async def look_up(self, law_ids: Iterable[str]) -> None:
+    async def look_up(self, law_ids: Iterable[str], *, timeout: float | None = None) -> None:
         """Read from the store, in one batch, those of ``law_ids`` not asked about before.
 
-        Only laws with a stamp in the catalogue are asked for, each under that stamp. What is
-        found is then given by :meth:`stored`.
+        Only laws with a stamp in the catalogue are asked for, each under that stamp; a law the
+        holder's memo confirmed under that stamp is taken from there without a read. What is
+        found is then given by :meth:`stored`. The read is abandoned after ``timeout`` seconds
+        (the time the call has left), and then finds nothing.
         """
         if not self._store.active:
             return
+        holder = self._holder
         wanted: list[tuple[str, datetime | None]] = []
         for law_id in law_ids:
             stamp = self._stamps.get(law_id)
             if stamp is None or law_id in self._asked:
                 continue
             self._asked.add(law_id)
-            wanted.append((law_id, stamp))
+            remembered = (
+                holder.remembered(law_id, stamp)
+                if holder is not None and holder.current is self._store
+                else None
+            )
+            if remembered is not None:
+                self._found[law_id] = remembered
+            else:
+                wanted.append((law_id, stamp))
         if not wanted:
             return
         try:
-            found = await self._store.read_analyses(wanted)
+            # The store bounds its own wait (``store.READ_MAX_WAIT``), but a read that has
+            # started is given ``store.STUCK_MARGIN`` more before it is taken to be hung: 5.5 s
+            # in all, longer than the margin the tools keep before their time limit. So the
+            # caller's time left is the real bound. Cancelling the read is safe: the store
+            # withdraws it, or lets it finish on its own thread.
+            found = await asyncio.wait_for(self._store.read_analyses(wanted), timeout)
+        except TimeoutError:
+            _LOG.debug("store read cut short at the call's time limit; reading the BOE instead")
+            return
         except Exception:
             # ``Store`` promises never to raise; one that does is read as holding nothing.
             _LOG.warning("store read failed; reading the BOE instead", exc_info=True)
             return
-        self._found.update({law_id: kept.analysis for law_id, kept in found.items()})
+        for law_id, kept in found.items():
+            self._found[law_id] = kept.analysis
+            stamp = self._stamps.get(law_id)
+            if holder is not None and holder.current is self._store and stamp is not None:
+                # Remembered across calls: a repeated call skips the reads it already made, as
+                # the HTTP cache spares it the requests. Without this, a call whose reads are slow
+                # re-read the same leading laws every time and never got further.
+                holder.remember(law_id, stamp, kept.analysis)
 
     def stored(self, law_id: str) -> LawAnalysis | None:
         """The analysis :meth:`look_up` found for ``law_id`` under its current stamp, if any."""
@@ -330,6 +466,7 @@ class AnalysisLookup:
             and number is not None
             and self._mark is not None
             and number > self._mark
+            and not fetched.front_cached
         ):
             # Queued at once, not at the end of the call: a call cancelled or timed out later
             # keeps what it fetched (a lost write only costs a later request).

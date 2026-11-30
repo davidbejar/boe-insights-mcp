@@ -181,8 +181,9 @@ async def explore_amendment_chain(
         read_before = examined
         if lookup.reads and clock() < deadline:
             # The round's laws are known up front: one store read for all of them (laws outside
-            # the catalogue are left out by the lookup). None starts past the deadline.
-            await lookup.look_up(todo)
+            # the catalogue are left out by the lookup). None starts past the deadline, and a
+            # read is cut at the time left, as in ``trends.most_amended_laws``.
+            await lookup.look_up(todo, timeout=max(0.0, deadline - clock()))
         for target in todo:
             cached = await client.has_cached_analysis(target)
             # The HTTP cache first, as without a store; the store only stands in for a request.

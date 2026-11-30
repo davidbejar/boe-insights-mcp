@@ -167,3 +167,43 @@ async def test_a_remembered_failure_is_raised_again_without_a_request(
         await client.fetch_law_analysis(LAW_ID)
 
     assert route.call_count == 1
+
+
+# --- the front cache's ``Age`` (api-notes 9) -----------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("headers", "age", "front_cached"),
+    [
+        ({}, None, False),
+        ({"Age": "0"}, "0", False),
+        ({"Age": "107"}, "107", True),
+        ({"Age": "a while"}, "a while", True),
+    ],
+)
+async def test_a_fresh_analysis_carries_the_age_of_its_response(
+    router: respx.MockRouter,
+    client: BoeClient,
+    analysis_body: bytes,
+    json_response: JsonResponse,
+    headers: dict[str, str],
+    age: str | None,
+    front_cached: bool,
+) -> None:
+    router.get(ANALYSIS_URL).mock(return_value=json_response(analysis_body, headers=headers))
+
+    fetched = await client.fetch_law_analysis(LAW_ID)
+
+    assert (fetched.age, fetched.front_cached) == (age, front_cached)
+
+
+async def test_the_cache_keeps_only_the_body_whatever_the_age(
+    router: respx.MockRouter, client: BoeClient, analysis_body: bytes, json_response: JsonResponse
+) -> None:
+    router.get(ANALYSIS_URL).mock(return_value=json_response(analysis_body, headers={"Age": "9"}))
+    first = await client.fetch_law_analysis(LAW_ID)
+
+    again = await client.fetch_law_analysis(LAW_ID)
+
+    assert again.analysis == first.analysis
+    assert (again.fetch_number, again.age) == (None, None)

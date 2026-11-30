@@ -8,6 +8,8 @@ through an injected clock; nothing sleeps.
 from __future__ import annotations
 
 import json
+import time
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
@@ -17,8 +19,10 @@ from boe_insights_mcp.catalogue import CatalogueStore
 from boe_insights_mcp.errors import BoeNotFoundError, BoeResponseError, BoeUnavailableError
 from boe_insights_mcp.models import CodedValue, LawAnalysis, LawReference, LawSummary
 from boe_insights_mcp.schemas import TopicSpec
+from boe_insights_mcp.store import StoredAnalysis
 from boe_insights_mcp.trends import TrendFilters
 from tests.laws import make_law
+from tests.test_storework import RecordingStore
 
 NOW = datetime(2026, 11, 21, 10, 0, tzinfo=UTC)
 TODAY = date(2026, 11, 21)
@@ -1578,4 +1582,117 @@ async def test_stored_laws_do_not_spend_the_request_budget() -> None:
     assert fake.requested == ["D01"]
     assert (result.examined, result.candidates, result.complete) == (3, 4, False)
     assert [item.law.identifier for item in result.laws] == ["D00", "D02", "D01"]
+    await holder.aclose()
+
+
+class SlowReads(RecordingStore):
+    """A ``RecordingStore`` each of whose reads costs ``cost`` seconds of ``fake``'s clock."""
+
+    def __init__(self, fake: FakeAnalyses, cost: float) -> None:
+        super().__init__()
+        self._fake = fake
+        self._cost = cost
+
+    async def read_analyses(
+        self, requests: Sequence[tuple[str, datetime | None]]
+    ) -> dict[str, StoredAnalysis]:
+        self._fake.now += self._cost
+        return await super().read_analyses(requests)
+
+
+def stored_laws(count: int) -> list[LawSummary]:
+    """``count`` data-protection laws with an update stamp, ids ``S0000``..."""
+    return [
+        make_law(
+            f"S{n:04d}",
+            title="Ley de protección de datos",
+            published=date(1900, 1, 1) + timedelta(days=n),
+            updated_at=NEWEST,
+        )
+        for n in range(count)
+    ]
+
+
+async def test_repeated_calls_converge_when_store_reads_are_slow() -> None:
+    from boe_insights_mcp.storework import StoreHolder
+
+    laws = stored_laws(1000)
+    analyses: dict[str, LawAnalysis | Exception] = {
+        law.identifier: analysis(modifica=n % 7) for n, law in enumerate(laws)
+    }
+    plain = FakeAnalyses(analyses)
+    expected = None
+    for _ in range(20):  # without a store: 60 requests per call until done
+        expected = await most_amended(laws, plain, max_laws=60)
+        if expected.complete:
+            break
+    assert expected is not None and expected.complete
+    fake = FakeAnalyses(analyses)
+    # Each read of 100 laws takes 4 s: nine fit in a call's 35 s, ten do not.
+    store = SlowReads(fake, 4.0)
+    for law in laws:
+        store.kept[law.identifier] = (analysis(modifica=laws.index(law) % 7), NEWEST)
+    holder = StoreHolder(store)
+
+    progress = []
+    result = None
+    for _ in range(5):
+        result = await most_amended(laws, fake, max_laws=60, data_store=holder)
+        progress.append(result.examined)
+        if result.complete:
+            break
+
+    # Each call starts where the store's confirmed hits end, instead of re-reading them.
+    assert progress == [900, 1000]
+    assert result == expected
+    assert fake.requested == []
+    await holder.aclose()
+
+
+async def test_a_hung_store_read_is_cut_at_the_time_left() -> None:
+    import asyncio
+
+    from boe_insights_mcp.storework import StoreHolder
+    from tests.test_storework import HangingReads
+
+    laws = stored_laws(3)
+    analyses: dict[str, LawAnalysis | Exception] = {
+        law.identifier: analysis(modifica=n + 1) for n, law in enumerate(laws)
+    }
+    without = await most_amended(laws, FakeAnalyses(analyses))
+    holder = StoreHolder(HangingReads())
+    # 0.2 s of the time limit left when the loop starts (the fake clock does not move).
+    limit = trends._TIME_MARGIN + 0.2  # pyright: ignore[reportPrivateUsage]
+
+    started = time.monotonic()
+    result = await asyncio.wait_for(
+        most_amended(laws, FakeAnalyses(analyses), time_limit=limit, data_store=holder),
+        timeout=5,
+    )
+
+    # Cut after 0.2 s, not the store's own 0.5 s + 5 s; the read counts as "not stored" and the
+    # call goes on to fetch every law, as without a store.
+    assert time.monotonic() - started < 2
+    assert result == without
+    await holder.aclose()
+
+
+async def test_the_http_cache_wins_over_the_store_for_the_same_stamp() -> None:
+    from boe_insights_mcp.storework import StoreHolder
+    from tests.test_storework import RecordingStore
+
+    laws = [
+        make_law(
+            "D00", title="Ley de protección de datos", published=date(2001, 1, 1), updated_at=NEWEST
+        )
+    ]
+    store = RecordingStore()
+    store.kept["D00"] = (analysis(modifica=7), NEWEST)
+    holder = StoreHolder(store)
+    fake = FakeAnalyses({"D00": analysis(modifica=1)})
+    fake.cached.add("D00")  # a copy in the HTTP cache, possibly newer under the same stamp
+
+    result = await most_amended(laws, fake, data_store=holder)
+
+    assert result.laws[0].amendments == 1
     await holder.aclose()

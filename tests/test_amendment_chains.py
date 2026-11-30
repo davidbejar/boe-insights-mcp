@@ -8,6 +8,7 @@ use case adds: the fetch loop, its budgets, resume, failures, titles and output 
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from typing import Any
 
@@ -18,7 +19,9 @@ from boe_insights_mcp.catalogue import CatalogueStore
 from boe_insights_mcp.errors import BoeNotFoundError, BoeResponseError, BoeUnavailableError
 from boe_insights_mcp.models import CodedValue, LawAnalysis, LawReference, LawSummary
 from boe_insights_mcp.schemas import AmendmentChainResult
+from boe_insights_mcp.store import StoredAnalysis
 from tests.laws import make_law
+from tests.test_storework import RecordingStore
 
 NOW = datetime(2026, 11, 21, 10, 0, tzinfo=UTC)
 NEWEST = datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
@@ -578,3 +581,121 @@ async def test_the_provenance_carries_the_catalogues_newest_update() -> None:
     assert result.provenance.data_updated_at == NEWEST
     assert result.provenance.attribution.startswith("Basado en datos")
     assert "Consolidated texts" in result.provenance.notice
+
+
+# --- with the on-disk store ----------------------------------------------------------------------
+
+
+def stamped_catalogue_of(*numbers: int) -> CatalogueStore:
+    """A store whose snapshot holds test laws ``numbers`` and the root, all with a stamp."""
+    laws = [
+        make_law(lid(n), title=f"Ley de prueba {n}", published=date(2000, 1, 1), updated_at=NEWEST)
+        for n in {1, *numbers}
+    ]
+    return CatalogueStore(FakeSearch(laws), clock=lambda: NOW)
+
+
+class SlowReads(RecordingStore):
+    """A ``RecordingStore`` each of whose reads costs ``cost`` seconds of ``fake``'s clock."""
+
+    def __init__(self, fake: FakeAnalyses, cost: float) -> None:
+        super().__init__()
+        self._fake = fake
+        self._cost = cost
+
+    async def read_analyses(
+        self, requests: Sequence[tuple[str, datetime | None]]
+    ) -> dict[str, StoredAnalysis]:
+        self._fake.now += self._cost
+        return await super().read_analyses(requests)
+
+
+THREE_LEVELS = {ROOT: later(ref(2)), lid(2): later(ref(3)), lid(3): later(ref(4))}
+
+
+async def test_repeated_chain_calls_converge_when_store_reads_are_slow() -> None:
+    from boe_insights_mcp.storework import StoreHolder
+
+    analyses: dict[str, LawAnalysis | Exception] = dict(THREE_LEVELS)
+    expected = await explore(stamped_catalogue_of(2, 3, 4), FakeAnalyses(analyses), depth=3)
+    fake = FakeAnalyses(analyses)
+    # Each round reads the store once, for 20 s: the third round would start after the 35 s.
+    store = SlowReads(fake, 20.0)
+    for law_id, analysis in THREE_LEVELS.items():
+        store.kept[law_id] = (analysis, NEWEST)
+    holder = StoreHolder(store)
+
+    progress = []
+    result = None
+    for _ in range(4):
+        result = await explore(stamped_catalogue_of(2, 3, 4), fake, depth=3, data_store=holder)
+        progress.append((result.examined, result.complete))
+        if result.complete:
+            break
+
+    assert progress == [(2, False), (3, True)]
+    assert result == expected
+    assert fake.requested == []
+    await holder.aclose()
+
+
+async def test_no_store_read_starts_past_the_deadline_of_a_chain_call() -> None:
+    from boe_insights_mcp.storework import StoreHolder
+    from tests.test_storework import RecordingStore
+
+    store = RecordingStore()
+    store.kept[lid(2)] = (THREE_LEVELS[lid(2)], NEWEST)
+    holder = StoreHolder(store)
+    # The root's own request takes the call past its deadline.
+    fake = FakeAnalyses(dict(THREE_LEVELS), seconds_each=amendment_chains.CHAIN_TIME_LIMIT)
+
+    result = await explore(stamped_catalogue_of(2, 3, 4), fake, depth=3, data_store=holder)
+
+    assert store.reads == [[(ROOT, NEWEST)]]
+    assert (result.examined, result.complete) == (1, False)
+    await holder.aclose()
+
+
+async def test_a_hung_store_read_is_cut_at_the_time_left_of_a_chain_call() -> None:
+    import asyncio
+    import time
+
+    from boe_insights_mcp.storework import StoreHolder
+    from tests.test_storework import HangingReads
+
+    analyses: dict[str, LawAnalysis | Exception] = dict(THREE_LEVELS)
+    without = await explore(stamped_catalogue_of(2, 3, 4), FakeAnalyses(analyses), depth=3)
+    holder = StoreHolder(HangingReads())
+    limit = amendment_chains._TIME_MARGIN + 0.2  # pyright: ignore[reportPrivateUsage]
+
+    started = time.monotonic()
+    result = await asyncio.wait_for(
+        explore(
+            stamped_catalogue_of(2, 3, 4),
+            FakeAnalyses(analyses),
+            depth=3,
+            time_limit=limit,
+            data_store=holder,
+        ),
+        timeout=5,
+    )
+
+    assert time.monotonic() - started < 2
+    assert result == without
+    await holder.aclose()
+
+
+async def test_the_http_cache_wins_over_the_store_in_a_chain() -> None:
+    from boe_insights_mcp.storework import StoreHolder
+    from tests.test_storework import RecordingStore
+
+    store = RecordingStore()
+    store.kept[ROOT] = (later(ref(5)), NEWEST)  # an older copy under the same stamp
+    holder = StoreHolder(store)
+    fake = FakeAnalyses({ROOT: later(ref(2))})
+    fake.cached.add(ROOT)
+
+    result = await explore(stamped_catalogue_of(2, 5), fake, depth=1, data_store=holder)
+
+    assert ids(result) == [ROOT, lid(2)]
+    await holder.aclose()

@@ -33,11 +33,12 @@ duckdb = pytest.importorskip("duckdb")
 SEARCH_URL = f"{BASE_URL}legislacion-consolidada"
 NOW = datetime(2026, 11, 21, 10, 0, tzinfo=UTC)
 PAST = {"from_date": "2010-01-01", "to_date": "2025-12-31"}
-# The three candidates of ``title="ley"`` over PAST in the recorded sample, and their stamps.
+# The three candidates of ``title="ley"`` over PAST in the recorded sample, each answered with a
+# different recorded analysis, so that a store handing back the wrong law's data changes the result.
 CANDIDATES = {
-    "BOE-A-2011-20659": "20251219T130804Z",
-    "DOGC-f-2019-90528": "20261117T081302Z",
-    "BOJA-b-2025-90210": "20250904T124024Z",
+    "BOE-A-2011-20659": "analisis_ley40_2015.json",
+    "DOGC-f-2019-90528": "analisis_rdl8_2020_BOE-A-2020-3824.json",
+    "BOJA-b-2025-90210": "analisis_ley14_2011_BOE-A-2011-9617.json",
 }
 RDL_8_2020 = "BOE-A-2020-3824"
 AMENDED = {
@@ -118,7 +119,7 @@ class Sample:
     ) -> None:
         self.page = json.loads(load_fixture("search_bulk_sample_selected.json"))
         self.stamps: dict[str, str] = {}
-        body = load_fixture("analisis_ley40_2015.json")
+        self.headers: dict[str, str] = {}  # extra response headers of every /analisis answer
 
         def search(request: httpx.Request) -> httpx.Response:
             records = [
@@ -131,11 +132,15 @@ class Sample:
             return json_response(json.dumps({**self.page, "data": data}).encode())
 
         router.get(SEARCH_URL).mock(side_effect=search)
+
+        def analysis(name: str) -> Callable[[httpx.Request], httpx.Response]:
+            return lambda request: json_response(load_fixture(name), headers=self.headers)
+
         self.routes = {
             law_id: router.get(f"{SEARCH_URL}/id/{law_id}/analisis").mock(
-                return_value=json_response(body)
+                side_effect=analysis(name)
             )
-            for law_id in CANDIDATES
+            for law_id, name in CANDIDATES.items()
         }
 
     def requests(self) -> dict[str, int]:
@@ -167,6 +172,7 @@ async def test_most_amended_laws_is_the_same_with_the_store_and_a_new_process_re
     assert reading == without
     assert sample.total() == 6  # the new process sent no /analisis request at all
     assert without["complete"] is True and without["examined"] == 3
+    assert len({item["amendments"] for item in without["laws"]}) == 3  # three different counts
     assert (await store.status()).laws_with_analysis == 3
 
 
@@ -228,6 +234,19 @@ async def test_an_analysis_from_the_http_cache_is_not_stored(
 
     assert again["examined"] == 3
     assert sample.total() == 3
+    assert (await store.status()).laws_with_analysis == 0
+
+
+async def test_an_analysis_a_front_cache_held_is_used_but_not_stored(
+    fresh_client: Callable[[], BoeClient], sample: Sample, tmp_path: Path
+) -> None:
+    store = DuckDBStore(tmp_path)
+    without = await call(fresh_client(), NullStore(), "most_amended_laws", title="ley", **PAST)
+    sample.headers["Age"] = "52"
+
+    aged = await call(fresh_client(), store, "most_amended_laws", title="ley", **PAST)
+
+    assert aged == without
     assert (await store.status()).laws_with_analysis == 0
 
 

@@ -624,6 +624,39 @@ async def test_a_failed_law_write_leaves_the_previous_data(tmp_path: Path) -> No
     assert await opened.read_analysis(LAW, NEWER_STAMP) is None
 
 
+async def test_an_older_stamp_never_replaces_a_newer_one(tmp_path: Path) -> None:
+    # A call working from an older catalogue must not undo what a newer one stored (each undo
+    # would cost the next call a request); it is "not written", not a failure.
+    opened = make(tmp_path)
+    newer = small_analysis("newer")
+    assert await opened.write_analysis(LAW, NEWER_STAMP, newer, fetched_at=NOW) is True
+
+    assert (
+        await opened.write_analysis(LAW, STAMP, small_analysis("older"), fetched_at=FETCHED)
+        is False
+    )
+
+    kept = await opened.read_analysis(LAW, NEWER_STAMP)
+    assert kept is not None and kept.analysis == newer
+    assert await opened.read_analysis(LAW, STAMP) is None
+    status = await opened.status()
+    assert (status.counters.failed, status.counters.writes_dropped) == (0, 0)
+    assert status.active
+
+
+async def test_the_same_or_a_newer_stamp_replaces_the_stored_analysis(tmp_path: Path) -> None:
+    opened = make(tmp_path)
+    await opened.write_analysis(LAW, STAMP, small_analysis("first"), fetched_at=FETCHED)
+
+    assert await opened.write_analysis(LAW, STAMP, small_analysis("again"), fetched_at=NOW)
+    again = await opened.read_analysis(LAW, STAMP)
+    assert again is not None and again.analysis == small_analysis("again")
+
+    assert await opened.write_analysis(LAW, NEWER_STAMP, small_analysis("new"), fetched_at=NOW)
+    new = await opened.read_analysis(LAW, NEWER_STAMP)
+    assert new is not None and new.analysis == small_analysis("new")
+
+
 # --- status and a fresh install -------------------------------------------------------------------
 
 

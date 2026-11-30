@@ -405,6 +405,13 @@ def test_default_cache_dir_uses_env_var(monkeypatch: pytest.MonkeyPatch, tmp_pat
     assert not target.exists()
 
 
+@pytest.fixture
+def real_platform_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Undo ``conftest``'s redirection of the platform cache folder; these tests only compute it."""
+    monkeypatch.setattr("boe_insights_mcp.cache.user_cache_dir", user_cache_dir)
+
+
+@pytest.mark.usefixtures("real_platform_lookup")
 def test_default_cache_dir_falls_back_to_platformdirs(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("BOE_INSIGHTS_CACHE_DIR", raising=False)
     result = default_cache_dir()
@@ -412,6 +419,7 @@ def test_default_cache_dir_falls_back_to_platformdirs(monkeypatch: pytest.Monkey
     assert result == Path(user_cache_dir("boe-insights-mcp"))
 
 
+@pytest.mark.usefixtures("real_platform_lookup")
 def test_default_cache_dir_ignores_empty_env_var(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("BOE_INSIGHTS_CACHE_DIR", "")
     assert default_cache_dir() == Path(user_cache_dir("boe-insights-mcp"))

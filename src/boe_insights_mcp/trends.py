@@ -994,9 +994,13 @@ async def most_amended_laws(
         if lookup.reads and index % STORE_READ_CHUNK == 0 and clock() < deadline:
             # The store is read a chunk of candidates at a time, just before the loop reaches
             # them: one open per chunk rather than per law, and a call that stops early has not
-            # read far ahead. Past the deadline no new read starts, so the time limit still
-            # bounds the call (each read is bounded by the store itself).
-            await lookup.look_up(c.identifier for c in candidates[index : index + STORE_READ_CHUNK])
+            # read far ahead. Past the deadline no new read starts, and a read is cut at the
+            # time left (the store's own bound can reach 5.5 s, more than ``_TIME_MARGIN``), so
+            # the time limit still bounds the call; a read cut short finds nothing.
+            await lookup.look_up(
+                (c.identifier for c in candidates[index : index + STORE_READ_CHUNK]),
+                timeout=max(0.0, deadline - clock()),
+            )
         cached = await client.has_cached_analysis(law.identifier)
         # The HTTP cache is asked first, as before the store existed, so a law it holds is
         # examined exactly as without a store; the store only stands in for a BOE request.
