@@ -35,6 +35,8 @@ def pair(
     verbatim: int = 0,
     required: bool | None = None,
     stopped: str = "end_turn",
+    misses: list[str] | None = None,
+    error: str | None = None,
 ) -> tuple[Grade, Transcript]:
     """A grade and its transcript, with only the fields the comparison reads."""
     grade = Grade(
@@ -61,7 +63,8 @@ def pair(
         turns=1,
         duration_seconds=0.0,
         stopped_reason=stopped,
-        error=None,
+        error=error,
+        replay_misses=misses or [],
     )
     return grade, transcript
 
@@ -150,6 +153,33 @@ def test_a_question_with_only_a_model_outcome_in_one_arm_is_paired() -> None:
     result = compare(a, b)
     assert result.paired_questions == ["q1"]
     assert metric(result, "correct").mean_a == 0.0
+
+
+def test_a_question_whose_run_had_replay_misses_is_paired_and_graded_as_usual() -> None:
+    a = [pair("q1", correct=False, misses=["GET https://x"]), pair("q2")]
+    b = [pair("q1", arm="b", correct=True), pair("q2", arm="b")]
+    result = compare(a, b)
+    assert result.paired_questions == ["q1", "q2"]
+    assert result.unpaired == {}
+    row = metric(result, "correct")
+    assert (row.mean_a, row.mean_b) == (0.5, 1.0)
+    assert result.health_a.excluded == {}
+
+
+def test_a_run_with_misses_and_an_error_is_still_left_out_of_the_comparison() -> None:
+    a = [pair("q1", stopped="error", error="500", misses=["GET https://x"])]
+    b = [pair("q1", arm="b")]
+    assert compare(a, b).paired_questions == []
+
+
+def test_the_per_arm_line_says_how_many_scored_runs_had_replay_misses() -> None:
+    a = [pair("q1", misses=["GET https://x"]), pair("q2", misses=["GET https://y"]), pair("q3")]
+    b = [pair("q1", arm="b"), pair("q2", arm="b"), pair("q3", arm="b")]
+    result = compare(a, b)
+    assert (result.health_a.scored_with_misses, result.health_b.scored_with_misses) == (2, 0)
+    head = render_markdown(result).split("| Metric")[0]
+    assert "A: 3/3 runs scored, 2 of them with replay misses;" in head
+    assert "B: 3/3 runs scored, 0 of them with replay misses;" in head
 
 
 def test_the_comparison_reports_excluded_and_non_normal_counts_per_arm() -> None:

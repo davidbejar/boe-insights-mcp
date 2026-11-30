@@ -464,5 +464,109 @@
   "arguments": {
    "date": "2026-11-15"
   }
+ },
+ {
+  "tool": "read_article",
+  "arguments": {
+   "law_id": "BOE-A-2015-10566",
+   "article": "23",
+   "as_of": "2026-01-01"
+  }
+ },
+ {
+  "tool": "get_law_structure",
+  "arguments": {
+   "law_id": "BOE-A-1992-28925"
+  }
+ },
+ {
+  "tool": "read_article",
+  "arguments": {
+   "law_id": "BOE-A-1978-31229",
+   "article": "169",
+   "as_of": "2026-01-01"
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Ley 51/1982"
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Código tributario de Cataluña"
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Constitución"
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Spanish Constitution"
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Real Decreto-ley 21/2020"
+  }
+ },
+ {
+  "tool": "resolve_reference",
+  "arguments": {
+   "reference": "Real Decreto 463/2020"
+  }
+ },
+ {
+  "tool": "get_law_overview",
+  "arguments": {
+   "law_id": "BOE-A-2002-8628"
+  }
+ },
+ {
+  "tool": "get_law_overview",
+  "arguments": {
+   "law_id": "BOE-A-2003-13471"
+  }
+ },
+ {
+  "tool": "get_law_overview",
+  "arguments": {
+   "law_id": "BOE-A-2011-9617"
+  }
+ },
+ {
+  "tool": "get_article_history",
+  "arguments": {
+   "law_id": "BOE-A-2002-8628",
+   "article": "8"
+  }
+ },
+ {
+  "tool": "get_article_history",
+  "arguments": {
+   "law_id": "BOE-A-2011-9617",
+   "article": "41"
+  }
+ },
+ {
+  "tool": "get_article_history",
+  "arguments": {
+   "law_id": "BOE-A-2015-10566",
+   "article": "63"
+  }
+ },
+ {
+  "tool": "get_article_history",
+  "arguments": {
+   "law_id": "BOE-A-2015-10566",
+   "article": "66"
+  }
  }
 ]

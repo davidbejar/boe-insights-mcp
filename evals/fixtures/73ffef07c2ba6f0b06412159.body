@@ -1,0 +1,307 @@
+{
+    "status": {
+        "code": "200",
+        "text": "ok"
+    },
+    "data": [
+        {
+            "materias": [
+                {
+                    "materia": {
+                        "codigo": "7090",
+                        "texto": "Universidades"
+                    }
+                }
+            ],
+            "notas": {
+                "nota": "Entrada en vigor: 30 de abril de 2008, salvo la disposici\u00f3n la disposici\u00f3n transitoria 7 que entrar\u00e1 en vigor el 1 de noviembre de 2007."
+            },
+            "referencias": {
+                "anteriores": [
+                    {
+                        "anterior": [
+                            {
+                                "id_norma": "BOE-A-2000-11533",
+                                "relacion": {
+                                    "codigo": "210",
+                                    "texto": "DEROGA"
+                                },
+                                "texto": "excepto el cap\u00edtulo IV del t\u00edtulo V del libro II, con efectos desde el 30 de abril de 2008, la Ley de Contratos de las Administraciones P\u00fablicas, texto refundido aprobado por Real Decreto Legislativo 2\/2000, de 16 de junio"
+                            },
+                            {
+                                "id_norma": "BOE-A-1997-28053",
+                                "relacion": {
+                                    "codigo": "210",
+                                    "texto": "DEROGA"
+                                },
+                                "texto": "art. 88, con efectos desde el 30 de abril de 2008, de la Ley 66\/1997, de 30 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-1996-29117",
+                                "relacion": {
+                                    "codigo": "210",
+                                    "texto": "DEROGA"
+                                },
+                                "texto": "art. 147, con efectos desde el 30 de abril de 2008, de la Ley 13\/1996, de 30 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-1994-14960",
+                                "relacion": {
+                                    "codigo": "210",
+                                    "texto": "DEROGA"
+                                },
+                                "texto": "art. 95.e), con efectos desde el 30 de abril de 2008, de la Ley General de la Seguridad Social, texto refundido aprobado por Real Decreto Legislativo 1\/1994, de 20 de junio"
+                            },
+                            {
+                                "id_norma": "BOE-A-1986-9865",
+                                "relacion": {
+                                    "codigo": "210",
+                                    "texto": "DEROGA"
+                                },
+                                "texto": "arts. 23.a) y c), 24.c), 28.c) y d), 29.d), 89, 95.2, 112, 113, 115, 116 y 118 a 125, con efectos desde el 30 de abril de 2008, del Real Decreto Legislativo 781\/1986, de 18 de abril"
+                            },
+                            {
+                                "id_norma": "BOE-A-1985-5392",
+                                "relacion": {
+                                    "codigo": "210",
+                                    "texto": "DEROGA"
+                                },
+                                "texto": "arts. 21.1.\u00f1) y p), 22.1.n) y o), 33.2.l) y n), 34.1.k) y m), 88, 127.1.f) y MODIFICA el art. 85.2 con efectos de 30 de abril de 2008, de la Ley 7\/1985, de 2 de abril"
+                            },
+                            {
+                                "id_norma": "BOE-A-2003-21614",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "MODIFICA"
+                                },
+                                "texto": "art. 47.2, con efectos desde el 30 de abril de 2008, de la Ley 47\/2003, de 23 de noviembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2003-20978",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "MODIFICA"
+                                },
+                                "texto": "art. 22.3.b), con efectos desde el 30 de abril de 2008, de la Ley 39\/2003, de 17 de noviembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2003-13813",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "MODIFICA"
+                                },
+                                "texto": "la disposici\u00f3n adicional 2.2, con efectos desde el 30 de abril de 2008, de la Ley 22\/2003, de 9 de julio"
+                            },
+                            {
+                                "id_norma": "BOE-A-1999-214",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "MODIFICA"
+                                },
+                                "texto": "la disposici\u00f3n adicional 3, con efectos desde el 30 de abril de 2008, de la Ley 1\/1999, de 5 de enero"
+                            },
+                            {
+                                "id_norma": "DOUE-L-2004-81002",
+                                "relacion": {
+                                    "codigo": "426",
+                                    "texto": "TRANSPONE"
+                                },
+                                "texto": "Directiva 2004\/18\/CE, de 31 de marzo"
+                            },
+                            {
+                                "id_norma": "DOUE-L-1989-81598",
+                                "relacion": {
+                                    "codigo": "426",
+                                    "texto": "TRANSPONE"
+                                },
+                                "texto": "Directiva 89\/665\/CEE, de 21 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2007-18875",
+                                "relacion": {
+                                    "codigo": "330",
+                                    "texto": "CITA"
+                                },
+                                "texto": "Ley 31\/2007, de 30 de octubre"
+                            },
+                            {
+                                "id_norma": "BOE-A-1970-1434",
+                                "relacion": {
+                                    "codigo": "330",
+                                    "texto": "CITA"
+                                },
+                                "texto": "Decreto 3650\/1970, de 19 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-1981-21609",
+                                "relacion": {
+                                    "codigo": "330",
+                                    "texto": "CITA"
+                                },
+                                "texto": "Real Decreto 2167\/1981, de 20 de agosto"
+                            },
+                            {
+                                "id_norma": "BOE-A-1975-20743",
+                                "relacion": {
+                                    "codigo": "330",
+                                    "texto": "CITA"
+                                },
+                                "texto": "Decreto 2341\/1975, de 22 de agosto"
+                            }
+                        ]
+                    }
+                ],
+                "posteriores": [
+                    {
+                        "posterior": [
+                            {
+                                "id_norma": "BOE-A-2011-17887",
+                                "relacion": {
+                                    "codigo": "210",
+                                    "texto": "SE DEROGA"
+                                },
+                                "texto": ", por Real Decreto Legislativo 3\/2011, de 14 de noviembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2010-14301",
+                                "relacion": {
+                                    "codigo": "210",
+                                    "texto": "SE DEROGA"
+                                },
+                                "texto": "la disposici\u00f3n adicional 5, con efectos desde el 1 de abril de 2011, por Ley 35\/2010, de 17 de septiembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2011-13239",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "los art. 24.1, 53.2, 102.2, 134.6, 210, 262, 310.2 y la disposici\u00f3n adicional 24, por Ley 24\/2011, de 1 de agosto"
+                            },
+                            {
+                                "id_norma": "BOE-A-2011-7972",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": ", con efectos de 1 de agosto de 2011, el art. 49.c), por Real Decreto-ley 5\/2011, de 29 de abril"
+                            },
+                            {
+                                "id_norma": "BOE-A-2011-4117",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "determinados preceptos con los efectos indicados, por Ley 2\/2011, de 4 de marzo"
+                            },
+                            {
+                                "id_norma": "BOE-A-2010-12765",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "determinados preceptos , SE SUPRIME el cap\u00edtulo VI, t\u00edtulo I del libro 1 y SE A\u00d1ADE las secciones 1 y 2 al cap\u00edtulo V, t\u00edtulo I del libro 1, por Ley 34\/2010, de 5 de agosto"
+                            },
+                            {
+                                "id_norma": "BOE-A-2010-10708",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "el art. 200.4 y SE A\u00d1ADE el art. 200 bis y la disposici\u00f3n transitoria 8, por Ley 15\/2010, de 5 de julio"
+                            },
+                            {
+                                "id_norma": "BOE-A-2010-10707",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "el art. 83, por Ley 14\/2010, de 5 de julio"
+                            },
+                            {
+                                "id_norma": "BOE-A-2010-5879",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "los arts. 49.1.b), 208.5 y 209.2.b), por Real Decreto-ley 6\/2010, de 9 de abril"
+                            },
+                            {
+                                "id_norma": "BOE-A-2009-21049",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "lo indicado, por Orden EHA\/3497\/2009, de 23 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2009-8053",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "los anexos I y II, por Real Decreto 817\/2009, de 8 de mayo"
+                            },
+                            {
+                                "id_norma": "BOE-A-2007-22532",
+                                "relacion": {
+                                    "codigo": "270",
+                                    "texto": "SE MODIFICA"
+                                },
+                                "texto": "lo indicado, por Orden EHA\/3875\/2007, de 27 de diciembre"
+                            },
+                            {
+                                "id_norma": "BOE-A-2011-13241",
+                                "relacion": {
+                                    "codigo": "407",
+                                    "texto": "SE A\u00d1ADE"
+                                },
+                                "texto": "el art. 70 bis, por Ley 26\/2011, de 1 de agosto"
+                            },
+                            {
+                                "id_norma": "BOE-A-2010-8228",
+                                "relacion": {
+                                    "codigo": "407",
+                                    "texto": "SE A\u00d1ADE"
+                                },
+                                "texto": "la disposici\u00f3n adicional 34, por Real Decreto-ley 8\/2010, de 20 de mayo"
+                            },
+                            {
+                                "id_norma": "BOE-A-2008-10596",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": "sobre aplicaci\u00f3n de marcas comerciales en la definici\u00f3n de las especificaciones t\u00e9cnicas en los contratos cuyo objeto es la compra o el arrendamiento de ordenadores y dem\u00e1s equipos inform\u00e1ticos: Resoluci\u00f3n de 10 de junio de 2008"
+                            },
+                            {
+                                "id_norma": "BOE-A-2008-7708",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": "con el art. 309, aprobando las instrucciones para operar en la Plataforma de Contrataci\u00f3n del Estado: Orden EHA\/1220\/2008, de 30 de abril"
+                            },
+                            {
+                                "id_norma": "BOE-A-2008-6804",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": ", sobre Declaraci\u00f3n de bienes y servicios de contrataci\u00f3n centralizada: Orden EHA\/1049\/2008, de 10 de abril"
+                            },
+                            {
+                                "id_norma": "BOE-A-2008-1631",
+                                "relacion": {
+                                    "codigo": "440",
+                                    "texto": "SE DICTA DE CONFORMIDAD"
+                                },
+                                "texto": ", aprobando el plan de contrataci\u00f3n p\u00fablica verde de la administraci\u00f3n general del estado y sus organismos p\u00fablicos, y las entidades gestoras de la seguridad social: Orden PRE\/116\/2008, de 21 de enero"
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    ]
+}

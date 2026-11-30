@@ -1,0 +1,128 @@
+{
+    "status": {
+        "code": "200",
+        "text": "ok"
+    },
+    "data": [
+        {
+            "fecha_actualizacion": "20251220T143953Z",
+            "identificador": "BOE-A-2021-12701",
+            "ambito": {
+                "codigo": "2",
+                "texto": "Auton\u00f3mico"
+            },
+            "departamento": {
+                "codigo": "8020",
+                "texto": "Comunidad Aut\u00f3noma de Arag\u00f3n"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "20210629",
+            "numero_oficial": "5\/2021",
+            "titulo": "Ley 5\/2021, de 29 de junio, de Organizaci\u00f3n y R\u00e9gimen Jur\u00eddico del Sector P\u00fablico Auton\u00f3mico de Arag\u00f3n.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20210729",
+            "diario_numero": "180",
+            "fecha_vigencia": "20211002",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es-ar\/l\/2021\/06\/29\/5",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2021-12701"
+        },
+        {
+            "fecha_actualizacion": "20260811T111945Z",
+            "identificador": "BOE-A-2018-17138",
+            "ambito": {
+                "codigo": "2",
+                "texto": "Auton\u00f3mico"
+            },
+            "departamento": {
+                "codigo": "8040",
+                "texto": "Comunidad Aut\u00f3noma de Cantabria"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "20181122",
+            "numero_oficial": "5\/2018",
+            "titulo": "Ley 5\/2018, de 22 de noviembre, de R\u00e9gimen Jur\u00eddico del Gobierno, de la Administraci\u00f3n y del Sector P\u00fablico Institucional de la Comunidad Aut\u00f3noma de Cantabria.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20181215",
+            "diario_numero": "302",
+            "fecha_vigencia": "20190103",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es-cb\/l\/2018\/11\/22\/5",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2018-17138"
+        },
+        {
+            "fecha_actualizacion": "20261130T104119Z",
+            "identificador": "BOE-A-2015-10566",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7723",
+                "texto": "Jefatura del Estado"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "20151001",
+            "numero_oficial": "40\/2015",
+            "titulo": "Ley 40\/2015, de 1 de octubre, de R\u00e9gimen Jur\u00eddico del Sector P\u00fablico.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20151002",
+            "diario_numero": "236",
+            "fecha_vigencia": "20161002",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/l\/2015\/10\/01\/40",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2015-10566"
+        },
+        {
+            "fecha_actualizacion": "20251219T130536Z",
+            "identificador": "BOE-A-2011-4885",
+            "ambito": {
+                "codigo": "2",
+                "texto": "Auton\u00f3mico"
+            },
+            "departamento": {
+                "codigo": "8121",
+                "texto": "Comunidad Aut\u00f3noma de las Illes Balears"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "20110224",
+            "numero_oficial": "1\/2011",
+            "titulo": "Ley 1\/2011, de 24 de febrero, de transformaci\u00f3n de fundaciones del sector p\u00fablico sanitario de las Illes Balears y de determinaci\u00f3n del r\u00e9gimen jur\u00eddico de las fundaciones p\u00fablicas sanitarias.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20110317",
+            "diario_numero": "65",
+            "fecha_vigencia": "20110301",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es-ib\/l\/2011\/02\/24\/1",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2011-4885"
+        }
+    ]
+}

@@ -1,0 +1,1152 @@
+{
+    "status": {
+        "code": "200",
+        "text": "ok"
+    },
+    "data": [
+        {
+            "bloque": [
+                {
+                    "id": "no",
+                    "titulo": "",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/no"
+                },
+                {
+                    "id": "preambulo",
+                    "titulo": "",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/preambulo"
+                },
+                {
+                    "id": "a1",
+                    "titulo": "Art\u00edculo 1",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a1"
+                },
+                {
+                    "id": "a2",
+                    "titulo": "Art\u00edculo 2",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a2"
+                },
+                {
+                    "id": "a3",
+                    "titulo": "Art\u00edculo 3",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a3"
+                },
+                {
+                    "id": "a4",
+                    "titulo": "Art\u00edculo 4",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a4"
+                },
+                {
+                    "id": "a5",
+                    "titulo": "Art\u00edculo 5",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a5"
+                },
+                {
+                    "id": "a6",
+                    "titulo": "Art\u00edculo 6",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a6"
+                },
+                {
+                    "id": "ddunica",
+                    "titulo": "Disposici\u00f3n derogatoria \u00fanica",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/ddunica"
+                },
+                {
+                    "id": "dfunica",
+                    "titulo": "Disposici\u00f3n final \u00fanica",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/dfunica"
+                },
+                {
+                    "id": "firma",
+                    "titulo": "",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/firma"
+                },
+                {
+                    "id": "an",
+                    "titulo": "ANEXO",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/an"
+                },
+                {
+                    "id": "ti",
+                    "titulo": "T\u00edtulo I",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/ti"
+                },
+                {
+                    "id": "ci",
+                    "titulo": "Cap\u00edtulo I",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/ci"
+                },
+                {
+                    "id": "a1-2",
+                    "titulo": "Art\u00edculo 1",
+                    "fecha_actualizacion": "20210616",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a1-2"
+                },
+                {
+                    "id": "a1-3",
+                    "titulo": "Art\u00edculo 1 bis",
+                    "fecha_actualizacion": "20210616",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a1-3"
+                },
+                {
+                    "id": "cii",
+                    "titulo": "Cap\u00edtulo II",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/cii"
+                },
+                {
+                    "id": "a2-2",
+                    "titulo": "Art\u00edculo 2",
+                    "fecha_actualizacion": "19950301",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a2-2"
+                },
+                {
+                    "id": "a3-2",
+                    "titulo": "Art\u00edculo 3",
+                    "fecha_actualizacion": "20031129",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a3-2"
+                },
+                {
+                    "id": "tii",
+                    "titulo": "T\u00edtulo II",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/tii"
+                },
+                {
+                    "id": "ci-2",
+                    "titulo": "Cap\u00edtulo I",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/ci-2"
+                },
+                {
+                    "id": "a4-2",
+                    "titulo": "Art\u00edculo 4",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a4-2"
+                },
+                {
+                    "id": "a5-2",
+                    "titulo": "Art\u00edculo 5",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a5-2"
+                },
+                {
+                    "id": "a6-2",
+                    "titulo": "Art\u00edculo 6",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a6-2"
+                },
+                {
+                    "id": "a7",
+                    "titulo": "Art\u00edculo 7",
+                    "fecha_actualizacion": "19980228",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a7"
+                },
+                {
+                    "id": "a8",
+                    "titulo": "Art\u00edculo 8",
+                    "fecha_actualizacion": "20141220",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a8"
+                },
+                {
+                    "id": "a8bis",
+                    "titulo": "Art\u00edculo 8 bis",
+                    "fecha_actualizacion": "20050201",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a8bis"
+                },
+                {
+                    "id": "cii-2",
+                    "titulo": "Cap\u00edtulo II",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/cii-2"
+                },
+                {
+                    "id": "a9",
+                    "titulo": "Art\u00edculo 9",
+                    "fecha_actualizacion": "20231228",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a9"
+                },
+                {
+                    "id": "a10",
+                    "titulo": "Art\u00edculo 10",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a10"
+                },
+                {
+                    "id": "ciii",
+                    "titulo": "Cap\u00edtulo III",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/ciii"
+                },
+                {
+                    "id": "a11",
+                    "titulo": "Art\u00edculo 11",
+                    "fecha_actualizacion": "20231228",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a11"
+                },
+                {
+                    "id": "a12",
+                    "titulo": "Art\u00edculo 12",
+                    "fecha_actualizacion": "20231228",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a12"
+                },
+                {
+                    "id": "civ",
+                    "titulo": "Cap\u00edtulo IV",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/civ"
+                },
+                {
+                    "id": "a13",
+                    "titulo": "Art\u00edculo 13",
+                    "fecha_actualizacion": "20200205",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a13"
+                },
+                {
+                    "id": "cv",
+                    "titulo": "Cap\u00edtulo V",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/cv"
+                },
+                {
+                    "id": "a14",
+                    "titulo": "Art\u00edculo 14",
+                    "fecha_actualizacion": "20101231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a14"
+                },
+                {
+                    "id": "a15",
+                    "titulo": "Art\u00edculo 15",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a15"
+                },
+                {
+                    "id": "a16",
+                    "titulo": "Art\u00edculo 16",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a16"
+                },
+                {
+                    "id": "a17",
+                    "titulo": "Art\u00edculo 17",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a17"
+                },
+                {
+                    "id": "a18",
+                    "titulo": "Art\u00edculo 18",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a18"
+                },
+                {
+                    "id": "a19",
+                    "titulo": "Art\u00edculo 19",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a19"
+                },
+                {
+                    "id": "a20",
+                    "titulo": "Art\u00edculo 20",
+                    "fecha_actualizacion": "19970531",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a20"
+                },
+                {
+                    "id": "a21",
+                    "titulo": "Art\u00edculo 21",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a21"
+                },
+                {
+                    "id": "tiii",
+                    "titulo": "T\u00edtulo III",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/tiii"
+                },
+                {
+                    "id": "a22",
+                    "titulo": "Art\u00edculo 22",
+                    "fecha_actualizacion": "20210616",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a22"
+                },
+                {
+                    "id": "a23",
+                    "titulo": "Art\u00edculo 23",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a23"
+                },
+                {
+                    "id": "ti-2",
+                    "titulo": "T\u00cdTULO III BIS",
+                    "fecha_actualizacion": "20210616",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/ti-2"
+                },
+                {
+                    "id": "a2-3",
+                    "titulo": "Art\u00edculo 23 bis",
+                    "fecha_actualizacion": "20210616",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a2-3"
+                },
+                {
+                    "id": "tiv",
+                    "titulo": "T\u00edtulo IV",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/tiv"
+                },
+                {
+                    "id": "a24",
+                    "titulo": "Art\u00edculo 24",
+                    "fecha_actualizacion": "20231228",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a24"
+                },
+                {
+                    "id": "tivbis",
+                    "titulo": "T\u00edtulo IV bis",
+                    "fecha_actualizacion": "20001216",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/tivbis"
+                },
+                {
+                    "id": "a24bis",
+                    "titulo": "Art\u00edculo 24 bis",
+                    "fecha_actualizacion": "20031129",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a24bis"
+                },
+                {
+                    "id": "a24ter",
+                    "titulo": "Art\u00edculo 24 ter",
+                    "fecha_actualizacion": "20031129",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a24ter"
+                },
+                {
+                    "id": "a24quater",
+                    "titulo": "Art\u00edculo 24 quater",
+                    "fecha_actualizacion": "20181229",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a24quater"
+                },
+                {
+                    "id": "a24quinquies",
+                    "titulo": "Art\u00edculo 24 quinquies",
+                    "fecha_actualizacion": "20141220",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a24quinquies"
+                },
+                {
+                    "id": "tv",
+                    "titulo": "T\u00edtulo V",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/tv"
+                },
+                {
+                    "id": "a25",
+                    "titulo": "Art\u00edculo 25",
+                    "fecha_actualizacion": "19940906",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a25"
+                },
+                {
+                    "id": "tvi",
+                    "titulo": "T\u00edtulo VI",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/tvi"
+                },
+                {
+                    "id": "a26",
+                    "titulo": "Art\u00edculo 26",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a26"
+                },
+                {
+                    "id": "a26bis",
+                    "titulo": "Art\u00edculo 26 bis",
+                    "fecha_actualizacion": "20181229",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a26bis"
+                },
+                {
+                    "id": "tvii",
+                    "titulo": "T\u00edtulo VII",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/tvii"
+                },
+                {
+                    "id": "ci-3",
+                    "titulo": "Cap\u00edtulo I",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/ci-3"
+                },
+                {
+                    "id": "a27",
+                    "titulo": "Art\u00edculo 27",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a27"
+                },
+                {
+                    "id": "a28",
+                    "titulo": "Art\u00edculo 28",
+                    "fecha_actualizacion": "20231228",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a28"
+                },
+                {
+                    "id": "cii-3",
+                    "titulo": "Cap\u00edtulo II",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/cii-3"
+                },
+                {
+                    "id": "a29",
+                    "titulo": "Art\u00edculo 29",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a29"
+                },
+                {
+                    "id": "a30",
+                    "titulo": "Art\u00edculo 30",
+                    "fecha_actualizacion": "20261125",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a30"
+                },
+                {
+                    "id": "a30bis",
+                    "titulo": "Art\u00edculo 30 bis",
+                    "fecha_actualizacion": "20231228",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a30bis"
+                },
+                {
+                    "id": "a30ter",
+                    "titulo": "Art\u00edculo 30 ter",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a30ter"
+                },
+                {
+                    "id": "a31",
+                    "titulo": "Art\u00edculo 31",
+                    "fecha_actualizacion": "20210616",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a31"
+                },
+                {
+                    "id": "a31bis",
+                    "titulo": "Art\u00edculo 31 bis",
+                    "fecha_actualizacion": "20231228",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a31bis"
+                },
+                {
+                    "id": "a32",
+                    "titulo": "Art\u00edculo 32",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a32"
+                },
+                {
+                    "id": "tviii",
+                    "titulo": "T\u00edtulo VIII",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/tviii"
+                },
+                {
+                    "id": "ci-4",
+                    "titulo": "Cap\u00edtulo I",
+                    "fecha_actualizacion": "19980117",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/ci-4"
+                },
+                {
+                    "id": "a33",
+                    "titulo": "Art\u00edculo 33",
+                    "fecha_actualizacion": "20261125",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a33"
+                },
+                {
+                    "id": "cii-4",
+                    "titulo": "Cap\u00edtulo II",
+                    "fecha_actualizacion": "19980117",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/cii-4"
+                },
+                {
+                    "id": "a34",
+                    "titulo": "Art\u00edculo 34",
+                    "fecha_actualizacion": "19980117",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a34"
+                },
+                {
+                    "id": "a35",
+                    "titulo": "Art\u00edculo 35",
+                    "fecha_actualizacion": "19980117",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a35"
+                },
+                {
+                    "id": "a36",
+                    "titulo": "Art\u00edculo 36",
+                    "fecha_actualizacion": "20141220",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a36"
+                },
+                {
+                    "id": "a37",
+                    "titulo": "Art\u00edculo 37",
+                    "fecha_actualizacion": "19980117",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a37"
+                },
+                {
+                    "id": "a38",
+                    "titulo": "Art\u00edculo 38",
+                    "fecha_actualizacion": "20071120",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a38"
+                },
+                {
+                    "id": "a39",
+                    "titulo": "Art\u00edculo 39",
+                    "fecha_actualizacion": "20031129",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a39"
+                },
+                {
+                    "id": "a40",
+                    "titulo": "Art\u00edculo 40",
+                    "fecha_actualizacion": "20031129",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a40"
+                },
+                {
+                    "id": "a41",
+                    "titulo": "Art\u00edculo 41",
+                    "fecha_actualizacion": "19980117",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a41"
+                },
+                {
+                    "id": "a42",
+                    "titulo": "Art\u00edculo 42",
+                    "fecha_actualizacion": "19980117",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a42"
+                },
+                {
+                    "id": "ciii-2",
+                    "titulo": "Cap\u00edtulo III",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/ciii-2"
+                },
+                {
+                    "id": "a43",
+                    "titulo": "Art\u00edculo 43",
+                    "fecha_actualizacion": "20181229",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a43"
+                },
+                {
+                    "id": "a44",
+                    "titulo": "Art\u00edculo 44",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a44"
+                },
+                {
+                    "id": "a45",
+                    "titulo": "Art\u00edculo 45",
+                    "fecha_actualizacion": "20141220",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a45"
+                },
+                {
+                    "id": "a46",
+                    "titulo": "Art\u00edculo 46",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a46"
+                },
+                {
+                    "id": "a47",
+                    "titulo": "Art\u00edculo 47",
+                    "fecha_actualizacion": "19980117",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a47"
+                },
+                {
+                    "id": "a48",
+                    "titulo": "Art\u00edculo 48",
+                    "fecha_actualizacion": "20141220",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a48"
+                },
+                {
+                    "id": "a49",
+                    "titulo": "Art\u00edculo 49",
+                    "fecha_actualizacion": "20141220",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a49"
+                },
+                {
+                    "id": "a49bis",
+                    "titulo": "Art\u00edculo 49 bis",
+                    "fecha_actualizacion": "20031129",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a49bis"
+                },
+                {
+                    "id": "civ-2",
+                    "titulo": "Cap\u00edtulo IV",
+                    "fecha_actualizacion": "19970531",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/civ-2"
+                },
+                {
+                    "id": "a50",
+                    "titulo": "Art\u00edculo 50",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a50"
+                },
+                {
+                    "id": "a51",
+                    "titulo": "Art\u00edculo 51",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a51"
+                },
+                {
+                    "id": "civbis",
+                    "titulo": "Cap\u00edtulo IV bis",
+                    "fecha_actualizacion": "20001216",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/civbis"
+                },
+                {
+                    "id": "a51bis",
+                    "titulo": "Art\u00edculo 51 bis",
+                    "fecha_actualizacion": "20001216",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a51bis"
+                },
+                {
+                    "id": "a51ter.",
+                    "titulo": "Art\u00edculo 51 ter.",
+                    "fecha_actualizacion": "20001216",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a51ter."
+                },
+                {
+                    "id": "a51quater.",
+                    "titulo": "Art\u00edculo 51 quater.",
+                    "fecha_actualizacion": "20001216",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a51quater."
+                },
+                {
+                    "id": "cv-2",
+                    "titulo": "Cap\u00edtulo V",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/cv-2"
+                },
+                {
+                    "id": "a52",
+                    "titulo": "Art\u00edculo 52",
+                    "fecha_actualizacion": "20141220",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a52"
+                },
+                {
+                    "id": "a53",
+                    "titulo": "Art\u00edculo 53",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a53"
+                },
+                {
+                    "id": "cvi",
+                    "titulo": "Cap\u00edtulo VI",
+                    "fecha_actualizacion": "20001216",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/cvi"
+                },
+                {
+                    "id": "s1",
+                    "titulo": "Secci\u00f3n 1",
+                    "fecha_actualizacion": "20001216",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/s1"
+                },
+                {
+                    "id": "a54",
+                    "titulo": "Art\u00edculo 54",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a54"
+                },
+                {
+                    "id": "a55",
+                    "titulo": "Art\u00edculo 55",
+                    "fecha_actualizacion": "20001216",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a55"
+                },
+                {
+                    "id": "s2",
+                    "titulo": "Secci\u00f3n 2",
+                    "fecha_actualizacion": "20001216",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/s2"
+                },
+                {
+                    "id": "a56",
+                    "titulo": "Art\u00edculo 56",
+                    "fecha_actualizacion": "20001216",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a56"
+                },
+                {
+                    "id": "a57",
+                    "titulo": "Art\u00edculo 57",
+                    "fecha_actualizacion": "20001216",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a57"
+                },
+                {
+                    "id": "a58",
+                    "titulo": "Art\u00edculo 58",
+                    "fecha_actualizacion": "20001216",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a58"
+                },
+                {
+                    "id": "s3",
+                    "titulo": "Secci\u00f3n 3",
+                    "fecha_actualizacion": "20001216",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/s3"
+                },
+                {
+                    "id": "a59",
+                    "titulo": "Art\u00edculo 59",
+                    "fecha_actualizacion": "20001216",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a59"
+                },
+                {
+                    "id": "a60",
+                    "titulo": "Art\u00edculo 60",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a60"
+                },
+                {
+                    "id": "a61",
+                    "titulo": "Art\u00edculo 61",
+                    "fecha_actualizacion": "20141220",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a61"
+                },
+                {
+                    "id": "cvii",
+                    "titulo": "Cap\u00edtulo VII",
+                    "fecha_actualizacion": "20071120",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/cvii"
+                },
+                {
+                    "id": "a61bis",
+                    "titulo": "Art\u00edculo 61 bis",
+                    "fecha_actualizacion": "20141220",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a61bis"
+                },
+                {
+                    "id": "a61ter",
+                    "titulo": "Art\u00edculo 61 ter",
+                    "fecha_actualizacion": "20161206",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a61ter"
+                },
+                {
+                    "id": "a61quater",
+                    "titulo": "Art\u00edculo 61 qu\u00e1ter",
+                    "fecha_actualizacion": "20181229",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a61quater"
+                },
+                {
+                    "id": "a61quinquies",
+                    "titulo": "Art\u00edculo 61 quinquies",
+                    "fecha_actualizacion": "20181229",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a61quinquies"
+                },
+                {
+                    "id": "a61sexies",
+                    "titulo": "Art\u00edculo 61 sexies",
+                    "fecha_actualizacion": "20171230",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a61sexies"
+                },
+                {
+                    "id": "cviii",
+                    "titulo": "Cap\u00edtulo VIII",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/cviii"
+                },
+                {
+                    "id": "a61septies",
+                    "titulo": "Art\u00edculo 61 septies",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a61septies"
+                },
+                {
+                    "id": "a61octies",
+                    "titulo": "Art\u00edculo 61 octies",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a61octies"
+                },
+                {
+                    "id": "a61nonies",
+                    "titulo": "Art\u00edculo 61 nonies",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a61nonies"
+                },
+                {
+                    "id": "a61decies",
+                    "titulo": "Art\u00edculo 61 decies",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a61decies"
+                },
+                {
+                    "id": "a61undecies",
+                    "titulo": "Art\u00edculo 61 undecies",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a61undecies"
+                },
+                {
+                    "id": "cix",
+                    "titulo": "Cap\u00edtulo IX",
+                    "fecha_actualizacion": "20210616",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/cix"
+                },
+                {
+                    "id": "a61duodecies",
+                    "titulo": "Art\u00edculo 61 duodecies",
+                    "fecha_actualizacion": "20210616",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a61duodecies"
+                },
+                {
+                    "id": "a61terdecies",
+                    "titulo": "Art\u00edculo 61 terdecies",
+                    "fecha_actualizacion": "20210616",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a61terdecies"
+                },
+                {
+                    "id": "a61quaterdecies",
+                    "titulo": "Art\u00edculo 61 quaterdecies",
+                    "fecha_actualizacion": "20210616",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a61quaterdecies"
+                },
+                {
+                    "id": "a61quinquiesdecies",
+                    "titulo": "Art\u00edculo 61 quinquiesdecies",
+                    "fecha_actualizacion": "20210616",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a61quinquiesdecies"
+                },
+                {
+                    "id": "a6-4",
+                    "titulo": "Art\u00edculo 61 sexiesdecies",
+                    "fecha_actualizacion": "20210616",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a6-4"
+                },
+                {
+                    "id": "a6-5",
+                    "titulo": "Art\u00edculo 61 septiesdecies",
+                    "fecha_actualizacion": "20210616",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a6-5"
+                },
+                {
+                    "id": "cx",
+                    "titulo": "Cap\u00edtulo X",
+                    "fecha_actualizacion": "20261125",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/cx"
+                },
+                {
+                    "id": "a6-8",
+                    "titulo": "Art\u00edculo 61 octodecies",
+                    "fecha_actualizacion": "20261125",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a6-8"
+                },
+                {
+                    "id": "tix",
+                    "titulo": "T\u00edtulo IX",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/tix"
+                },
+                {
+                    "id": "a62",
+                    "titulo": "Art\u00edculo 62",
+                    "fecha_actualizacion": "20210616",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a62"
+                },
+                {
+                    "id": "a6-6",
+                    "titulo": "Art\u00edculo 62 bis",
+                    "fecha_actualizacion": "20210616",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a6-6"
+                },
+                {
+                    "id": "a6-7",
+                    "titulo": "Art\u00edculo 62 ter",
+                    "fecha_actualizacion": "20231228",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a6-7"
+                },
+                {
+                    "id": "a63",
+                    "titulo": "Art\u00edculo 63",
+                    "fecha_actualizacion": "20230405",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a63"
+                },
+                {
+                    "id": "a64",
+                    "titulo": "Art\u00edculo 64",
+                    "fecha_actualizacion": "20171230",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a64"
+                },
+                {
+                    "id": "a65",
+                    "titulo": "Art\u00edculo 65",
+                    "fecha_actualizacion": "20161206",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a65"
+                },
+                {
+                    "id": "a66",
+                    "titulo": "Art\u00edculo 66",
+                    "fecha_actualizacion": "20210526",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a66"
+                },
+                {
+                    "id": "a67",
+                    "titulo": "Art\u00edculo 67",
+                    "fecha_actualizacion": "20161206",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a67"
+                },
+                {
+                    "id": "a68",
+                    "titulo": "Art\u00edculo 68",
+                    "fecha_actualizacion": "20161206",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a68"
+                },
+                {
+                    "id": "a68bis",
+                    "titulo": "Art\u00edculo 68 bis",
+                    "fecha_actualizacion": "20181229",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a68bis"
+                },
+                {
+                    "id": "a6-3",
+                    "titulo": "Art\u00edculo 68 ter",
+                    "fecha_actualizacion": "20181229",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a6-3"
+                },
+                {
+                    "id": "a69",
+                    "titulo": "Art\u00edculo 69",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a69"
+                },
+                {
+                    "id": "a69bis",
+                    "titulo": "Art\u00edculo 69 bis",
+                    "fecha_actualizacion": "20230405",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a69bis"
+                },
+                {
+                    "id": "a70",
+                    "titulo": "Art\u00edculo 70",
+                    "fecha_actualizacion": "20171230",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a70"
+                },
+                {
+                    "id": "tx",
+                    "titulo": "T\u00edtulo X",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/tx"
+                },
+                {
+                    "id": "ci-5",
+                    "titulo": "Cap\u00edtulo I",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/ci-5"
+                },
+                {
+                    "id": "a71",
+                    "titulo": "Art\u00edculo 71",
+                    "fecha_actualizacion": "20261125",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a71"
+                },
+                {
+                    "id": "a72",
+                    "titulo": "Art\u00edculo 72",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a72"
+                },
+                {
+                    "id": "a73",
+                    "titulo": "Art\u00edculo 73",
+                    "fecha_actualizacion": "20050201",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a73"
+                },
+                {
+                    "id": "a74",
+                    "titulo": "Art\u00edculo 74",
+                    "fecha_actualizacion": "20210616",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a74"
+                },
+                {
+                    "id": "a7-2",
+                    "titulo": "Art\u00edculo 74 bis",
+                    "fecha_actualizacion": "20240131",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a7-2"
+                },
+                {
+                    "id": "cii-5",
+                    "titulo": "Cap\u00edtulo II",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/cii-5"
+                },
+                {
+                    "id": "a75",
+                    "titulo": "Art\u00edculo 75",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a75"
+                },
+                {
+                    "id": "a76",
+                    "titulo": "Art\u00edculo 76",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a76"
+                },
+                {
+                    "id": "a77",
+                    "titulo": "Art\u00edculo 77",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a77"
+                },
+                {
+                    "id": "ciii-3",
+                    "titulo": "Cap\u00edtulo III",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/ciii-3"
+                },
+                {
+                    "id": "a78",
+                    "titulo": "Art\u00edculo 78",
+                    "fecha_actualizacion": "20100302",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a78"
+                },
+                {
+                    "id": "a79",
+                    "titulo": "Art\u00edculo 79",
+                    "fecha_actualizacion": "20231228",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a79"
+                },
+                {
+                    "id": "a80",
+                    "titulo": "Art\u00edculo 80",
+                    "fecha_actualizacion": "20231228",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a80"
+                },
+                {
+                    "id": "a81",
+                    "titulo": "Art\u00edculo 81",
+                    "fecha_actualizacion": "20200205",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a81"
+                },
+                {
+                    "id": "ci-6",
+                    "titulo": "Cap\u00edtulo III bis",
+                    "fecha_actualizacion": "20231228",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/ci-6"
+                },
+                {
+                    "id": "a8-2",
+                    "titulo": "Art\u00edculo 81 bis",
+                    "fecha_actualizacion": "20231228",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a8-2"
+                },
+                {
+                    "id": "civ-3",
+                    "titulo": "Cap\u00edtulo IV",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/civ-3"
+                },
+                {
+                    "id": "a82",
+                    "titulo": "Art\u00edculo 82",
+                    "fecha_actualizacion": "20231228",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a82"
+                },
+                {
+                    "id": "cv-3",
+                    "titulo": "Cap\u00edtulo V",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/cv-3"
+                },
+                {
+                    "id": "a83",
+                    "titulo": "Art\u00edculo 83",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/a83"
+                },
+                {
+                    "id": "daprimera",
+                    "titulo": "Disposici\u00f3n adicional primera",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/daprimera"
+                },
+                {
+                    "id": "dasegunda",
+                    "titulo": "Disposici\u00f3n adicional segunda",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/dasegunda"
+                },
+                {
+                    "id": "datercera",
+                    "titulo": "Disposici\u00f3n adicional tercera",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/datercera"
+                },
+                {
+                    "id": "dacuarta",
+                    "titulo": "Disposici\u00f3n adicional cuarta",
+                    "fecha_actualizacion": "20231228",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/dacuarta"
+                },
+                {
+                    "id": "daquinta",
+                    "titulo": "Disposici\u00f3n adicional quinta",
+                    "fecha_actualizacion": "20141220",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/daquinta"
+                },
+                {
+                    "id": "dasexta",
+                    "titulo": "Disposici\u00f3n adicional sexta",
+                    "fecha_actualizacion": "20131026",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/dasexta"
+                },
+                {
+                    "id": "daseptima",
+                    "titulo": "Disposici\u00f3n adicional s\u00e9ptima",
+                    "fecha_actualizacion": "20141220",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/daseptima"
+                },
+                {
+                    "id": "daoctava",
+                    "titulo": "Disposici\u00f3n adicional octava",
+                    "fecha_actualizacion": "20141220",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/daoctava"
+                },
+                {
+                    "id": "dtprimera",
+                    "titulo": "Disposici\u00f3n transitoria primera",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/dtprimera"
+                },
+                {
+                    "id": "dtsegunda",
+                    "titulo": "Disposici\u00f3n transitoria segunda",
+                    "fecha_actualizacion": "19921231",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/dtsegunda"
+                },
+                {
+                    "id": "dttercera",
+                    "titulo": "Disposici\u00f3n transitoria tercera",
+                    "fecha_actualizacion": "20161206",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/dttercera"
+                },
+                {
+                    "id": "dt",
+                    "titulo": "Disposici\u00f3n transitoria cuarta",
+                    "fecha_actualizacion": "20260228",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/dt"
+                },
+                {
+                    "id": "dt-2",
+                    "titulo": "Disposici\u00f3n transitoria quinta",
+                    "fecha_actualizacion": "20190925",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/dt-2"
+                },
+                {
+                    "id": "dt-3",
+                    "titulo": "Disposici\u00f3n transitoria sexta",
+                    "fecha_actualizacion": "20171230",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/dt-3"
+                },
+                {
+                    "id": "dt-4",
+                    "titulo": "Disposici\u00f3n transitoria s\u00e9ptima",
+                    "fecha_actualizacion": "20261125",
+                    "url": "https:\/\/www.boe.es\/datosabiertos\/api\/legislacion-consolidada\/id\/BOE-A-1992-28925\/texto\/bloque\/dt-4"
+                }
+            ]
+        }
+    ]
+}

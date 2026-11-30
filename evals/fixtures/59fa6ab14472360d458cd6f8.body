@@ -1,0 +1,38 @@
+{
+    "status": {
+        "code": "200",
+        "text": "ok"
+    },
+    "data": [
+        {
+            "fecha_actualizacion": "20261127T094203Z",
+            "identificador": "BOE-A-2011-9617",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7723",
+                "texto": "Jefatura del Estado"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "20110601",
+            "numero_oficial": "14\/2011",
+            "titulo": "Ley 14\/2011, de 1 de junio, de la Ciencia, la Tecnolog\u00eda y la Innovaci\u00f3n.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20110602",
+            "diario_numero": "131",
+            "fecha_vigencia": "20111202",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/l\/2011\/06\/01\/14",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2011-9617"
+        }
+    ]
+}

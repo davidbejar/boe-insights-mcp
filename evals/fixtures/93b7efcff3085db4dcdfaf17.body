@@ -1,0 +1,38 @@
+{
+    "status": {
+        "code": "200",
+        "text": "ok"
+    },
+    "data": [
+        {
+            "fecha_actualizacion": "20251218T194053Z",
+            "identificador": "BOE-A-2002-8628",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7723",
+                "texto": "Jefatura del Estado"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "20020506",
+            "numero_oficial": "11\/2002",
+            "titulo": "Ley 11\/2002, de 6 de mayo, reguladora del Centro Nacional de Inteligencia.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20020507",
+            "diario_numero": "109",
+            "fecha_vigencia": "20020507",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/l\/2002\/05\/06\/11",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2002-8628"
+        }
+    ]
+}

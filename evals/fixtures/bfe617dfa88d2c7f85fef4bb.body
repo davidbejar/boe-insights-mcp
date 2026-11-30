@@ -1,0 +1,38 @@
+{
+    "status": {
+        "code": "200",
+        "text": "ok"
+    },
+    "data": [
+        {
+            "fecha_actualizacion": "20260512T113425Z",
+            "identificador": "BOE-A-2020-5895",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7723",
+                "texto": "Jefatura del Estado"
+            },
+            "rango": {
+                "codigo": "1320",
+                "texto": "Real Decreto-ley"
+            },
+            "fecha_disposicion": "20200609",
+            "numero_oficial": "21\/2020",
+            "titulo": "Real Decreto-ley 21\/2020, de 9 de junio, de medidas urgentes de prevenci\u00f3n, contenci\u00f3n y coordinaci\u00f3n para hacer frente a la crisis sanitaria ocasionada por el COVID-19.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20200610",
+            "diario_numero": "163",
+            "fecha_vigencia": "20200611",
+            "vigencia_agotada": "S",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/rdl\/2020\/06\/09\/21",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2020-5895"
+        }
+    ]
+}

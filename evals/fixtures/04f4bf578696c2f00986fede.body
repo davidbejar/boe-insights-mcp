@@ -1,0 +1,1298 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <sumario>
+      <metadatos>
+        <publicacion>BOE</publicacion>
+        <fecha_publicacion>20200611</fecha_publicacion>
+      </metadatos>
+      <diario numero="164">
+        <sumario_diario>
+          <identificador>BOE-S-2020-164</identificador>
+          <url_pdf szBytes="382429" szKBytes="373">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-S-2020-164.pdf</url_pdf>
+        </sumario_diario>
+        <seccion codigo="1" nombre="I. Disposiciones generales">
+          <departamento codigo="9572" nombre="MINISTERIO DE TRANSPORTES, MOVILIDAD Y AGENDA URBANA">
+            <epigrafe nombre="Navegación aérea. Tarifas">
+              <item>
+                <identificador>BOE-A-2020-5971</identificador>
+                <control>2020/6110</control>
+                <titulo>Orden TMA/512/2020, de 5 de junio, por la que se modifica el apartado quinto del anexo I del Decreto 1675/1972, de 26 de junio, por el que se aprueban las tarifas a aplicar por el uso de la red de ayudas a la navegación aérea (Eurocontrol) y se modifica el tipo de interés por mora en el pago de dichas tarifas.</titulo>
+                <url_pdf szBytes="265484" szKBytes="259" pagina_inicial="39111" pagina_final="39113">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5971.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5971</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5971</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="3120" nombre="MINISTERIO DE AGRICULTURA, PESCA Y ALIMENTACIÓN">
+            <epigrafe nombre="Sanidad animal">
+              <item>
+                <identificador>BOE-A-2020-5972</identificador>
+                <control>2020/6079</control>
+                <titulo>Orden APA/513/2020, de 8 de junio, por la que se modifican los Anexos I y II del Real Decreto 389/2011, de 18 de marzo, por el que se establecen los baremos de indemnización por el sacrificio de animales en el marco de los programas nacionales de lucha, control o erradicación de la tuberculosis bovina, brucelosis bovina, brucelosis ovina y caprina, lengua azul y encefalopatías espongiformes transmisibles.</titulo>
+                <url_pdf szBytes="245642" szKBytes="240" pagina_inicial="39114" pagina_final="39116">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5972.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5972</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5972</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="2A" nombre="II. Autoridades y personal. - A. Nombramientos, situaciones e incidencias">
+          <departamento codigo="1820" nombre="CONSEJO GENERAL DEL PODER JUDICIAL">
+            <epigrafe nombre="Situaciones">
+              <item>
+                <identificador>BOE-A-2020-5973</identificador>
+                <control>2020/6031</control>
+                <titulo>Acuerdo de 4 de junio de 2020, de la Comisión Permanente del Consejo General del Poder Judicial, por el que se declara la jubilación por incapacidad permanente para el servicio del Magistrado don Julio Márquez de Prado Pérez.</titulo>
+                <url_pdf szBytes="216669" szKBytes="212" pagina_inicial="39117" pagina_final="39117">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5973.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5973</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5973</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="6110" nombre="MINISTERIO DE DEFENSA">
+            <epigrafe nombre="Nombramientos">
+              <item>
+                <identificador>BOE-A-2020-5974</identificador>
+                <control>2020/6082</control>
+                <titulo>Orden DEF/514/2020, de 8 de junio, de la Subsecretaría, por la que se nombra Delegado de Defensa en Andalucía.</titulo>
+                <url_pdf szBytes="215917" szKBytes="211" pagina_inicial="39118" pagina_final="39118">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5974.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5974</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5974</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-5975</identificador>
+                <control>2020/6083</control>
+                <titulo>Orden DEF/515/2020, de 8 de junio, de la Subsecretaría, por la que se nombra Delegado de Defensa en la Ciudad de Ceuta.</titulo>
+                <url_pdf szBytes="216076" szKBytes="211" pagina_inicial="39119" pagina_final="39119">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5975.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5975</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5975</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-5976</identificador>
+                <control>2020/6084</control>
+                <titulo>Orden DEF/516/2020, de 8 de junio, de la Subsecretaría, por la que se nombra Delegado de Defensa en la Ciudad de Melilla.</titulo>
+                <url_pdf szBytes="219598" szKBytes="214" pagina_inicial="39120" pagina_final="39120">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5976.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5976</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5976</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="310" nombre="UNIVERSIDADES">
+            <epigrafe nombre="Integraciones">
+              <item>
+                <identificador>BOE-A-2020-5977</identificador>
+                <control>2020/5774</control>
+                <titulo>Resolución de 2 de junio de 2020, de la Universidad de Huelva, por la que se integra en el Cuerpo de Profesores Titulares de Universidad a doña Ángela Sierra Robles.</titulo>
+                <url_pdf szBytes="223767" szKBytes="219" pagina_inicial="39121" pagina_final="39121">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5977.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5977</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5977</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-5978</identificador>
+                <control>2020/5775</control>
+                <titulo>Resolución de 2 de junio de 2020, de la Universidad Politécnica de Madrid, por la que se integra en el Cuerpo de Profesores Titulares de Universidad a doña María Pía López-Izquierdo Botín.</titulo>
+                <url_pdf szBytes="220272" szKBytes="215" pagina_inicial="39122" pagina_final="39122">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5978.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5978</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5978</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="2B" nombre="II. Autoridades y personal. - B. Oposiciones y concursos">
+          <departamento codigo="6110" nombre="MINISTERIO DE DEFENSA">
+            <epigrafe nombre="Cuerpos y escalas de las Fuerzas Armadas">
+              <item>
+                <identificador>BOE-A-2020-5979</identificador>
+                <control>2020/6220</control>
+                <titulo>Resolución 452/38153/2020, de 10 de junio, de la Subsecretaría, por la que se convocan los procesos de selección para el ingreso en los centros docentes militares de formación, mediante las formas de ingreso directo y promoción, para la incorporación como militar de carrera al Cuerpo Jurídico Militar, al Cuerpo Militar de Intervención, al Cuerpo Militar de Sanidad con titulación universitaria previa y al Cuerpo de Músicas Militares de las Fuerzas Armadas.</titulo>
+                <url_pdf szBytes="1569633" szKBytes="1533" pagina_inicial="39123" pagina_final="39180">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5979.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5979</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5979</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="7320" nombre="MINISTERIO DEL INTERIOR">
+            <epigrafe nombre="Funcionarios de los Subgrupos A1, A2, C1 y C2">
+              <item>
+                <identificador>BOE-A-2020-5980</identificador>
+                <control>2020/6221</control>
+                <titulo>Resolución de 8 de junio de 2020, de la Subsecretaría, por la que se convoca concurso específico para la provisión de puestos de trabajo.</titulo>
+                <url_pdf szBytes="771894" szKBytes="754" pagina_inicial="39181" pagina_final="39212">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5980.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5980</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5980</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9561" nombre="MINISTERIO DE POLÍTICA TERRITORIAL Y FUNCIÓN PÚBLICA">
+            <epigrafe nombre="Funcionarios de los Subgrupos A2, C1 y C2">
+              <item>
+                <identificador>BOE-A-2020-5981</identificador>
+                <control>2020/5992</control>
+                <titulo>Resolución de 4 de junio de 2020, de la Subsecretaría, por la que se convoca concurso general para la provisión de puestos de trabajo.</titulo>
+                <url_pdf szBytes="2433176" szKBytes="2376" pagina_inicial="39213" pagina_final="39350">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5981.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5981</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5981</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4335" nombre="MINISTERIO DE SANIDAD">
+            <epigrafe nombre="Especialidades sanitarias">
+              <item>
+                <identificador>BOE-A-2020-5982</identificador>
+                <control>2020/6049</control>
+                <titulo>Resolución de 8 de junio de 2020, de la Dirección General de Ordenación Profesional, por la que se convocan los actos de adjudicación de plaza correspondientes a las pruebas selectivas 2019 para el acceso en el año 2020, a plazas de formación sanitaria especializada para las titulaciones universitarias de grado/licenciatura/diplomatura de Medicina, Farmacia, Enfermería y ámbito de la Psicología, la Química, la Biología y la Física.</titulo>
+                <url_pdf szBytes="237201" szKBytes="232" pagina_inicial="39351" pagina_final="39354">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5982.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5982</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5982</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9525" nombre="ADMINISTRACIÓN LOCAL">
+            <epigrafe nombre="Personal funcionario">
+              <item>
+                <identificador>BOE-A-2020-5983</identificador>
+                <control>2020/5857</control>
+                <titulo>Resolución de 29 de mayo de 2020, del Ayuntamiento de L'Hospitalet de Llobregat (Barcelona), referente a la convocatoria para proveer puesto de trabajo por el sistema de concurso.</titulo>
+                <url_pdf szBytes="215677" szKBytes="211" pagina_inicial="39355" pagina_final="39355">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5983.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5983</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5983</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Personal funcionario y laboral">
+              <item>
+                <identificador>BOE-A-2020-5984</identificador>
+                <control>2020/6000</control>
+                <titulo>Resolución de 21 de enero de 2020, del Ayuntamiento de Teulada (Alicante), referente a la convocatoria para proveer una plaza.</titulo>
+                <url_pdf szBytes="213638" szKBytes="209" pagina_inicial="39356" pagina_final="39356">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5984.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5984</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5984</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-5985</identificador>
+                <control>2020/6001</control>
+                <titulo>Resolución de 2 de marzo de 2020, del Ayuntamiento de Teulada (Alicante), referente a la convocatoria para proveer una plaza.</titulo>
+                <url_pdf szBytes="213607" szKBytes="209" pagina_inicial="39357" pagina_final="39357">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5985.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5985</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5985</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-5986</identificador>
+                <control>2020/5789</control>
+                <titulo>Resolución de 9 de marzo de 2020, del Ayuntamiento de Lominchar (Toledo), referente a la convocatoria para proveer varias plazas.</titulo>
+                <url_pdf szBytes="214382" szKBytes="209" pagina_inicial="39358" pagina_final="39358">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5986.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5986</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5986</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-5987</identificador>
+                <control>2020/5853</control>
+                <titulo>Resolución de 10 de marzo de 2020, de la Diputación Provincial de Valencia, referente a la convocatoria para proveer varias plazas.</titulo>
+                <url_pdf szBytes="213522" szKBytes="209" pagina_inicial="39359" pagina_final="39359">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5987.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5987</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5987</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-5988</identificador>
+                <control>2020/5854</control>
+                <titulo>Resolución de 10 de marzo de 2020, de la Diputación Provincial de Valencia, referente a la convocatoria para proveer varias plazas.</titulo>
+                <url_pdf szBytes="213776" szKBytes="209" pagina_inicial="39360" pagina_final="39360">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5988.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5988</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5988</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-5989</identificador>
+                <control>2020/5795</control>
+                <titulo>Resolución de 1 de junio de 2020, del Ayuntamiento de El Masnou (Barcelona), referente a la convocatoria para proveer una plaza.</titulo>
+                <url_pdf szBytes="215821" szKBytes="211" pagina_inicial="39361" pagina_final="39361">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5989.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5989</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5989</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-5990</identificador>
+                <control>2020/5796</control>
+                <titulo>Resolución de 1 de junio de 2020, del Ayuntamiento de El Masnou (Barcelona), referente a la convocatoria para proveer una plaza.</titulo>
+                <url_pdf szBytes="215745" szKBytes="211" pagina_inicial="39362" pagina_final="39362">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5990.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5990</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5990</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-5991</identificador>
+                <control>2020/6002</control>
+                <titulo>Resolución de 2 de junio de 2020, del Ayuntamiento de Puig-reig (Barcelona), referente a la convocatoria para proveer una plaza.</titulo>
+                <url_pdf szBytes="213606" szKBytes="209" pagina_inicial="39363" pagina_final="39363">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5991.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5991</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5991</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-5992</identificador>
+                <control>2020/6003</control>
+                <titulo>Resolución de 3 de junio de 2020, del Ayuntamiento de Elche (Alicante), referente a la convocatoria para proveer una plaza.</titulo>
+                <url_pdf szBytes="215325" szKBytes="210" pagina_inicial="39364" pagina_final="39364">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5992.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5992</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5992</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-5993</identificador>
+                <control>2020/6004</control>
+                <titulo>Resolución de 4 de junio de 2020, del Ayuntamiento de Carlet (Valencia), referente a la convocatoria para proveer varias plazas.</titulo>
+                <url_pdf szBytes="214151" szKBytes="209" pagina_inicial="39365" pagina_final="39365">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5993.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5993</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5993</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-5994</identificador>
+                <control>2020/6005</control>
+                <titulo>Resolución de 4 de junio de 2020, del Ayuntamiento de El Masnou (Barcelona), referente a la convocatoria para proveer varias plazas.</titulo>
+                <url_pdf szBytes="214904" szKBytes="210" pagina_inicial="39366" pagina_final="39366">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5994.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5994</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5994</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-5995</identificador>
+                <control>2020/6007</control>
+                <titulo>Resolución de 5 de junio de 2020, del Ayuntamiento de Calahorra (La Rioja), referente a la convocatoria para proveer una plaza.</titulo>
+                <url_pdf szBytes="214588" szKBytes="210" pagina_inicial="39367" pagina_final="39367">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5995.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5995</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5995</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-5996</identificador>
+                <control>2020/6009</control>
+                <titulo>Resolución de 5 de junio de 2020, del Ayuntamiento de Pilar de la Horadada (Alicante), que deja sin efecto la de 22 de febrero de 2020, referente a la convocatoria para proveer varias plazas.</titulo>
+                <url_pdf szBytes="212368" szKBytes="207" pagina_inicial="39368" pagina_final="39368">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5996.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5996</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5996</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="310" nombre="UNIVERSIDADES">
+            <epigrafe nombre="Cuerpos docentes universitarios">
+              <item>
+                <identificador>BOE-A-2020-5997</identificador>
+                <control>2020/6012</control>
+                <titulo>Resolución de 5 de junio de 2020, de la Universidad de Murcia, por la que se corrigen errores en la de 31 de enero de 2020, por la que se convoca concurso de acceso a plaza de cuerpos docentes universitarios.</titulo>
+                <url_pdf szBytes="223093" szKBytes="218" pagina_inicial="39369" pagina_final="39369">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5997.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5997</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5997</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="3" nombre="III. Otras disposiciones">
+          <departamento codigo="6110" nombre="MINISTERIO DE DEFENSA">
+            <epigrafe nombre="Delegación de competencias">
+              <item>
+                <identificador>BOE-A-2020-5998</identificador>
+                <control>2020/5880</control>
+                <titulo>Resolución 600/38148/2020, de 25 de mayo, del Almirante Jefe de Estado Mayor de la Armada, por la que se delega en el Almirante de Acción Marítima la competencia para resolver y tramitar determinados expedientes de extracciones marítimas.</titulo>
+                <url_pdf szBytes="228909" szKBytes="224" pagina_inicial="39370" pagina_final="39371">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5998.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5998</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5998</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-5999</identificador>
+                <control>2020/5881</control>
+                <titulo>Resolución 600/38149/2020, de 25 de mayo, del Almirante Jefe de Estado Mayor de la Armada, por la que se delega en el Almirante de Acción Marítima la competencia para comisionar personal de la Armada para formar parte del Destacamento de la isla de Alborán.</titulo>
+                <url_pdf szBytes="229278" szKBytes="224" pagina_inicial="39372" pagina_final="39373">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-5999.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-5999</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-5999</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Homologaciones">
+              <item>
+                <identificador>BOE-A-2020-6000</identificador>
+                <control>2020/5882</control>
+                <titulo>Resolución 1A0/38146/2020, de 26 de mayo, del Centro Criptológico Nacional, por la que se certifica la seguridad del producto "TZ v2.4", desarrollado por Tecnobit, SLU.</titulo>
+                <url_pdf szBytes="224390" szKBytes="219" pagina_inicial="39374" pagina_final="39374">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6000.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6000</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6000</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-6001</identificador>
+                <control>2020/5883</control>
+                <titulo>Resolución 320/38147/2020, de 28 de mayo, de la Dirección General de Armamento y Material, por la que se renueva la validez de la homologación del casco de combate modelo Fe-Águila, de la empresa Fedur, SA.</titulo>
+                <url_pdf szBytes="217740" szKBytes="213" pagina_inicial="39375" pagina_final="39375">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6001.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6001</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6001</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9573" nombre="MINISTERIO DE TRABAJO Y ECONOMÍA SOCIAL">
+            <epigrafe nombre="Contratación administrativa">
+              <item>
+                <identificador>BOE-A-2020-6002</identificador>
+                <control>2020/5900</control>
+                <titulo>Resolución de 14 de mayo de 2020, de la Dirección Provincial del Servicio Público de Empleo Estatal de Araba-Álava, por la que se crea y regula la Mesa de Contratación y se designa a sus miembros.</titulo>
+                <url_pdf szBytes="232456" szKBytes="227" pagina_inicial="39376" pagina_final="39378">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6002.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6002</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6002</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9575" nombre="MINISTERIO PARA LA TRANSICIÓN ECOLÓGICA Y EL RETO DEMOGRÁFICO">
+            <epigrafe nombre="Gases de efecto invernadero">
+              <item>
+                <identificador>BOE-A-2020-6013</identificador>
+                <control>2020/5811</control>
+                <titulo>Resolución de 31 de mayo de 2020, de la Secretaría de Estado de Energía, por la que se determinan los valores medios nacionales de la intensidad de las emisiones de gases de efecto invernadero durante el ciclo de vida en relación con la electricidad consumida por motocicletas y vehículos eléctricos.</titulo>
+                <url_pdf szBytes="225559" szKBytes="220" pagina_inicial="39492" pagina_final="39493">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6013.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6013</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6013</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Impacto ambiental">
+              <item>
+                <identificador>BOE-A-2020-6014</identificador>
+                <control>2020/5916</control>
+                <titulo>Resolución de 28 de mayo de 2020, de la Dirección General de Calidad y Evaluación Ambiental, por la que se formula la declaración de impacto ambiental del proyecto "Autovía A-15, Tramo: Agreda (Este)-Tudela (Navarra)".</titulo>
+                <url_pdf szBytes="6523897" szKBytes="6371" pagina_inicial="39494" pagina_final="39527">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6014.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6014</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6014</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9561" nombre="MINISTERIO DE POLÍTICA TERRITORIAL Y FUNCIÓN PÚBLICA">
+            <epigrafe nombre="Convenios">
+              <item>
+                <identificador>BOE-A-2020-6003</identificador>
+                <control>2020/5901</control>
+                <titulo>Resolución de 1 de junio de 2020, de la Mutualidad General de Funcionarios Civiles del Estado, por la que se publica el Convenio con el Instituto Nacional de Administración Pública, para la cesión de uso de los servicios de la plataforma de formación online y plataforma MOOC.</titulo>
+                <url_pdf szBytes="258015" szKBytes="252" pagina_inicial="39379" pagina_final="39384">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6003.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6003</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6003</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9566" nombre="MINISTERIO PARA LA TRANSICIÓN ECOLÓGICA">
+            <epigrafe nombre="Homologaciones">
+              <item>
+                <identificador>BOE-A-2020-6004</identificador>
+                <control>2020/5817</control>
+                <titulo>Resolución de 12 de noviembre de 2019, de la Dirección General de Política Energética y Minas, por la que se renueva la certificación de los captadores solares térmicos presentada por Viessmann SL, fabricados por Viessmann Werke GmbH &amp; Co KG.</titulo>
+                <url_pdf szBytes="320010" szKBytes="313" pagina_inicial="39385" pagina_final="39387">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6004.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6004</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6004</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-6005</identificador>
+                <control>2020/5812</control>
+                <titulo>Resolución de 4 de diciembre de 2019, de la Dirección General de Política Energética y Minas, por la que se renueva la certificación de diez sistemas solares, fabricados por Chromagen Ltd.</titulo>
+                <url_pdf szBytes="491869" szKBytes="480" pagina_inicial="39388" pagina_final="39401">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6005.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6005</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6005</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-6006</identificador>
+                <control>2020/5813</control>
+                <titulo>Resolución de 4 de diciembre de 2019, de la Dirección General de Política Energética y Minas, por la que se renueva la certificación de diez sistemas solares, fabricados por Chromagen Ltd.</titulo>
+                <url_pdf szBytes="492395" szKBytes="481" pagina_inicial="39402" pagina_final="39415">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6006.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6006</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6006</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-6007</identificador>
+                <control>2020/5814</control>
+                <titulo>Resolución de 4 de diciembre de 2019, de la Dirección General de Política Energética y Minas, por la que se renueva la certificación de diez sistemas solares, pertenecientes a una misma familia, fabricados por Chromagen Ltd.</titulo>
+                <url_pdf szBytes="475209" szKBytes="464" pagina_inicial="39416" pagina_final="39429">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6007.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6007</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6007</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-6008</identificador>
+                <control>2020/5815</control>
+                <titulo>Resolución de 4 de diciembre de 2019, de la Dirección General de Política Energética y Minas, por la que se renueva la certificación de diez sistemas solares, pertenecientes a una misma familia, fabricados por Chromagen Ltd.</titulo>
+                <url_pdf szBytes="497955" szKBytes="486" pagina_inicial="39430" pagina_final="39443">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6008.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6008</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6008</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-6009</identificador>
+                <control>2020/5816</control>
+                <titulo>Resolución de 4 de diciembre de 2019, de la Dirección General de Política Energética y Minas, por la que se renueva la certificación de diez sistemas solares, pertenecientes a una misma familia, fabricados por Chromagen Ltd.</titulo>
+                <url_pdf szBytes="502016" szKBytes="490" pagina_inicial="39444" pagina_final="39457">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6009.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6009</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6009</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-6010</identificador>
+                <control>2020/5902</control>
+                <titulo>Resolución de 4 de diciembre de 2019, de la Dirección General de Política Energética y Minas, por la que se renueva la certificación de diez sistemas solares, fabricados por Chromagen Ltd.</titulo>
+                <url_pdf szBytes="505264" szKBytes="493" pagina_inicial="39458" pagina_final="39471">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6010.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6010</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6010</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-6011</identificador>
+                <control>2020/5903</control>
+                <titulo>Resolución de 4 de diciembre de 2019, de la Dirección General de Política Energética y Minas, por la que se renueva la certificación de siete sistemas solares, fabricados por Chromagen Ltd.</titulo>
+                <url_pdf szBytes="413093" szKBytes="403" pagina_inicial="39472" pagina_final="39481">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6011.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6011</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6011</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-6012</identificador>
+                <control>2020/5904</control>
+                <titulo>Resolución de 4 de diciembre de 2019, de la Dirección General de Política Energética y Minas, por la que se renueva la certificación de siete sistemas solares, fabricados por Chromagen Ltd.</titulo>
+                <url_pdf szBytes="419419" szKBytes="410" pagina_inicial="39482" pagina_final="39491">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6012.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6012</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6012</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9576" nombre="MINISTERIO DE ASUNTOS ECONÓMICOS Y TRANSFORMACIÓN DIGITAL">
+            <epigrafe nombre="Comunitat Valenciana. Convenio">
+              <item>
+                <identificador>BOE-A-2020-6015</identificador>
+                <control>2020/5945</control>
+                <titulo>Resolución de 4 de junio de 2020, del Instituto Nacional de Estadística, por la que se publica el Convenio con la Generalitat Valenciana, para la comprobación de la residencia que figura en la base padronal de las personas que constan de alta en el Sistema de Información Poblacional como empadronados en la Comunitat Valenciana.</titulo>
+                <url_pdf szBytes="262645" szKBytes="256" pagina_inicial="39528" pagina_final="39534">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6015.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6015</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6015</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Deuda del Estado">
+              <item>
+                <identificador>BOE-A-2020-6016</identificador>
+                <control>2020/6230</control>
+                <titulo>Orden ETD/517/2020, de 10 de junio, por la que se publican los resultados de emisión y se completan las características de las Obligaciones del Estado a veinte años que se emiten en el mes de junio de 2020 mediante el procedimiento de sindicación.</titulo>
+                <url_pdf szBytes="222745" szKBytes="218" pagina_inicial="39535" pagina_final="39535">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6016.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6016</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6016</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4245" nombre="MINISTERIO DE CIENCIA E INNOVACIÓN">
+            <epigrafe nombre="Convenios">
+              <item>
+                <identificador>BOE-A-2020-6017</identificador>
+                <control>2020/5905</control>
+                <titulo>Resolución de 28 de mayo de 2020, de la Presidencia del Consejo Superior de Investigaciones Científicas, M.P., por la que se publica el Convenio con Barcelona Supercomputing Center-Centro Nacional de Supercomputación y Nostrum Biodiscovery, para la realización conjunta del proyecto de I+D+i "Diseño de antivirales para SARS basados en polifarmacología".</titulo>
+                <url_pdf szBytes="287023" szKBytes="280" pagina_inicial="39536" pagina_final="39545">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6017.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6017</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6017</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2020-6018</identificador>
+                <control>2020/5946</control>
+                <titulo>Resolución de 2 de junio de 2020, del Consorcio Centro de Investigación Biomédica en Red, M.P., por la que se publica el Convenio con el Instituto Murciano de Investigación Sanitaria, para la promoción e impulso de la investigación en el área temática de Epidemiología y Salud Pública.</titulo>
+                <url_pdf szBytes="272239" szKBytes="266" pagina_inicial="39546" pagina_final="39553">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6018.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6018</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6018</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9580" nombre="MINISTERIO DE UNIVERSIDADES">
+            <epigrafe nombre="Convenios">
+              <item>
+                <identificador>BOE-A-2020-6019</identificador>
+                <control>2020/5969</control>
+                <titulo>Resolución de 2 de junio de 2020, de la Universidad Internacional Menéndez Pelayo, por la que se publica el Convenio con la Asociación Cultural Plaza Porticada, para la organización conjunta de actividades académicas y culturales.</titulo>
+                <url_pdf szBytes="261386" szKBytes="255" pagina_inicial="39554" pagina_final="39560">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6019.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6019</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6019</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="1020" nombre="BANCO DE ESPAÑA">
+            <epigrafe nombre="Mercado de divisas">
+              <item>
+                <identificador>BOE-A-2020-6020</identificador>
+                <control>2020/6207</control>
+                <titulo>Resolución de 10 de junio de 2020, del Banco de España, por la que se publican los cambios del euro correspondientes al día 10 de junio de 2020, publicados por el Banco Central Europeo, que tendrán la consideración de cambios oficiales, de acuerdo con lo dispuesto en el artículo 36 de la Ley 46/1998, de 17 de diciembre, sobre la Introducción del Euro.</titulo>
+                <url_pdf szBytes="309852" szKBytes="303" pagina_inicial="39561" pagina_final="39562">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6020.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6020</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6020</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Préstamos hipotecarios. Índices">
+              <item>
+                <identificador>BOE-A-2020-6021</identificador>
+                <control>2020/5756</control>
+                <titulo>Resolución de 1 de junio de 2020, del Banco de España, por la que se publican los índices y tipos de referencia aplicables para el cálculo del valor de mercado en la compensación por riesgo de tipo de interés de los préstamos hipotecarios, así como para el cálculo del diferencial a aplicar para la obtención del valor de mercado de los préstamos o créditos que se cancelan anticipadamente.</titulo>
+                <url_pdf szBytes="229653" szKBytes="224" pagina_inicial="39563" pagina_final="39563">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-A-2020-6021.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2020-6021</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2020-6021</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="4" nombre="IV. Administración de Justicia">
+          <departamento codigo="9546" nombre="JUZGADOS DE PRIMERA INSTANCIA E INSTRUCCIÓN">
+            <item>
+              <identificador>BOE-B-2020-16116</identificador>
+              <titulo>ALCAÑIZ</titulo>
+              <url_pdf szBytes="168375" szKBytes="164" pagina_inicial="21976" pagina_final="21976">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16116.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16116</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16116</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16117</identificador>
+              <titulo>BARCELONA</titulo>
+              <url_pdf szBytes="168986" szKBytes="165" pagina_inicial="21977" pagina_final="21977">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16117.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16117</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16117</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16118</identificador>
+              <titulo>BARCELONA</titulo>
+              <url_pdf szBytes="168667" szKBytes="165" pagina_inicial="21978" pagina_final="21978">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16118.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16118</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16118</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16119</identificador>
+              <titulo>BARCELONA</titulo>
+              <url_pdf szBytes="168700" szKBytes="165" pagina_inicial="21979" pagina_final="21979">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16119.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16119</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16119</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16120</identificador>
+              <titulo>BARCELONA</titulo>
+              <url_pdf szBytes="168672" szKBytes="165" pagina_inicial="21980" pagina_final="21980">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16120.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16120</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16120</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16121</identificador>
+              <titulo>BARCELONA</titulo>
+              <url_pdf szBytes="168388" szKBytes="164" pagina_inicial="21981" pagina_final="21981">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16121.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16121</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16121</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16122</identificador>
+              <titulo>GANDÍA</titulo>
+              <url_pdf szBytes="167518" szKBytes="164" pagina_inicial="21982" pagina_final="21982">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16122.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16122</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16122</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16123</identificador>
+              <titulo>MADRID</titulo>
+              <url_pdf szBytes="176233" szKBytes="172" pagina_inicial="21983" pagina_final="21984">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16123.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16123</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16123</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16124</identificador>
+              <titulo>MURCIA</titulo>
+              <url_pdf szBytes="168345" szKBytes="164" pagina_inicial="21985" pagina_final="21985">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16124.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16124</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16124</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16125</identificador>
+              <titulo>PAMPLONA</titulo>
+              <url_pdf szBytes="168687" szKBytes="165" pagina_inicial="21986" pagina_final="21986">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16125.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16125</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16125</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16126</identificador>
+              <titulo>PONFERRADA</titulo>
+              <url_pdf szBytes="167613" szKBytes="164" pagina_inicial="21987" pagina_final="21987">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16126.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16126</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16126</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16127</identificador>
+              <titulo>VALENCIA</titulo>
+              <url_pdf szBytes="170490" szKBytes="166" pagina_inicial="21988" pagina_final="21988">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16127.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16127</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16127</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="9547" nombre="JUZGADOS DE LO MERCANTIL">
+            <item>
+              <identificador>BOE-B-2020-16128</identificador>
+              <titulo>ALICANTE</titulo>
+              <url_pdf szBytes="166620" szKBytes="163" pagina_inicial="21989" pagina_final="21989">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16128.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16128</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16128</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16129</identificador>
+              <titulo>BARCELONA</titulo>
+              <url_pdf szBytes="163709" szKBytes="160" pagina_inicial="21990" pagina_final="21990">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16129.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16129</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16129</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16130</identificador>
+              <titulo>BARCELONA</titulo>
+              <url_pdf szBytes="164689" szKBytes="161" pagina_inicial="21991" pagina_final="21991">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16130.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16130</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16130</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16131</identificador>
+              <titulo>BARCELONA</titulo>
+              <url_pdf szBytes="164946" szKBytes="161" pagina_inicial="21992" pagina_final="21992">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16131.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16131</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16131</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16132</identificador>
+              <titulo>BARCELONA</titulo>
+              <url_pdf szBytes="163486" szKBytes="160" pagina_inicial="21993" pagina_final="21993">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16132.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16132</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16132</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16133</identificador>
+              <titulo>BARCELONA</titulo>
+              <url_pdf szBytes="169800" szKBytes="166" pagina_inicial="21994" pagina_final="21994">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16133.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16133</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16133</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16134</identificador>
+              <titulo>BARCELONA</titulo>
+              <url_pdf szBytes="169464" szKBytes="165" pagina_inicial="21995" pagina_final="21995">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16134.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16134</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16134</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16135</identificador>
+              <titulo>BARCELONA</titulo>
+              <url_pdf szBytes="169658" szKBytes="166" pagina_inicial="21996" pagina_final="21996">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16135.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16135</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16135</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16136</identificador>
+              <titulo>BARCELONA</titulo>
+              <url_pdf szBytes="169240" szKBytes="165" pagina_inicial="21997" pagina_final="21997">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16136.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16136</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16136</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16137</identificador>
+              <titulo>BARCELONA</titulo>
+              <url_pdf szBytes="169207" szKBytes="165" pagina_inicial="21998" pagina_final="21998">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16137.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16137</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16137</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16138</identificador>
+              <titulo>BARCELONA</titulo>
+              <url_pdf szBytes="169270" szKBytes="165" pagina_inicial="21999" pagina_final="21999">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16138.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16138</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16138</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16139</identificador>
+              <titulo>BILBAO</titulo>
+              <url_pdf szBytes="164638" szKBytes="161" pagina_inicial="22000" pagina_final="22000">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16139.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16139</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16139</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16140</identificador>
+              <titulo>GIRONA</titulo>
+              <url_pdf szBytes="167421" szKBytes="163" pagina_inicial="22001" pagina_final="22001">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16140.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16140</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16140</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16141</identificador>
+              <titulo>LLEIDA</titulo>
+              <url_pdf szBytes="167112" szKBytes="163" pagina_inicial="22002" pagina_final="22002">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16141.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16141</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16141</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16142</identificador>
+              <titulo>MADRID</titulo>
+              <url_pdf szBytes="166775" szKBytes="163" pagina_inicial="22003" pagina_final="22003">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16142.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16142</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16142</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16143</identificador>
+              <titulo>MADRID</titulo>
+              <url_pdf szBytes="166617" szKBytes="163" pagina_inicial="22004" pagina_final="22004">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16143.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16143</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16143</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16144</identificador>
+              <titulo>MADRID</titulo>
+              <url_pdf szBytes="167409" szKBytes="163" pagina_inicial="22005" pagina_final="22005">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16144.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16144</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16144</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16145</identificador>
+              <titulo>MADRID</titulo>
+              <url_pdf szBytes="166617" szKBytes="163" pagina_inicial="22006" pagina_final="22006">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16145.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16145</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16145</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16146</identificador>
+              <titulo>MADRID</titulo>
+              <url_pdf szBytes="166806" szKBytes="163" pagina_inicial="22007" pagina_final="22007">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16146.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16146</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16146</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16147</identificador>
+              <titulo>MADRID</titulo>
+              <url_pdf szBytes="167321" szKBytes="163" pagina_inicial="22008" pagina_final="22008">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16147.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16147</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16147</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16148</identificador>
+              <titulo>MADRID</titulo>
+              <url_pdf szBytes="166888" szKBytes="163" pagina_inicial="22009" pagina_final="22009">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16148.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16148</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16148</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16149</identificador>
+              <titulo>MADRID</titulo>
+              <url_pdf szBytes="167884" szKBytes="164" pagina_inicial="22010" pagina_final="22010">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16149.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16149</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16149</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16150</identificador>
+              <titulo>MADRID</titulo>
+              <url_pdf szBytes="167081" szKBytes="163" pagina_inicial="22011" pagina_final="22011">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16150.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16150</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16150</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16151</identificador>
+              <titulo>MADRID</titulo>
+              <url_pdf szBytes="167406" szKBytes="163" pagina_inicial="22012" pagina_final="22012">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16151.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16151</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16151</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16152</identificador>
+              <titulo>PALMA DE MALLORCA</titulo>
+              <url_pdf szBytes="163964" szKBytes="160" pagina_inicial="22013" pagina_final="22013">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16152.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16152</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16152</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16153</identificador>
+              <titulo>PAMPLONA</titulo>
+              <url_pdf szBytes="168959" szKBytes="165" pagina_inicial="22014" pagina_final="22014">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16153.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16153</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16153</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16154</identificador>
+              <titulo>PONTEVEDRA</titulo>
+              <url_pdf szBytes="167821" szKBytes="164" pagina_inicial="22015" pagina_final="22015">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16154.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16154</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16154</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16155</identificador>
+              <titulo>SEVILLA</titulo>
+              <url_pdf szBytes="164308" szKBytes="160" pagina_inicial="22016" pagina_final="22016">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16155.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16155</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16155</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16156</identificador>
+              <titulo>VALENCIA</titulo>
+              <url_pdf szBytes="163638" szKBytes="160" pagina_inicial="22017" pagina_final="22017">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16156.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16156</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16156</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16157</identificador>
+              <titulo>VALENCIA</titulo>
+              <url_pdf szBytes="164028" szKBytes="160" pagina_inicial="22018" pagina_final="22018">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16157.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16157</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16157</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16158</identificador>
+              <titulo>VALENCIA</titulo>
+              <url_pdf szBytes="167488" szKBytes="164" pagina_inicial="22019" pagina_final="22019">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16158.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16158</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16158</url_xml>
+            </item>
+          </departamento>
+        </seccion>
+        <seccion codigo="5A" nombre="V. Anuncios. - A. Contratación del Sector Público">
+          <departamento codigo="1220" nombre="CORTES GENERALES">
+            <item>
+              <identificador>BOE-B-2020-16159</identificador>
+              <titulo>Anuncio de licitación de: Mesa del Senado. Objeto: servicios de actualización, conservación y mantenimiento del inventario del Senado. Expediente: 13/2020.</titulo>
+              <url_pdf szBytes="186008" szKBytes="182" pagina_inicial="22020" pagina_final="22021">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16159.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16159</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16159</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="6110" nombre="MINISTERIO DE DEFENSA">
+            <item>
+              <identificador>BOE-B-2020-16160</identificador>
+              <titulo>Anuncio de formalización de contratos de: Dirección General del INTA M.P. Objeto: Adquisicion de instumentacion avanzada para laboratorio de ensayos. Expediente: 500089113700.</titulo>
+              <url_pdf szBytes="191618" szKBytes="187" pagina_inicial="22022" pagina_final="22023">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16160.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16160</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16160</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16161</identificador>
+              <titulo>Anuncio de formalización de contratos de: Inspección General de Sanidad de la Defensa. Objeto: Adquisición de materiales para producción de mascarillas quirúrgicas tipo IIR (COVID-19). Expediente: 2020/SP01491010/00000533.</titulo>
+              <url_pdf szBytes="185861" szKBytes="182" pagina_inicial="22024" pagina_final="22025">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16161.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16161</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16161</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16162</identificador>
+              <titulo>Anuncio de formalización de contratos de: Inspección General de Sanidad de la Defensa. Objeto: Adquisición de sistema termociclador en tiempo real Q-PCR (COVID-19). Expediente: 2020/SP01400010/00000505.</titulo>
+              <url_pdf szBytes="185544" szKBytes="181" pagina_inicial="22026" pagina_final="22027">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16162.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16162</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16162</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16163</identificador>
+              <titulo>Anuncio de licitación de: Jefatura de Asuntos Económicos del Cuartel General Terrestre Alta Disponibilidad. Objeto: Servicio de cafetería para el Acuartelamiento de Santo Domingo (Valencia). Expediente: 2093420000200.</titulo>
+              <url_pdf szBytes="175572" szKBytes="171" pagina_inicial="22028" pagina_final="22028">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16163.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16163</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16163</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="5140" nombre="MINISTERIO DE HACIENDA">
+            <item>
+              <identificador>BOE-B-2020-16164</identificador>
+              <titulo>Anuncio de formalización de contratos de: Dirección del Servicio de Gestión Económica de la Agencia Estatal de la Administración Tributaria. Objeto: Suministro por lotes de diferentes prendas de uniformidad para los nuevos funcionarios de Vigilancia aduanera adscritos al Departamento de Aduanas e II.EE. Expediente: 19710079400.</titulo>
+              <url_pdf szBytes="201567" szKBytes="197" pagina_inicial="22029" pagina_final="22031">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16164.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16164</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16164</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16165</identificador>
+              <titulo>Anuncio de formalización de contratos de: Junta de Contratación de los Servicios Centrales en el Ministerio de Hacienda y Función Pública. Objeto: Servicios de mantenimiento informático con destino a la Intervención General de la Administración del Estado. Expediente: 20/19.</titulo>
+              <url_pdf szBytes="197110" szKBytes="192" pagina_inicial="22032" pagina_final="22034">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16165.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16165</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16165</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16166</identificador>
+              <titulo>Anuncio de formalización de contratos de: Junta de Contratación de los Servicios Centrales en el Ministerio de Hacienda y Función Pública. Objeto: Servicios de carácter informático para el soporte y asistencia Premier en los productos Microsoft de la Dirección General del Catastro. Expediente: 2019-97.</titulo>
+              <url_pdf szBytes="184571" szKBytes="180" pagina_inicial="22035" pagina_final="22036">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16166.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16166</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16166</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="7320" nombre="MINISTERIO DEL INTERIOR">
+            <item>
+              <identificador>BOE-B-2020-16167</identificador>
+              <titulo>Anuncio de formalización de contratos de: Dirección General de Tráfico. Objeto: Suministro de equipos de protección individual para el personal de la Dirección General de Tráfico. 5 lotes. Expediente: 1DGT00001294.</titulo>
+              <url_pdf szBytes="191673" szKBytes="187" pagina_inicial="22037" pagina_final="22038">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16167.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16167</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16167</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16168</identificador>
+              <titulo>Anuncio de formalización de contratos de: Subdirección General de Servicios Penitenciarios. Objeto: Suministro de botas para empleados públicos de Instituciones Penitenciarias. Expediente: 020020190101.</titulo>
+              <url_pdf szBytes="186713" szKBytes="182" pagina_inicial="22039" pagina_final="22040">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16168.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16168</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16168</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16169</identificador>
+              <titulo>Anuncio de licitación de: Subdirección General de Servicios Penitenciarios. Objeto: Servicio de traslado en ambulancia de los internos del Centro Penitenciario de Valencia dependiente de la Secretaría General de Instituciones Penitenciarias. Expediente: 020120200072.</titulo>
+              <url_pdf szBytes="188287" szKBytes="184" pagina_inicial="22041" pagina_final="22042">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16169.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16169</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16169</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16170</identificador>
+              <titulo>Anuncio de formalización de contratos de: Subdirección General de Servicios Penitenciarios. Objeto: Suministro de calzado y cinturones para empleados públicos dependientes de la Secretaría General de Instituciones Penitenciarias. Expediente: 020020190102.</titulo>
+              <url_pdf szBytes="186756" szKBytes="182" pagina_inicial="22043" pagina_final="22044">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16170.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16170</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16170</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16171</identificador>
+              <titulo>Anuncio de licitación de: Subdirección General de Gestión Económica y Patrimonial. Objeto: Servicio de distribución avanzada de contenidos seguros y no seguros a través de Internet para los Servicios Centrales del Ministerio del Interior. Expediente: 00000020P016.</titulo>
+              <url_pdf szBytes="194942" szKBytes="190" pagina_inicial="22045" pagina_final="22047">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16171.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16171</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16171</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16172</identificador>
+              <titulo>Anuncio de formalización de contratos de: Subdirección General de Servicios Penitenciarios. Objeto: Suministro de uniformes para empleados públicos de Instituciones Penitenciarias. Expediente: 020020190103.</titulo>
+              <url_pdf szBytes="187199" szKBytes="183" pagina_inicial="22048" pagina_final="22049">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16172.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16172</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16172</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16173</identificador>
+              <titulo>Anuncio de licitación de: Dirección General de Tráfico. Objeto: Contratación de los servicios de transporte de examinadores de la Jefatura Provincial de Tráfico de Lleida a los centros de exámenes de La Seu d´Urgell y La Pobla de Segur. Expediente: 1DGT00001575.</titulo>
+              <url_pdf szBytes="190147" szKBytes="186" pagina_inicial="22050" pagina_final="22051">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16173.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16173</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16173</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16174</identificador>
+              <titulo>Anuncio de licitación de: Dirección General de Tráfico. Objeto: Contratación de los servicios de transporte de examinadores de la Jefatura Provincial de Tráfico de Castellón al centro de exámenes de Vinaròs . Expediente: 1DGT00001576.</titulo>
+              <url_pdf szBytes="188573" szKBytes="184" pagina_inicial="22052" pagina_final="22053">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16174.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16174</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16174</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16175</identificador>
+              <titulo>Anuncio de licitación de: Dirección General de Tráfico. Objeto: Contratación de los servicios de transporte de examinadores de la Jefatura Provincial de Tráfico de Barcelona y Jefatura Local de Tráfico de Sabadell a los diferentes centros de exámenes de la provincia de Barcelona. Expediente: 1DGT00001577bis.</titulo>
+              <url_pdf szBytes="190114" szKBytes="186" pagina_inicial="22054" pagina_final="22055">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16175.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16175</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16175</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16176</identificador>
+              <titulo>Anuncio de licitación de: Dirección General de Tráfico. Objeto: Servicio para la realización del Plan de Campañas de divulgación de la Seguridad Vial, comunicación interna y comunicación institucional de la Dirección General de Tráfico 2020/2021. Expediente: 3DGT00000329.</titulo>
+              <url_pdf szBytes="195679" szKBytes="191" pagina_inicial="22056" pagina_final="22058">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16176.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16176</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16176</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16177</identificador>
+              <titulo>Anuncio de licitación de: Dirección General de Tráfico. Objeto: Servicio de edición y distribución de la revista "Tráfico y Seguridad Vial". Expediente: 3DGT00000330.</titulo>
+              <url_pdf szBytes="192977" szKBytes="188" pagina_inicial="22059" pagina_final="22061">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16177.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16177</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16177</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="9572" nombre="MINISTERIO DE TRANSPORTES, MOVILIDAD Y AGENDA URBANA">
+            <item>
+              <identificador>BOE-B-2020-16178</identificador>
+              <titulo>Anuncio de licitación de: Autoridad Portuaria de Sevilla. Objeto: Retirada y gestión de residuos acopiados en una parcela de la zona de servicio del Puerto de Sevilla. Fase II. Expediente: CONT00043/20.</titulo>
+              <url_pdf szBytes="192025" szKBytes="188" pagina_inicial="22062" pagina_final="22063">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16178.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16178</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16178</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16179</identificador>
+              <titulo>Anuncio de formalización de contratos de: Presidencia del Consejo de Administración de la Autoridad Portuaria de Barcelona (PORT DE BARCELONA). Objeto: Actuación de emergencia "Actuación A3 del Informe sobre el Temporal Gloria de la Subdirección General de Infraestructuras. Dique Este Paseo Gabriel Roca: Reposición de barandilla de seguridad de peatones". Clave de expediente: 2020I070002. Expediente: 2020-00085.</titulo>
+              <url_pdf szBytes="186030" szKBytes="182" pagina_inicial="22064" pagina_final="22065">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16179.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16179</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16179</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16180</identificador>
+              <titulo>Anuncio de formalización de contratos de: ADIF - Presidencia. Objeto: Servicios para el desarrollo de la 3.ª versión del sistema "Simulador de Gestión de Tráfico Ferroviario". Expediente: 3.19/04720.0002.</titulo>
+              <url_pdf szBytes="180782" szKBytes="177" pagina_inicial="22066" pagina_final="22066">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16180.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16180</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16180</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16181</identificador>
+              <titulo>Anuncio de licitación de: ADIF - Consejo de Administración. Objeto: Suministro de Gasóleo B exento de impuestos especiales como carburante en el transporte por ferrocarril y Gasóleo B a tipo reducido. Expediente: 6.20/23108.0035.</titulo>
+              <url_pdf szBytes="190939" szKBytes="186" pagina_inicial="22067" pagina_final="22068">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16181.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16181</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16181</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16182</identificador>
+              <titulo>Anuncio de formalización de contratos de: ADIF - Presidencia. Objeto: Arrendamiento de vagones para labores de mantenimiento en la Red Ferroviaria de Interés General. Expediente: 4.19/28520.0190.</titulo>
+              <url_pdf szBytes="180654" szKBytes="176" pagina_inicial="22069" pagina_final="22069">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16182.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16182</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16182</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16183</identificador>
+              <titulo>Anuncio de licitación de: Presidencia de la Autoridad Portuaria de Baleares. Objeto: Servicio de guía de los visitantes a la exposición de señales marítimas de Portopí y Community manager de las redes de la APB referidas a faros. Expediente: E20-0062.</titulo>
+              <url_pdf szBytes="178608" szKBytes="174" pagina_inicial="22070" pagina_final="22070">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16183.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16183</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16183</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16184</identificador>
+              <titulo>Anuncio de licitación de: ADIF - Presidencia. Objeto: Suministro e instalación de cuatro servidores de misión crítica para la plataforma SAP. Expediente: 3.20/41110.0099.</titulo>
+              <url_pdf szBytes="186116" szKBytes="182" pagina_inicial="22071" pagina_final="22072">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16184.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16184</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16184</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="9573" nombre="MINISTERIO DE TRABAJO Y ECONOMÍA SOCIAL">
+            <item>
+              <identificador>BOE-B-2020-16185</identificador>
+              <titulo>Anuncio de licitación de: Dirección Provincial del Servicio Público de Empleo Estatal en Melilla. Objeto: Servicio de limpieza de la Dirección Provincial, Oficina de Prestaciones, Oficina de Empleo y Centro de Formación del Servicio Público de Empleo Estatal de Melilla. El objetivo del contrato es la limpieza integral de las dependencias del Servicio Público de Empleo Estatal en Melilla, con el detalle que aparece recogido en el Pliego de Prescripciones Técnicas. Expediente: PA 2/2020.</titulo>
+              <url_pdf szBytes="195456" szKBytes="191" pagina_inicial="22073" pagina_final="22075">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16185.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16185</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16185</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="9575" nombre="MINISTERIO PARA LA TRANSICIÓN ECOLÓGICA Y EL RETO DEMOGRÁFICO">
+            <item>
+              <identificador>BOE-B-2020-16186</identificador>
+              <titulo>Anuncio de formalización de contratos de: Comité Ejecutivo de la Mancomunidad de los Canales del Taibilla. Objeto: Servicio de inspección y vigilancia de la explotación de la planta desalinizadora de Alicante I. 2020-2021. Expediente: V-12/19-01.</titulo>
+              <url_pdf szBytes="190153" szKBytes="186" pagina_inicial="22076" pagina_final="22077">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16186.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16186</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16186</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="9570" nombre="MINISTERIO DE CULTURA Y DEPORTE">
+            <item>
+              <identificador>BOE-B-2020-16187</identificador>
+              <titulo>Anuncio de formalización de contratos de: Dirección del Museo Nacional Centro de Arte Reina Sofía. Objeto: Servicio de atención al visitante y mediación cultural del Museo Nacional Centro de Arte Reina Sofía. Expediente: 202000000004.</titulo>
+              <url_pdf szBytes="188213" szKBytes="184" pagina_inicial="22078" pagina_final="22079">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16187.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16187</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16187</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="4335" nombre="MINISTERIO DE SANIDAD">
+            <item>
+              <identificador>BOE-B-2020-16188</identificador>
+              <titulo>Anuncio de formalización de contratos de: Dirección del Instituto Nacional de Gestión Sanitaria (INGESA). Objeto: Mantenimiento del grupo electrógeno del edificio de Alcalá, 56 de Madrid, sede de la Agencia Española de Seguridad Alimentaria y Nutrición (AESAN), una unidad del Ministerio de Trabajo (IGSS) y de los SSCC del Instituto Nacional de Gestión Sanitaria (INGESA). Expediente: PASA 2020/003.</titulo>
+              <url_pdf szBytes="185236" szKBytes="181" pagina_inicial="22080" pagina_final="22081">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16188.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16188</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16188</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="4245" nombre="MINISTERIO DE CIENCIA E INNOVACIÓN">
+            <item>
+              <identificador>BOE-B-2020-16189</identificador>
+              <titulo>Anuncio de licitación de: Presidencia de la Agencia Estatal Consejo Superior de Investigaciones Científicas, M.P. Objeto: Suministro e instalación de equipo de resonancia magnética nuclear de 400 megahercios destinado al Instituto de Productos Naturales y Agrobiología. Expediente: 358/20.</titulo>
+              <url_pdf szBytes="198042" szKBytes="193" pagina_inicial="22082" pagina_final="22084">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16189.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16189</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16189</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16190</identificador>
+              <titulo>Anuncio de licitación de: Presidencia de la Agencia Estatal Consejo Superior de Investigaciones Científicas, M.P. Objeto: Suministro e instalación por lotes de dos equipos de análisis térmico destinados al Instituto de Recursos Naturales y Agrobiología de Sevilla e Instituto de Ciencia de Materiales de Sevilla. Expediente: LOT48/20.</titulo>
+              <url_pdf szBytes="203770" szKBytes="199" pagina_inicial="22085" pagina_final="22087">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16190.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16190</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16190</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16191</identificador>
+              <titulo>Anuncio de licitación de: Presidencia de la Agencia Estatal Consejo Superior de Investigaciones Científicas, M.P. Objeto: Suministro e instalación de un sistema para la caracterización óptica avanzada en atmosfera inerte, destinado al Instituto de Ciencia de Materiales de Sevilla. Expediente: 494/20.</titulo>
+              <url_pdf szBytes="197983" szKBytes="193" pagina_inicial="22088" pagina_final="22090">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16191.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16191</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16191</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16192</identificador>
+              <titulo>Anuncio de licitación de: Presidencia de la Agencia Estatal Consejo Superior de Investigaciones Científicas, M.P. Objeto: Suministro e instalación por lotes de equipamiento astronómico diverso (cámara, objetivos y montura) destinado al Instituto de Astrofísica de Andalucía. Expediente: LOT47/20.</titulo>
+              <url_pdf szBytes="201785" szKBytes="197" pagina_inicial="22091" pagina_final="22093">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16192.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16192</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16192</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16193</identificador>
+              <titulo>Anuncio de formalización de contratos de: Presidencia de la Agencia Estatal Consejo Superior de Investigaciones Científicas, M.P. Objeto: Servicio de mantenimiento preventivo y correctivo del espectrómetro de masas synapt G2_NanoAcQ existente en el Instituto de Biomedicina de Valencia. Expediente: 202/20.</titulo>
+              <url_pdf szBytes="185902" szKBytes="182" pagina_inicial="22094" pagina_final="22095">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16193.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16193</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16193</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16194</identificador>
+              <titulo>Anuncio de formalización de contratos de: Presidencia de la Agencia Estatal Consejo Superior de Investigaciones Científicas, M.P. Objeto: Servicio de mantenimiento de los equipos de espectrometría de masas y cromatógrafía de líquidos existentes en el Servicio de Proteómica del Centro Nacional de Biotecnología. Expediente: 104/20.</titulo>
+              <url_pdf szBytes="184705" szKBytes="180" pagina_inicial="22096" pagina_final="22097">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16194.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16194</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16194</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16195</identificador>
+              <titulo>Anuncio de licitación de: Dirección del Instituto Nacional de Investigación y Tecnología Agraria y Alimentaria (INIA). Objeto: Servicio consistente en la conservación, conducción y mantenimiento de las instalaciones de los complejos de Puerta de Hierro I y Puerta de Hierro II del INIA. Expediente: PA 20/062.</titulo>
+              <url_pdf szBytes="194447" szKBytes="190" pagina_inicial="22098" pagina_final="22100">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16195.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16195</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16195</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16196</identificador>
+              <titulo>Anuncio de licitación de: Dirección del Instituto Nacional de Investigación y Tecnología Agraria y Alimentaria (INIA). Objeto: Servicio de Vigilancia y protección de las instalaciones del INIA. Expediente: PA 20/078.</titulo>
+              <url_pdf szBytes="177986" szKBytes="174" pagina_inicial="22101" pagina_final="22101">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16196.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16196</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16196</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16197</identificador>
+              <titulo>Anuncio de licitación de: Dirección del Instituto Nacional de Investigación y Tecnología Agraria y Alimentaria (INIA). Objeto: Suministro de gases para los centros y departamentos de la SGIT del INIA. Expediente: PA 20/098.</titulo>
+              <url_pdf szBytes="196096" szKBytes="192" pagina_inicial="22102" pagina_final="22104">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16197.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16197</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16197</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16198</identificador>
+              <titulo>Anuncio de licitación de: Dirección del Instituto Nacional de Investigación y Tecnología Agraria y Alimentaria (INIA). Objeto: Servicio de Supercomputación para el INIA. Expediente: PAS 20/050.</titulo>
+              <url_pdf szBytes="187720" szKBytes="183" pagina_inicial="22105" pagina_final="22106">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16198.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16198</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16198</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16199</identificador>
+              <titulo>Anuncio de formalización de contratos de: Presidencia de la Agencia Estatal Consejo Superior de Investigaciones Científicas, M.P. Objeto: Servicio de mantenimiento del espectrómetro de masas y componentes auxiliares del servicio de análisis de proteínas, existente en el Instituto de Bioquímica Vegetal y Fotosíntesis del Centro de Investigaciones Científicas Isla de la Cartuja. Expediente: 85/20.</titulo>
+              <url_pdf szBytes="185464" szKBytes="181" pagina_inicial="22107" pagina_final="22108">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16199.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16199</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16199</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16200</identificador>
+              <titulo>Anuncio de formalización de contratos de: Presidencia de la Agencia Estatal Consejo Superior de Investigaciones Científicas, M.P. Objeto: Suministro e instalación de un sistema de hornos tubulares horizontales para diferentes procesos en la fabricación de circuitos micro y nano electrónicos, destinado al Instituto de Microelectrónica de Barcelona. Expediente: 12/20.</titulo>
+              <url_pdf szBytes="189789" szKBytes="185" pagina_inicial="22109" pagina_final="22110">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16200.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16200</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16200</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16201</identificador>
+              <titulo>Anuncio de formalización de contratos de: Presidencia de la Agencia Estatal Consejo Superior de Investigaciones Científicas, M.P. Objeto: Suministro e instalación de un espectrómetro de infrarrojo cercano cofinanciado con FEDER, proyecto: EQC2018-004378-P con destino a la Estación Experimentald el Zaidín. Expediente: 87/20.</titulo>
+              <url_pdf szBytes="187276" szKBytes="183" pagina_inicial="22111" pagina_final="22112">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16201.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16201</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16201</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16202</identificador>
+              <titulo>Anuncio de licitación de: Dirección del Instituto de Astrofísica de Canarias. Objeto: Servicio de caracterización, analíticas y mantenimiento de las estaciones depuradoras de aguas residuales (EDAR) de las instalaciones del Observatorio del Roque de los Muchachos para el Instituto de Astrofísica de Canarias. Expediente: LIC-20-004.</titulo>
+              <url_pdf szBytes="189398" szKBytes="185" pagina_inicial="22113" pagina_final="22114">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16202.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16202</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16202</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="9534" nombre="COMISIÓN NACIONAL DE LOS MERCADOS Y LA COMPETENCIA">
+            <item>
+              <identificador>BOE-B-2020-16203</identificador>
+              <titulo>Anuncio de formalización de contratos de: Presidencia de la Comisión Nacional de los Mercados y la Competencia. Objeto: Servicios auxiliares para las sedes de la Comisión Nacional de los Mercados y la Competencia. Expediente: 190114.</titulo>
+              <url_pdf szBytes="191652" szKBytes="187" pagina_inicial="22115" pagina_final="22116">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16203.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16203</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16203</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="9207" nombre="OTROS PODERES ADJUDICADORES">
+            <item>
+              <identificador>BOE-B-2020-16204</identificador>
+              <titulo>Anuncio de licitación de: Consejería Delegada Inmobiliaria Municipal de Badajoz S.A. Objeto: Excavación arqueológica por extensión en el área denominada "El Campillo", de Badajoz, (sector 2). Expediente: 001 2020.</titulo>
+              <url_pdf szBytes="191134" szKBytes="187" pagina_inicial="22117" pagina_final="22118">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16204.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16204</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16204</url_xml>
+            </item>
+          </departamento>
+        </seccion>
+        <seccion codigo="5B" nombre="V. Anuncios. - B. Otros anuncios oficiales">
+          <departamento codigo="9572" nombre="MINISTERIO DE TRANSPORTES, MOVILIDAD Y AGENDA URBANA">
+            <item>
+              <identificador>BOE-B-2020-16205</identificador>
+              <titulo>Extracto de la Resolución de la Secretaría de Estado de Transportes, Movilidad y Agenda Urbana, por la que se convocan ayudas a transportistas autónomos por carretera que abandonen la actividad en 2020.</titulo>
+              <url_pdf szBytes="177691" szKBytes="174" pagina_inicial="22119" pagina_final="22120">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16205.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16205</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16205</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16206</identificador>
+              <titulo>Resolución de la Autoridad Portuaria de la Bahía de Algeciras, por la que se hace pública la delegación en su Presidente de competencias.</titulo>
+              <url_pdf szBytes="168113" szKBytes="164" pagina_inicial="22121" pagina_final="22121">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16206.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16206</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16206</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16207</identificador>
+              <titulo>Anuncio de la Agencia Estatal de Seguridad Aérea del Ministerio de Transporte, Movilidad y Agenda Urbana relativo a Información Pública del Estudio de Impacto Ambiental del Proyecto Nuevo Centro de defensa forestal de El Pedroso (Sevilla).</titulo>
+              <url_pdf szBytes="179466" szKBytes="175" pagina_inicial="22122" pagina_final="22123">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16207.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16207</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16207</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16208</identificador>
+              <titulo>Anuncio del Administrador de Infraestructuras Ferroviarias (ADIF) por el que se somete a información pública, a efectos de expropiaciones, el «Proyecto de Construcción de ampliación de vías de apartado a 750 m en la estación de As Gándaras. Línea Monforte de Lemos-Bifurcación Chapela».</titulo>
+              <url_pdf szBytes="194288" szKBytes="190" pagina_inicial="22124" pagina_final="22124">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16208.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16208</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16208</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="5250" nombre="MINISTERIO DE INDUSTRIA, COMERCIO Y TURISMO">
+            <item>
+              <identificador>BOE-B-2020-16209</identificador>
+              <titulo>Extracto de la Resolución de la Secretaría de Estado de Comercio, por la que se aprueba la convocatoria de concesión de ayudas para el año 2020, a las Asociaciones/Federaciones españolas de Exportadores reconocidas como entidades colaboradoras de la Secretaría de Estado de Comercio.</titulo>
+              <url_pdf szBytes="176716" szKBytes="173" pagina_inicial="22125" pagina_final="22126">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16209.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16209</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16209</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16210</identificador>
+              <titulo>Anuncio de la Dependencia de Industria y Energía de la Subdelegación del Gobierno en Burgos, por el que se somete a Información Pública la solicitud de Declaración de Impacto Ambiental y de Autorización Administrativa Previa del proyecto de "Parque Eólico Tortoles de 148 MW y sus infraestructuras de evacuación", en los términos municipales de Tórtoles de Esgueva, Avellanosa de Muñó, Estépar, Mahamud, Mazuela, Presencio, Royuela de Río Franco, Tordómar, Torresandino, Villafruela, Villahoz y Villaverde del Monte, en la provincia de Burgos, promovido por la mercantil Global Ottawa, S.L.U..</titulo>
+              <url_pdf szBytes="185390" szKBytes="181" pagina_inicial="22127" pagina_final="22128">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16210.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16210</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16210</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="9561" nombre="MINISTERIO DE POLÍTICA TERRITORIAL Y FUNCIÓN PÚBLICA">
+            <item>
+              <identificador>BOE-B-2020-16211</identificador>
+              <titulo>Anuncio de la Dependencia de Industria y Energía de la Subdelegación del Gobierno en Cuenca, por el que se somete al trámite de Información Pública la Solicitud de Declaración de Utilidad Pública de la subestación 132/400 kV y de la línea eléctrica a 400 kV, incluidas en la autorización administrativa de construcción del proyecto del "parque eólico Campillo de Altobuey Fase I de 75 MW y su infraestructura de evacuación", en el término municipal de Minglanilla (Cuenca).</titulo>
+              <url_pdf szBytes="222194" szKBytes="217" pagina_inicial="22129" pagina_final="22132">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16211.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16211</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16211</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="9575" nombre="MINISTERIO PARA LA TRANSICIÓN ECOLÓGICA Y EL RETO DEMOGRÁFICO">
+            <item>
+              <identificador>BOE-B-2020-16212</identificador>
+              <titulo>Anuncio de la Confederación Hidrográfica del Miño-Sil, O.A., por el que se somete a información pública el "Proyecto de mejora de la red de saneamiento y pluviales en Maside (Ourense). PdM Miño-Sil ES010_3_CHCH0SET29TR2430".</titulo>
+              <url_pdf szBytes="173284" szKBytes="169" pagina_inicial="22133" pagina_final="22133">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16212.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16212</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16212</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="9576" nombre="MINISTERIO DE ASUNTOS ECONÓMICOS Y TRANSFORMACIÓN DIGITAL">
+            <item>
+              <identificador>BOE-B-2020-16213</identificador>
+              <titulo>Extracto de Resolución de 5 de junio de 2020, de la Comisión Nacional de los Mercados y la Competencia, por la que se convocan becas para la realización de actividades de formación, información y divulgación relacionadas con el ámbito de actuación de la Comisión Nacional de los Mercados y la Competencia.</titulo>
+              <url_pdf szBytes="177550" szKBytes="173" pagina_inicial="22134" pagina_final="22135">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16213.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16213</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16213</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="8010" nombre="COMUNIDAD AUTÓNOMA DE ANDALUCÍA">
+            <item>
+              <identificador>BOE-B-2020-16214</identificador>
+              <titulo>Anuncio de la Delegación del Gobierno en Cádiz de la Junta de Andalucía por el que se somete a información pública la solicitud de declaración en concreto de utilidad pública de las infraestructuras de evacuación de la instalación fotovoltaica "PSFV-Cartuja" en los términos municipales de Jerez de la Frontera y Puerto Real.</titulo>
+              <url_pdf szBytes="190340" szKBytes="186" pagina_inicial="22136" pagina_final="22137">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16214.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16214</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16214</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16215</identificador>
+              <titulo>Anuncio de la Delegación del Gobierno en Cádiz de la Junta de Andalucía por el que se somete a información pública la solicitud de declaración en concreto de utilidad pública de la instalación fotovoltaica "PSFV-Cartuja" en el término municipal de Jerez de la Frontera.</titulo>
+              <url_pdf szBytes="181591" szKBytes="177" pagina_inicial="22138" pagina_final="22139">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16215.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16215</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16215</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="8030" nombre="COMUNIDAD AUTÓNOMA DE CANARIAS">
+            <item>
+              <identificador>BOE-B-2020-16216</identificador>
+              <titulo>Anuncio de la Dirección General de Energía, por el que se somete a información pública la solicitud de autorización administrativa, declaración de impacto ambiental y declaración, en concreto, de utilidad pública, de la instalación eléctrica de generación denominada Parque Eólico Tarajales y sistema de almacenamiento, en el término municipal de Granadilla de Abona.- Expte. ER 20/0091.</titulo>
+              <url_pdf szBytes="260938" szKBytes="255" pagina_inicial="22140" pagina_final="22142">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16216.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16216</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16216</url_xml>
+            </item>
+          </departamento>
+          <departamento codigo="310" nombre="UNIVERSIDADES">
+            <item>
+              <identificador>BOE-B-2020-16217</identificador>
+              <titulo>Anuncio de corrección de errores en la publicación del anuncio de extravío de título universitario de la Facultad de Filosofía y Letras de la Universitat de les Illes Balears.</titulo>
+              <url_pdf szBytes="165766" szKBytes="162" pagina_inicial="22143" pagina_final="22143">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16217.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16217</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16217</url_xml>
+            </item>
+            <item>
+              <identificador>BOE-B-2020-16218</identificador>
+              <titulo>Anuncio de la Facultad de Geografía e Historia de la Universidad Complutense de Madrid sobre extravío de título universitario.</titulo>
+              <url_pdf szBytes="167424" szKBytes="164" pagina_inicial="22144" pagina_final="22144">https://www.boe.es/boe/dias/2020/06/11/pdfs/BOE-B-2020-16218.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-2020-16218</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-2020-16218</url_xml>
+            </item>
+          </departamento>
+        </seccion>
+      </diario>
+    </sumario>
+  </data>
+</response>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <bloque id="no" tipo="nota_inicial">
+      <version id_norma="BOE-A-2018-90257" fecha_publicacion="20170803" fecha_vigencia="20170804">
+        <p class="textoCompleto">Incluye la corrección de erratas publicada en DOGC num. 7539, de 19 de enero de 2018. <a class="refPost">Ref. DOGC-f-2018-90257</a></p>
+      </version>
+      <version fpub="20200602" id_norma="BOE-A-2020-5569" fecha_publicacion="20200430" fecha_vigencia="20200501">
+        <p class="siempreSeVe">Téngase en cuenta que las referencias que contiene esta norma a «cuerpos tributarios de adscripción exclusiva a la Agencia Tributaria de Cataluña», «cuerpos tributarios de adscripción a la Agencia Tributaria de Cataluña», «cuerpos tributarios adscritos a la Agencia Tributaria de Cataluña», «cuerpos específicos adscritos a la Agencia Tributaria de Cataluña»,«cuerpos tributarios que tiene adscritos»,«cuerpos tributarios de la Agencia Tributaria de Cataluña» o «cuerpos tributarios de la Agencia», y las referencias análogas de carácter genérico a los cuerpos tributarios, se sustituyen por la denominación única «cuerpos tributarios de la Generalidad de Cataluña», según se establece en el art. 174.1 del la Ley 5/2020, de 29 de abril. <a class="refPost">Ref. BOE-A-2020-5569</a></p>
+        <p class="textoCompleto">Incluye la corrección de erratas publicada en DOGC num. 7539, de 19 de enero de 2018. <a class="refPost">Ref. DOGC-f-2018-90257</a></p>
+      </version>
+    </bloque>
+  </data>
+</response>

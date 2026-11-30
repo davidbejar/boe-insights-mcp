@@ -1,0 +1,923 @@
+{
+  "recorded_on": "2026-11-30",
+  "entries": [
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=50&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22numero_oficial%3A%5C%2240%2F2015%5C%22%20AND%20rango%40codigo%3A1300%20AND%20ambito%40codigo%3A1%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "592c4fb8e24904212042d1ff.body",
+      "recorded_at": "2026-11-30T11:19:48.493952Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=11&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22titulo%3A%28R%C3%A9gimen%20AND%20Jur%C3%ADdico%20AND%20del%20AND%20Sector%20AND%20P%C3%BAblico%29%20AND%20rango%40codigo%3A1300%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "563f048f9de8bc2313fd6287.body",
+      "recorded_at": "2026-11-30T11:19:48.920906Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10566/metadatos",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "86431c578bd5e7edc355cb55.body",
+      "recorded_at": "2026-11-30T11:19:49.813169Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10566/analisis",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "b68834594163abf3dba90573.body",
+      "recorded_at": "2026-11-30T11:19:51.185862Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10566/texto/bloque/no",
+      "accept": "application/xml",
+      "status": 404,
+      "content_type": "application/xml",
+      "body_file": "b70a6db5b281a58038ae28e8.body",
+      "recorded_at": "2026-11-30T11:19:51.869736Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10566/texto",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "d70078d6fe8687c1faebc7e8.body",
+      "recorded_at": "2026-11-30T11:19:58.107707Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10566/texto/indice",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "cb06f013957ffacd83cd1a9f.body",
+      "recorded_at": "2026-11-30T11:19:58.675986Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10566/texto/bloque/a4-2",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "cf7562d95da33cd2f395f6de.body",
+      "recorded_at": "2026-11-30T11:19:59.444120Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10566/texto/bloque/a48",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "6df8c1fa2edfa5d988ba9510.body",
+      "recorded_at": "2026-11-30T11:20:00.419992Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10566/texto/bloque/a50",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "50ff8a41538710345b726c0a.body",
+      "recorded_at": "2026-11-30T11:20:01.417632Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=50&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22numero_oficial%3A%5C%2230%2F1992%5C%22%20AND%20rango%40codigo%3A1300%20AND%20ambito%40codigo%3A1%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "10239e029ce9becc4158f818.body",
+      "recorded_at": "2026-11-30T11:20:02.448029Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1992-26318/metadatos",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "802b316ba9d8edbfe3168c59.body",
+      "recorded_at": "2026-11-30T11:20:03.412954Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1992-26318/analisis",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "a334f1a799e3e0c0f91898c4.body",
+      "recorded_at": "2026-11-30T11:20:04.573873Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1992-26318/texto/bloque/no",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "0194237d83ab5c644a14c644.body",
+      "recorded_at": "2026-11-30T11:20:05.506059Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1992-26318/texto/indice",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "6c5fe3c588c483c18927ebec.body",
+      "recorded_at": "2026-11-30T11:20:06.810633Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1992-26318/texto/bloque/a1",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "5b3e4d06e2eb8ade6394d06d.body",
+      "recorded_at": "2026-11-30T11:20:07.423556Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=50&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22numero_oficial%3A%5C%2239%2F2015%5C%22%20AND%20rango%40codigo%3A1300%20AND%20ambito%40codigo%3A1%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "4fec5c31ec58f60226385fde.body",
+      "recorded_at": "2026-11-30T11:20:08.433633Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10565/metadatos",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "6ae49e7f87bc5ca64f2a69ba.body",
+      "recorded_at": "2026-11-30T11:20:09.467543Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10565/analisis",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "e8aff72ab34f752900bf3b79.body",
+      "recorded_at": "2026-11-30T11:20:10.602091Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10565/texto/bloque/no",
+      "accept": "application/xml",
+      "status": 404,
+      "content_type": "application/xml",
+      "body_file": "c4c649c61cbb01d2dfdee754.body",
+      "recorded_at": "2026-11-30T11:20:11.589787Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10565/texto",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "c06b3972cc260b9cf672313f.body",
+      "recorded_at": "2026-11-30T11:20:13.350697Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10565/texto/indice",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "dd2e6fe1f319d88c92d035c3.body",
+      "recorded_at": "2026-11-30T11:20:13.664200Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10565/texto/bloque/ti",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "f9d7c9d545da343045886d2c.body",
+      "recorded_at": "2026-11-30T11:20:14.710545Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=50&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22numero_oficial%3A%5C%2215%2F1999%5C%22%20AND%20rango%40codigo%3A1290%20AND%20ambito%40codigo%3A1%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "1b0ac4ea7f7fea2238c21960.body",
+      "recorded_at": "2026-11-30T11:20:15.650892Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=11&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22titulo%3A%28protecci%C3%B3n%20AND%20de%20AND%20datos%29%20AND%20rango%40codigo%3A1290%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "3265d4d45902f4dade866a34.body",
+      "recorded_at": "2026-11-30T11:20:16.643708Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1999-23750/metadatos",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "94bfffa472375ba5a440ef14.body",
+      "recorded_at": "2026-11-30T11:20:17.621044Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1999-23750/analisis",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "07ebb880e97a802d104bb892.body",
+      "recorded_at": "2026-11-30T11:20:18.585726Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1999-23750/texto/bloque/no",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "9761245c99fb0d5b6548f571.body",
+      "recorded_at": "2026-11-30T11:20:19.715519Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1999-23750/texto/indice",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "ecc84ae281fbba4164b51d92.body",
+      "recorded_at": "2026-11-30T11:20:20.794806Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1999-23750/texto/bloque/a40",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "94065a5f813f0c1f8d9bcd25.body",
+      "recorded_at": "2026-11-30T11:20:21.655842Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=50&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22numero_oficial%3A%5C%223%2F2018%5C%22%20AND%20rango%40codigo%3A1290%20AND%20ambito%40codigo%3A1%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "0dd2cd33b447e3cc765c7b92.body",
+      "recorded_at": "2026-11-30T11:20:22.665759Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2018-16673/metadatos",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "d4d24afe7b0f9dcf7744f55f.body",
+      "recorded_at": "2026-11-30T11:20:23.631059Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2018-16673/analisis",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "8427a1bc99bd3919a61407cf.body",
+      "recorded_at": "2026-11-30T11:20:24.607531Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2018-16673/texto/bloque/no",
+      "accept": "application/xml",
+      "status": 404,
+      "content_type": "application/xml",
+      "body_file": "c16d5f3680445a8fe5f22d3c.body",
+      "recorded_at": "2026-11-30T11:20:25.653390Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=50&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22numero_oficial%3A%5C%221624%2F1992%5C%22%20AND%20rango%40codigo%3A1340%20AND%20ambito%40codigo%3A1%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "1f6ce594389ba875168f4682.body",
+      "recorded_at": "2026-11-30T11:20:26.667044Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1992-28925/metadatos",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "e7ca6aee58ad89e5784dcce3.body",
+      "recorded_at": "2026-11-30T11:20:27.625712Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1992-28925/analisis",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "3a7794d6ebdcad895889f07e.body",
+      "recorded_at": "2026-11-30T11:20:28.973274Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1992-28925/texto/bloque/no",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "35b7b43ed095c394545af5c2.body",
+      "recorded_at": "2026-11-30T11:20:29.725004Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1992-28925/texto/indice",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "a6826a595a707cb56bb83f76.body",
+      "recorded_at": "2026-11-30T11:20:31.088198Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1992-28925/texto/bloque/a1-2",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "eca007b4662d0d4ef5ef5e6c.body",
+      "recorded_at": "2026-11-30T11:20:31.718047Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1992-28925/texto/bloque/a1",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "d06975837042d5a801f0169c.body",
+      "recorded_at": "2026-11-30T11:20:32.703349Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=11&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22titulo%3A%28C%C3%B3digo%20AND%20Civil%29%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22asc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "a16355ff70a72f4d5c27b403.body",
+      "recorded_at": "2026-11-30T11:20:33.878092Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1889-4763/metadatos",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "16f564f1e6bc490fa5bffd85.body",
+      "recorded_at": "2026-11-30T11:20:34.626436Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1889-4763/analisis",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "75d5abb587207c49c424c50a.body",
+      "recorded_at": "2026-11-30T11:20:35.868757Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1889-4763/texto/bloque/no",
+      "accept": "application/xml",
+      "status": 404,
+      "content_type": "application/xml",
+      "body_file": "8b4be3d383bd9fe80e6490f4.body",
+      "recorded_at": "2026-11-30T11:20:36.723184Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1889-4763/texto/indice",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "f8f9e8d00c217ecc6d89a9de.body",
+      "recorded_at": "2026-11-30T11:20:38.727163Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1889-4763/texto/bloque/art17",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "90f967326d5749f8169f5c7f.body",
+      "recorded_at": "2026-11-30T11:20:39.101547Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1889-4763/texto/bloque/lsegundo",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "ace96173da18466abd332184.body",
+      "recorded_at": "2026-11-30T11:20:40.172204Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=11&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22titulo%3A%28Constituci%C3%B3n%20AND%20Espa%C3%B1ola%29%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22asc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "d895fec79f5ccc625371fcf3.body",
+      "recorded_at": "2026-11-30T11:20:41.015105Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1978-31229/metadatos",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "3e96f63910132f2b008577ea.body",
+      "recorded_at": "2026-11-30T11:20:41.989012Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1978-31229/analisis",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "ed8a1ae2e507fd0b6645c31a.body",
+      "recorded_at": "2026-11-30T11:20:43.016916Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1978-31229/texto/bloque/no",
+      "accept": "application/xml",
+      "status": 404,
+      "content_type": "application/xml",
+      "body_file": "c6fe0b9828e0a24a4f970131.body",
+      "recorded_at": "2026-11-30T11:20:44.060127Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1978-31229/texto",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "5cf3198eb972510c2a4809a6.body",
+      "recorded_at": "2026-11-30T11:20:45.545583Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1978-31229/texto/indice",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "26f2c641aac58bd05c27a847.body",
+      "recorded_at": "2026-11-30T11:20:46.037602Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1978-31229/texto/bloque/a56",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "ffecdd71ae943e80322d4c50.body",
+      "recorded_at": "2026-11-30T11:20:47.001549Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=50&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22numero_oficial%3A%5C%2230%2F2007%5C%22%20AND%20rango%40codigo%3A1300%20AND%20ambito%40codigo%3A1%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "3044ec7ee7c8713207c789b3.body",
+      "recorded_at": "2026-11-30T11:20:48.005911Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2007-18874/metadatos",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "bd6841e0ef197d6ed36f948f.body",
+      "recorded_at": "2026-11-30T11:20:48.991361Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2007-18874/analisis",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "73ffef07c2ba6f0b06412159.body",
+      "recorded_at": "2026-11-30T11:20:50.206451Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2007-18874/texto/bloque/no",
+      "accept": "application/xml",
+      "status": 404,
+      "content_type": "application/xml",
+      "body_file": "add7fc473e8de5ff9dd966ad.body",
+      "recorded_at": "2026-11-30T11:20:51.039783Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=11&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22titulo%3A%28C%C3%B3digo%20AND%20tributario%20AND%20de%20AND%20Catalu%C3%B1a%29%20AND%20ambito%40codigo%3A2%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "cb064a6126062f9a01f72537.body",
+      "recorded_at": "2026-11-30T11:20:52.039550Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=50&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22numero_oficial%3A%5C%2217%2F2017%5C%22%20AND%20rango%40codigo%3A1300%20AND%20ambito%40codigo%3A1%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "1256b9a2654f36c6be211640.body",
+      "recorded_at": "2026-11-30T11:20:53.102542Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=50&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22numero_oficial%3A%5C%2217%2F2017%5C%22%20AND%20rango%40codigo%3A1300%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "cbb4365898bb7cc5e3e414e1.body",
+      "recorded_at": "2026-11-30T11:20:54.007229Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/DOGC-f-2017-90436/metadatos",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "264ac2e429918ccd1933d411.body",
+      "recorded_at": "2026-11-30T11:20:54.992421Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/DOGC-f-2017-90436/analisis",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "e696d4ec4a1309aaba123929.body",
+      "recorded_at": "2026-11-30T11:20:55.994871Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/DOGC-f-2017-90436/texto/bloque/no",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "c9d971687499ae9d58aa2f81.body",
+      "recorded_at": "2026-11-30T11:20:56.996325Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=50&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22numero_oficial%3A%5C%2211%2F2002%5C%22%20AND%20rango%40codigo%3A1300%20AND%20ambito%40codigo%3A1%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "93b7efcff3085db4dcdfaf17.body",
+      "recorded_at": "2026-11-30T11:20:58.015202Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2002-8628/analisis",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "7ed3900d4cccf6b9797ec6e7.body",
+      "recorded_at": "2026-11-30T11:20:59.005210Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=50&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22numero_oficial%3A%5C%2219%2F2003%5C%22%20AND%20rango%40codigo%3A1300%20AND%20ambito%40codigo%3A1%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "7cb5ef27c1e51a36d068db40.body",
+      "recorded_at": "2026-11-30T11:21:00.039151Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2003-13471/analisis",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "6e6062362f047458408c4ea5.body",
+      "recorded_at": "2026-11-30T11:21:01.056018Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=50&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22numero_oficial%3A%5C%2214%2F2011%5C%22%20AND%20rango%40codigo%3A1300%20AND%20ambito%40codigo%3A1%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "59fa6ab14472360d458cd6f8.body",
+      "recorded_at": "2026-11-30T11:21:02.098730Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2011-9617/analisis",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "13d7cdc26f3a0f7fae595ad5.body",
+      "recorded_at": "2026-11-30T11:21:03.160881Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19781229",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "3ad1a53fe12524fea4ad1363.body",
+      "recorded_at": "2026-11-30T11:21:04.015652Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/20200314",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "d4d48e89b1192fce5df18638.body",
+      "recorded_at": "2026-11-30T11:21:05.779777Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/20200315",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "98ed6e478b9fbaab6eba41fa.body",
+      "recorded_at": "2026-11-30T11:21:06.082441Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/20200313",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "0054f381271b540c6539ad65.body",
+      "recorded_at": "2026-11-30T11:21:07.336023Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/20200610",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "13d4c033fa9a036954eddfc3.body",
+      "recorded_at": "2026-11-30T11:21:08.244652Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/20200611",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "04f4bf578696c2f00986fede.body",
+      "recorded_at": "2026-11-30T11:21:09.231177Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/20200609",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "9ed055fa75f7499540a470f6.body",
+      "recorded_at": "2026-11-30T11:21:10.457181Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600901",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "7553e35cf574df9c09640b47.body",
+      "recorded_at": "2026-11-30T11:21:11.040428Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/20261115",
+      "accept": "application/xml",
+      "status": 404,
+      "content_type": "application/xml",
+      "body_file": "8c3ee953b44ec15da992d20f.body",
+      "recorded_at": "2026-11-30T11:21:12.023088Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10566/texto/bloque/a23",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "b6b690aed3b81f0b3b1bbd00.body",
+      "recorded_at": "2026-11-30T11:44:13.637346Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1992-28925/texto",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "3c607c77b39cafffd03f0a49.body",
+      "recorded_at": "2026-11-30T11:44:17.155497Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1978-31229/texto/bloque/a169",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "98eaeb775380d4b9304cd190.body",
+      "recorded_at": "2026-11-30T11:44:18.650338Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=50&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22numero_oficial%3A%5C%2251%2F1982%5C%22%20AND%20rango%40codigo%3A1300%20AND%20ambito%40codigo%3A1%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "fbe82075c860d5b72c9fdcef.body",
+      "recorded_at": "2026-11-30T11:44:20.650827Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=50&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22numero_oficial%3A%5C%2251%2F1982%5C%22%20AND%20rango%40codigo%3A1300%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "1a55dbeb787e58cb5360de3c.body",
+      "recorded_at": "2026-11-30T11:44:21.690126Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=11&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22titulo%3A%28C%C3%B3digo%20AND%20tributario%20AND%20de%20AND%20Catalu%C3%B1a%29%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22asc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "72be0201f3465e4bab4f5505.body",
+      "recorded_at": "2026-11-30T11:44:22.745577Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=11&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22titulo%3AConstituci%C3%B3n%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22asc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "53bc5ca805c4a07f22eb0d78.body",
+      "recorded_at": "2026-11-30T11:44:23.978133Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=11&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22titulo%3A%28Spanish%20AND%20Constitution%29%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22asc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "53c57b8dce1d462c9cc18e26.body",
+      "recorded_at": "2026-11-30T11:44:24.697255Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=50&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22numero_oficial%3A%5C%2221%2F2020%5C%22%20AND%20rango%40codigo%3A1320%20AND%20ambito%40codigo%3A1%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "bfe617dfa88d2c7f85fef4bb.body",
+      "recorded_at": "2026-11-30T11:44:25.673599Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=50&offset=0&query=%7B%22query%22%3A%7B%22query_string%22%3A%7B%22query%22%3A%22numero_oficial%3A%5C%22463%2F2020%5C%22%20AND%20rango%40codigo%3A1340%20AND%20ambito%40codigo%3A1%22%7D%7D%2C%22sort%22%3A%5B%7B%22fecha_publicacion%22%3A%22desc%22%7D%5D%7D",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "a2fd3c6a06d67ea424c4612d.body",
+      "recorded_at": "2026-11-30T11:44:26.663736Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2002-8628/metadatos",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "ac5ded5e4589f5d48fa6be56.body",
+      "recorded_at": "2026-11-30T11:44:27.646675Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2002-8628/texto/bloque/no",
+      "accept": "application/xml",
+      "status": 404,
+      "content_type": "application/xml",
+      "body_file": "51c9b6c78da0f99894809b2e.body",
+      "recorded_at": "2026-11-30T11:44:29.685140Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2003-13471/metadatos",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "8373b1daa7a2a66dfa2bb28b.body",
+      "recorded_at": "2026-11-30T11:44:30.647927Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2003-13471/texto/bloque/no",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "6c822af62a963c40bea943fd.body",
+      "recorded_at": "2026-11-30T11:44:32.663954Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2011-9617/metadatos",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "c2ef4f0f7f4c204e5afdffd2.body",
+      "recorded_at": "2026-11-30T11:44:33.722565Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2011-9617/texto/bloque/no",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "cab3c9f5a3b9a9a9b0f04245.body",
+      "recorded_at": "2026-11-30T11:44:35.750510Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2002-8628/texto/indice",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "4944dbe661b37d77c1a8a073.body",
+      "recorded_at": "2026-11-30T11:44:36.682374Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2002-8628/texto/bloque/a8",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "1a6241243ef13740d7695415.body",
+      "recorded_at": "2026-11-30T11:44:37.877764Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2011-9617/texto/indice",
+      "accept": "application/json",
+      "status": 200,
+      "content_type": "application/json",
+      "body_file": "cf1d25d1ffcdaefe200f2053.body",
+      "recorded_at": "2026-11-30T11:44:39.101635Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2011-9617/texto/bloque/a41",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "03fe582d88774d60f8adff72.body",
+      "recorded_at": "2026-11-30T11:44:39.721048Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10566/texto/bloque/a63",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "d0aa2c4f2b159dc608d5fbb6.body",
+      "recorded_at": "2026-11-30T11:44:40.965165Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-2015-10566/texto/bloque/a66",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "e0f860286ff47f85a3a646d3.body",
+      "recorded_at": "2026-11-30T11:44:41.760901Z"
+    }
+  ]
+}

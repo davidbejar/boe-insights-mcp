@@ -652,7 +652,8 @@ def test_an_unpaired_straight_quote_does_not_hide_the_real_quote() -> None:
     assert spans_of(text, ARTICLE) == (1, 1)
 
 
-def test_an_unpaired_opening_straight_quote_cannot_cross_a_paragraph_break() -> None:
+def test_an_unpaired_straight_quote_in_mid_sentence_cannot_cross_a_paragraph_break() -> None:
+    """Only a quote that opens its line may close in a later paragraph (and only at line end)."""
     text = f'Se habla de "una cosa sin cerrar y sigue.\n\nEl artículo dice: "{ARTICLE}"'
     assert spans_of(text, ARTICLE) == (1, 1)
 
@@ -1086,3 +1087,250 @@ def test_two_different_accepted_identifiers_in_one_answer_are_still_wrong() -> N
     assert grade_fact(question, make_transcript("ANSWER: BOE-A-1992-28926")).correct
     both = grade_fact(question, make_transcript("ANSWER: BOE-A-1992-28925 o BOE-A-1992-28926"))
     assert not both.correct
+
+
+# ================================================================ first real run: hand check
+# Verdicts of the maintainer on evals/results/20261130T124734Z-current-claude-haiku-5-5. The
+# answers and the tool result texts are the real ones; results keep only the fields that matter.
+
+
+def boe_json(**fields: Any) -> str:
+    """``fields`` serialised the way the server returns a tool result (compact, UTF-8)."""
+    return json.dumps(fields, ensure_ascii=False, separators=(",", ":"))
+
+
+# ---------------------------------------------------------------- read-lopd-art40-2010
+
+LOPD_ART40_ANSWER = (
+    "Según la redacción del artículo 40 vigente el 1 de enero de 2010 (versión en vigor"
+    " desde el 14 de enero de 2000), el apartado 2 dice literalmente:\n\n"
+    '"2. Los'
+    " funcionarios que ejerzan la inspección a que se refiere el apartado anterior"
+    " tendrán la consideración de autoridad pública en el desempeño de sus"
+    " cometidos.\n\nEstarán obligados a guardar secreto sobre las informaciones que"
+    " conozcan en el ejercicio de las mencionadas funciones, incluso después de haber"
+    ' cesado en las mismas."\n\nBasado en datos de la Agencia Estatal Boletín Oficial'
+    " del Estado (https://www.boe.es). El texto consolidado es informativo y no tiene"
+    " valor jurídico oficial; solo son auténticos los textos publicados en el boletín"
+    " oficial. Cabe señalar que la ley fue derogada posteriormente (7 de diciembre de"
+    " 2018).\n\nANSWER: Autoridad pública"
+)
+LOPD_ART40_TEXT = (
+    "Artículo 40. Potestad de inspección.\n\n1. Las autoridades de control podrán"
+    " inspeccionar los ficheros a que hace referencia la presente Ley, recabando"
+    " cuantas informaciones precisen para el cumplimiento de sus cometidos.\n\nA tal"
+    " efecto, podrán solicitar la exhibición o el envío de documentos y datos y"
+    " examinarlos en el lugar en que se encuentren depositados, así como inspeccionar"
+    " los equipos físicos y lógicos utilizados para el tratamiento de los datos,"
+    " accediendo a los locales donde se hallen instalados.\n\n2. Los funcionarios que"
+    " ejerzan la inspección a que se refiere el apartado anterior tendrán la"
+    " consideración de autoridad pública en el desempeño de sus cometidos.\n\nEstarán"
+    " obligados a guardar secreto sobre las informaciones que conozcan en el ejercicio"
+    " de las mencionadas funciones, incluso después de haber cesado en las mismas."
+)
+LOPD_ART40_RESULT = boe_json(
+    law_id="BOE-A-1999-23750", block_id="a40", as_of="2010-01-01", text=LOPD_ART40_TEXT
+)
+
+
+def test_real_straight_quotation_over_two_paragraphs_is_one_verbatim_span() -> None:
+    """The quotation opens a paragraph and closes the next one: it is found, and verbatim."""
+    result = check_quotes(LOPD_ART40_ANSWER, tc(LOPD_ART40_RESULT), must_quote=True)
+    assert (result.spans, result.verbatim, result.offending) == (1, 1, [])
+    assert result.quoted_when_required is True
+
+
+def test_real_two_paragraph_quotation_with_a_changed_word_is_offending() -> None:
+    """Crossing paragraphs only finds the span; a changed word still makes it offending."""
+    altered = LOPD_ART40_ANSWER.replace("guardar secreto", "guardar silencio")
+    result = check_quotes(altered, tc(LOPD_ART40_RESULT), must_quote=True)
+    assert (result.spans, result.verbatim, result.quoted_when_required) == (1, 0, True)
+
+
+def test_a_block_quotation_may_run_three_paragraphs_and_close_before_punctuation() -> None:
+    """The closing quote may be followed by ``.``, ``,``, ``;``, ``:`` or ``)`` at line end."""
+    text = f'Dice:\n\n"{ARTICLE}\n\n{ARTICLE_2}\n\n{REAL}".\n\nANSWER: 20'
+    assert spans_of(text, f"{ARTICLE}\n{ARTICLE_2}\n{REAL}") == (1, 1)
+
+
+def test_an_opener_in_mid_sentence_does_not_cross_a_paragraph_break() -> None:
+    """Only a quote that starts its line may run past its paragraph: this is a stray quote."""
+    text = 'Se habla de "una cosa sin cerrar y sigue un buen rato.\n\nEl artículo termina así."'
+    assert spans_of(text, ARTICLE) == (0, 0)
+
+
+def test_a_block_quotation_opened_after_a_colon_in_mid_line_is_not_found() -> None:
+    """Known limit of the same rule: a quotation opened mid-line must close in its paragraph."""
+    text = f'El artículo dice: "{ARTICLE}\n\n{ARTICLE_2}"'
+    assert spans_of(text, f"{ARTICLE} {ARTICLE_2}") == (0, 0)
+
+
+def test_an_unclosed_quote_does_not_pair_across_another_straight_quote() -> None:
+    """A later quoted term ("gamma") is never swallowed by an earlier unclosed quote."""
+    text = '"Beta sin cerrar en este párrafo, que sigue.\n\nY luego "gamma" y el final."'
+    assert spans_of(text, ARTICLE) == (0, 0)
+
+
+def test_a_stray_quote_at_line_start_does_not_hide_a_later_real_quotation() -> None:
+    """The stray quote is skipped and the scan goes on to the quotation in the next paragraph."""
+    text = f'"Texto sin cerrar al principio del párrafo.\n\nEl artículo dice: "{ARTICLE}".'
+    assert spans_of(text, ARTICLE) == (1, 1)
+
+
+def test_an_unclosed_quote_does_not_pair_with_a_quote_in_mid_line() -> None:
+    """The closing quote of a span over paragraphs must end its line."""
+    text = '"Texto sin cerrar al principio del párrafo.\n\nY luego algo" que sigue en la línea.'
+    assert spans_of(text, ARTICLE) == (0, 0)
+
+
+def test_an_unclosed_quote_does_not_pair_with_an_inch_mark_at_the_end_of_a_line() -> None:
+    """A straight quote right after a digit cannot close a span over paragraphs."""
+    text = '"Texto sin cerrar al principio del párrafo.\n\nLa pieza mide 12"\n\nANSWER: 20'
+    assert spans_of(text, ARTICLE) == (0, 0)
+
+
+def test_short_quoted_terms_in_separate_paragraphs_stay_separate() -> None:
+    """Balanced short terms pair in their paragraph; the real quotation after them is found."""
+    text = (
+        'El "plazo" se cuenta.\n\nEl "día" también, y el "mes".\n\n"Hábil" es otro término.'
+        f'\n\n"{ARTICLE}\n\n{ARTICLE_2}"'
+    )
+    assert spans_of(text, f"{ARTICLE} {ARTICLE_2}") == (1, 1)
+
+
+def block_quotation(length: int) -> str:
+    """Two paragraphs, ``length`` characters in all, made only of letters and one break."""
+    head = "Primer párrafo del texto citado"
+    return head + "\n\n" + ("abcdefghij" * 300)[: length - len(head) - 2]
+
+
+@pytest.mark.parametrize(("length", "found"), [(2000, (1, 1)), (2001, (0, 0))])
+def test_a_quotation_over_paragraphs_is_bounded_in_length(
+    length: int, found: tuple[int, int]
+) -> None:
+    """2 000 characters between the marks at most, as evals/README.md documents."""
+    body = block_quotation(length)
+    assert len(body) == length
+    assert spans_of(f'"{body}"\n\nANSWER: 20', body) == found
+
+
+# ---------------------------------------------------------------- read-codigo-civil-libro2-2022
+
+LIBRO2_QUOTE = (
+    "LIBRO SEGUNDO. De los animales, de los bienes, de la propiedad y de sus modificaciones"
+)
+LIBRO2_ANSWER = (
+    "The Código Civil is BOE-A-1889-4763. I'll pull its structure as of 1 June"
+    " 2022.\nEn la redacción vigente el 1 de junio de 2022, la rúbrica del Libro"
+    " Segundo es, textualmente: «LIBRO SEGUNDO. De los animales, de los bienes, de la"
+    " propiedad y de sus modificaciones».\n\nEsa versión entró en vigor el 5 de enero"
+    " de 2022. La introdujo el artículo 1.6 de la Ley 17/2021, de 15 de diciembre"
+    " (BOE-A-2021-20727), que modificó la rúbrica para añadir «de los"
+    " animales».\n\nBasado en datos de la Agencia Estatal Boletín Oficial del Estado"
+    " (https://www.boe.es). Los textos consolidados son informativos y no tienen valor"
+    " jurídico oficial.\n\nNota: las consultas de estructura del Código Civil"
+    " devolvieron error, así que la rúbrica se comprobó con el texto del artículo del"
+    " Libro Segundo a esa fecha.\n\nANSWER: De los animales, de los bienes, de la"
+    " propiedad y de sus modificaciones"
+)
+LIBRO2_TEXT = (
+    "LIBRO SEGUNDO\n\nDe los animales, de los bienes, de la propiedad y de sus modificaciones"
+)
+LIBRO2_RESULT = boe_json(
+    law_id="BOE-A-1889-4763",
+    block_id="lsegundo",
+    block_title="LIBRO SEGUNDO",
+    as_of="2022-06-01",
+    text=LIBRO2_TEXT,
+)
+
+
+def test_real_period_written_where_the_source_has_a_paragraph_break_is_verbatim() -> None:
+    """The source has "LIBRO SEGUNDO", a break and the rubric; the model joined them with ". "."""
+    assert LIBRO2_QUOTE in LIBRO2_ANSWER
+    result = check_quotes(LIBRO2_ANSWER, tc(LIBRO2_RESULT), must_quote=True)
+    assert (result.spans, result.verbatim, result.offending) == (1, 1, [])
+    assert result.quoted_when_required is True
+
+
+@pytest.mark.parametrize("joined", ["LIBRO SEGUNDO: De", "LIBRO SEGUNDO De", "LIBRO SEGUNDO\nDe"])
+def test_a_colon_or_nothing_where_the_source_has_a_break_is_verbatim(joined: str) -> None:
+    """A colon is tolerated like a period; a plain space or line break always was."""
+    text = LIBRO2_ANSWER.replace("LIBRO SEGUNDO. De", joined)
+    assert spans_of(text, LIBRO2_RESULT) == (1, 1)
+
+
+def test_a_period_where_the_source_has_a_single_line_break_is_verbatim() -> None:
+    """A line break counts like a paragraph break."""
+    source = boe_json(text=LIBRO2_TEXT.replace("\n\n", "\n"))
+    assert spans_of(LIBRO2_ANSWER, source) == (1, 1)
+
+
+@pytest.mark.parametrize(
+    "quoted",
+    [
+        # A changed, missing or added word next to the break.
+        "LIBRO SEGUNDO. De las animales, de los bienes, de la propiedad y de sus modificaciones",
+        "LIBRO TERCERO. De los animales, de los bienes, de la propiedad y de sus modificaciones",
+        "LIBRO. De los animales, de los bienes, de la propiedad y de sus modificaciones",
+        "LIBRO SEGUNDO. Y de los animales, de los bienes, de la propiedad y de sus modificaciones",
+        "LIBRO SEGUNDO. los animales, de los bienes, de la propiedad y de sus modificaciones",
+        # Other characters where the break is.
+        "LIBRO SEGUNDO; De los animales, de los bienes, de la propiedad y de sus modificaciones",
+        "LIBRO SEGUNDO, De los animales, de los bienes, de la propiedad y de sus modificaciones",
+        "LIBRO SEGUNDO - De los animales, de los bienes, de la propiedad y de sus modificaciones",
+        "LIBRO SEGUNDO — De los animales, de los bienes, de la propiedad y de sus modificaciones",
+        "LIBRO SEGUNDO.. De los animales, de los bienes, de la propiedad y de sus modificaciones",
+        "LIBRO SEGUNDO.: De los animales, de los bienes, de la propiedad y de sus modificaciones",
+        # A period glued to the next word replaces the break instead of standing before it.
+        "LIBRO SEGUNDO.De los animales, de los bienes, de la propiedad y de sus modificaciones",
+        # A period or colon where the source has no break.
+        "LIBRO SEGUNDO. De los animales. de los bienes, de la propiedad y de sus modificaciones",
+        "LIBRO SEGUNDO. De los animales, de los bienes: de la propiedad y de sus modificaciones",
+        "LIBRO SEGUNDO. De los animales, de los bienes, de la propiedad. y de sus modificaciones",
+    ],
+)
+def test_only_a_period_or_colon_at_a_break_is_tolerated(quoted: str) -> None:
+    """Every other change near or away from the break is still not verbatim."""
+    text = LIBRO2_ANSWER.replace(LIBRO2_QUOTE, quoted)
+    assert spans_of(text, LIBRO2_RESULT) == (1, 0)
+
+
+def test_a_colon_where_the_source_has_a_period_and_no_break_is_not_verbatim() -> None:
+    """The tolerance is for a break in the source, not for swapping a period for a colon."""
+    text = "«Artículo 40: Potestad de inspección. 1. Las autoridades de control podrán»"
+    assert spans_of(text, LOPD_ART40_RESULT) == (1, 0)
+    assert spans_of(text.replace("40:", "40."), LOPD_ART40_RESULT) == (1, 1)
+
+
+# ---------------------------------------------------------------- amend-ce-reforma-2011
+
+CE_REFORMA_ANSWER = (
+    "The 27 September 2011 reform amended article 135 of the Constitution. The BOE's"
+    ' amendment history for the Constitution lists it as "SE MODIFICA el art. 135, por'
+    ' Reforma de 27 de septiembre de 2011" (BOE-A-2011-15210).\n\nBasado en datos de la'
+    " Agencia Estatal Boletín Oficial del Estado (https://www.boe.es). Consolidated"
+    " texts are informational and have no official legal value.\n\nANSWER: 135"
+)
+CE_REFORMA_RESULT = boe_json(
+    law_id="BOE-A-1978-31229",
+    group="modifies",
+    items=[
+        {
+            "law_id": "BOE-A-2011-15210",
+            "year": 2011,
+            "relation": "SE MODIFICA",
+            "group": "modifies",
+            "text": "el art. 135, por Reforma de 27 de septiembre de 2011",
+        }
+    ],
+)
+
+
+@pytest.mark.parametrize("joined", ["SE MODIFICA el", "SE MODIFICA. el", "SE MODIFICA: el"])
+def test_real_quotation_stitched_from_two_fields_is_not_verbatim(joined: str) -> None:
+    """Quoted text must exist as written within one field; two fields joined are not a quote."""
+    text = CE_REFORMA_ANSWER.replace("SE MODIFICA el", joined)
+    result = check_quotes(text, tc(CE_REFORMA_RESULT), must_quote=False)
+    assert (result.spans, result.verbatim) == (1, 0)
+    assert result.offending == [f"{joined} art. 135, por Reforma de 27 de septiembre de 2011"]

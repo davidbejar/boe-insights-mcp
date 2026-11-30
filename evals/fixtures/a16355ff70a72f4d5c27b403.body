@@ -1,0 +1,337 @@
+{
+    "status": {
+        "code": "200",
+        "text": "ok"
+    },
+    "data": [
+        {
+            "fecha_actualizacion": "20260907T125934Z",
+            "identificador": "BOE-A-1889-4763",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "4835",
+                "texto": "Ministerio de Gracia y Justicia"
+            },
+            "rango": {
+                "codigo": "1340",
+                "texto": "Real Decreto"
+            },
+            "fecha_disposicion": "18890724",
+            "titulo": "Real Decreto de 24 de julio de 1889 por el que se publica el C\u00f3digo Civil.",
+            "diario": "Gaceta de Madrid",
+            "fecha_publicacion": "18890725",
+            "diario_numero": "206",
+            "fecha_vigencia": "18890816",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/rd\/1889\/07\/24\/(1)",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1889-4763"
+        },
+        {
+            "fecha_actualizacion": "20251216T165543Z",
+            "identificador": "BOE-A-1981-11198",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7723",
+                "texto": "Jefatura del Estado"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "19810513",
+            "numero_oficial": "11\/1981",
+            "titulo": "Ley 11\/1981, de 13 de mayo, de modificaci\u00f3n del C\u00f3digo Civil en materia de filiaci\u00f3n, patria potestad y r\u00e9gimen econ\u00f3mico del matrimonio.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19810519",
+            "diario_numero": "119",
+            "fecha_vigencia": "19810608",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/l\/1981\/05\/13\/11",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1981-11198"
+        },
+        {
+            "fecha_actualizacion": "20260421T093229Z",
+            "identificador": "BOE-A-1981-16216",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7723",
+                "texto": "Jefatura del Estado"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "19810707",
+            "numero_oficial": "30\/1981",
+            "titulo": "Ley 30\/1981, de 7 de julio, por la que se modifica la regulaci\u00f3n del matrimonio en el C\u00f3digo Civil y se determina el procedimiento a seguir en las causas de nulidad, separaci\u00f3n y divorcio.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19810720",
+            "diario_numero": "172",
+            "fecha_vigencia": "19810809",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/l\/1981\/07\/07\/30",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1981-16216"
+        },
+        {
+            "fecha_actualizacion": "20251217T182008Z",
+            "identificador": "BOE-A-1990-25089",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7723",
+                "texto": "Jefatura del Estado"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "19901015",
+            "numero_oficial": "11\/1990",
+            "titulo": "Ley 11\/1990, de 15 de octubre, sobre reforma del C\u00f3digo Civil, en aplicaci\u00f3n del principio de no discriminaci\u00f3n por raz\u00f3n de sexo.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19901018",
+            "diario_numero": "250",
+            "fecha_vigencia": "19901107",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/l\/1990\/10\/15\/11",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1990-25089"
+        },
+        {
+            "fecha_actualizacion": "20251217T182026Z",
+            "identificador": "BOE-A-1990-30520",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7723",
+                "texto": "Jefatura del Estado"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "19901217",
+            "numero_oficial": "18\/1990",
+            "titulo": "Ley 18\/1990, de 17 de diciembre, sobre reforma del C\u00f3digo Civil en materia de nacionalidad.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19901218",
+            "diario_numero": "302",
+            "fecha_vigencia": "19910107",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/l\/1990\/12\/17\/18",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1990-30520"
+        },
+        {
+            "fecha_actualizacion": "20251218T144026Z",
+            "identificador": "BOE-A-1996-1069",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7723",
+                "texto": "Jefatura del Estado"
+            },
+            "rango": {
+                "codigo": "1290",
+                "texto": "Ley Org\u00e1nica"
+            },
+            "fecha_disposicion": "19960115",
+            "numero_oficial": "1\/1996",
+            "titulo": "Ley Org\u00e1nica 1\/1996, de 15 de enero, de Protecci\u00f3n Jur\u00eddica del Menor, de modificaci\u00f3n parcial del C\u00f3digo Civil y de la Ley de Enjuiciamiento Civil.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "19960117",
+            "diario_numero": "15",
+            "fecha_vigencia": "19960216",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/lo\/1996\/01\/15\/1",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-1996-1069"
+        },
+        {
+            "fecha_actualizacion": "20261117T122534Z",
+            "identificador": "BOE-A-2003-2410",
+            "ambito": {
+                "codigo": "2",
+                "texto": "Auton\u00f3mico"
+            },
+            "departamento": {
+                "codigo": "8070",
+                "texto": "Comunidad Aut\u00f3noma de Catalu\u00f1a"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "20021230",
+            "numero_oficial": "29\/2002",
+            "titulo": "Ley 29\/2002, de 30 de diciembre, primera Ley del C\u00f3digo Civil de Catalu\u00f1a.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20030206",
+            "diario_numero": "32",
+            "fecha_vigencia": "20030202",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es-ct\/l\/2002\/12\/30\/29",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2003-2410"
+        },
+        {
+            "fecha_actualizacion": "20251218T200429Z",
+            "identificador": "BOE-A-2003-21053",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7723",
+                "texto": "Jefatura del Estado"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "20031118",
+            "numero_oficial": "41\/2003",
+            "titulo": "Ley 41\/2003, de 18 de noviembre, de protecci\u00f3n patrimonial de las personas con discapacidad y de modificaci\u00f3n del C\u00f3digo Civil, de la Ley de Enjuiciamiento Civil y de la Normativa Tributaria con esta finalidad.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20031119",
+            "diario_numero": "277",
+            "fecha_vigencia": "20031120",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/l\/2003\/11\/18\/41",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2003-21053"
+        },
+        {
+            "fecha_actualizacion": "20261117T105238Z",
+            "identificador": "BOE-A-2006-11130",
+            "ambito": {
+                "codigo": "2",
+                "texto": "Auton\u00f3mico"
+            },
+            "departamento": {
+                "codigo": "8070",
+                "texto": "Comunidad Aut\u00f3noma de Catalu\u00f1a"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "20060510",
+            "numero_oficial": "5\/2006",
+            "titulo": "Ley 5\/2006, de 10 de mayo, del libro quinto del C\u00f3digo Civil de Catalu\u00f1a, relativo a los derechos reales.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20060622",
+            "diario_numero": "148",
+            "fecha_vigencia": "20060701",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es-ct\/l\/2006\/05\/10\/5",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2006-11130"
+        },
+        {
+            "fecha_actualizacion": "20261118T090733Z",
+            "identificador": "BOE-A-2008-9293",
+            "ambito": {
+                "codigo": "2",
+                "texto": "Auton\u00f3mico"
+            },
+            "departamento": {
+                "codigo": "8070",
+                "texto": "Comunidad Aut\u00f3noma de Catalu\u00f1a"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "20080424",
+            "numero_oficial": "4\/2008",
+            "titulo": "Ley 4\/2008, de 24 de abril, del Libro Tercero del C\u00f3digo Civil de Catalu\u00f1a, relativo a las personas jur\u00eddicas.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20080530",
+            "diario_numero": "131",
+            "fecha_vigencia": "20080802",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es-ct\/l\/2008\/04\/24\/4",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2008-9293"
+        },
+        {
+            "fecha_actualizacion": "20261118T083125Z",
+            "identificador": "BOE-A-2008-13533",
+            "ambito": {
+                "codigo": "2",
+                "texto": "Auton\u00f3mico"
+            },
+            "departamento": {
+                "codigo": "8070",
+                "texto": "Comunidad Aut\u00f3noma de Catalu\u00f1a"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "20080710",
+            "numero_oficial": "10\/2008",
+            "titulo": "Ley 10\/2008, de 10 de julio, del libro cuarto del C\u00f3digo Civil de Catalu\u00f1a, relativo a las sucesiones.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20080807",
+            "diario_numero": "190",
+            "fecha_vigencia": "20090101",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es-ct\/l\/2008\/07\/10\/10",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2008-13533"
+        }
+    ]
+}

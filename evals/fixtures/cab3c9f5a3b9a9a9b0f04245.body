@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <bloque id="no" tipo="nota_inicial">
+      <version id_norma="BOE-A-2021-21788" fecha_publicacion="20211230" fecha_vigencia="20220330">
+        <p class="siempreSeVe">Téngase en cuenta que quedan derogadas, con efectos de 30 de marzo de 2022, las disposiciones referidas a los contratos temporales previstos en el artículo 15.1.a) del texto refundido de la Ley del Estatuto de los Trabajadores, según la redacción del precepto previa a la entrada en vigor del apartado tres del artículo primero, contenidas en la presente norma, según establece la disposición derogatoria única.3 del Real Decreto-ley 32/2021, de 28 de diciembre. <a class="refPost">Ref. BOE-A-2021-21788#dd</a></p>
+      </version>
+    </bloque>
+  </data>
+</response>
