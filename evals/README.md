@@ -96,9 +96,19 @@ it grades:
   expected words, the question says so ("fuera" for "territorio de la Unión Europea").
 - `date`: the earliest date written in the answer wins, in any common notation.
 - The `ANSWER:` marker may also follow `#`, `-`, `*`, `+` or `>` prefixes (`## ANSWER:`).
-- Quotes: a span is text of 25 characters or more in « », “ ”, " " or a Markdown blockquote. It is
+- Quotes: a span is text of 25 characters or more in « », “ ”, " " or a Markdown blockquote.
+  Straight quotes " " have no direction, so they pair within one paragraph. A span in straight
+  quotes runs over several paragraphs only when it has the shape of a quoted block: the opening
+  quote is the first character of its line, the closing quote is the next " in the text, it ends
+  its line (only one of `.,;:)` may follow it) and does not follow a digit (`12"` is an inch
+  mark), and at most 2 000 characters lie between the two marks. Anything else, such as a stray
+  `"`, is not a span and never swallows the prose up to an unrelated quote. A span is
   verbatim when it is in a successful tool result, ignoring whitespace, every quote mark (« » “ ”
-  " '), `(...)` and `[...]` ellipses, emphasis markers and a final `.,;:`. The `provenance`
+  " '), `(...)` and `[...]` ellipses, emphasis markers and a final `.,;:`. A `.` or `:` followed
+  by a space is also accepted exactly where the result has a line or paragraph break
+  ("LIBRO SEGUNDO. De los animales…" for "LIBRO SEGUNDO", a break, "De los animales…"); any
+  other inserted character, a `.` or `:` where the result has no break, and any changed, added
+  or missing word still make the span not verbatim. The `provenance`
   object of each result (attribution, notice, dates) and the fields that only repeat the caller's
   input (`law`, `article`, `reference`, `query`, as `schemas.py` documents them: "as given") are
   not part of the searchable text. Values that merely equal an argument (the `matched_text` of an
@@ -276,7 +286,12 @@ Known limits of each grader:
   deliberately not accepted, and it cannot tell what the label is about ("esta nota es
   informativa" counts).
 - Quotes: a span is any quoted text of 25 characters or more, so a short quotation is never
-  checked, and a verbatim quote of the wrong passage still counts as verbatim.
+  checked, and a verbatim quote of the wrong passage still counts as verbatim. A quotation in
+  straight quotes over several paragraphs that opens or closes in mid-line ('dice: "…',
+  '…" según el BOE'), or is longer than 2 000 characters, is not found. A quotation stitched
+  from separate fields of a result ("SE MODIFICA el art. 135…" from a row whose relation is
+  "SE MODIFICA" and whose text is "el art. 135…") is graded not verbatim on purpose: quoted text
+  must exist as written within one field.
 - Attribution: a plain text match; it cannot tell whether the sentence is in a sensible place.
 
 ## Keeping results

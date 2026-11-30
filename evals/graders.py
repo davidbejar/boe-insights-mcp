@@ -442,15 +442,51 @@ def _can_close(text: str, index: int) -> bool:
 def _closing_straight(text: str, start: int) -> int | None:
     """Index of the straight quote closing the one at ``start``, or ``None``.
 
-    The search stops at a paragraph break: a quotation does not run across paragraphs, so an
-    opener without a closer in its own paragraph is just a stray character.
+    The first quote that can close it in its own paragraph wins. Without one, the opener either
+    starts a quotation over several paragraphs (``_closing_block_quotation``) or is a stray
+    character.
     """
     end = _PARAGRAPH_BREAK.search(text, start + 1)
     limit = end.start() if end else len(text)
     for index in range(start + 1, limit):
         if text[index] == '"' and _can_close(text, index):
             return index
-    return None
+    if end is None:
+        return None
+    return _closing_block_quotation(text, start)
+
+
+# A straight quote has no direction, so letting a span run past its paragraph could pair a stray
+# or unbalanced " with an unrelated quote much later and grade the prose in between as a
+# quotation. A span may therefore cross a paragraph break only when it has the shape of a quoted
+# block, as in the first real run ("2. Los funcionarios ... cesado en las mismas." over two
+# paragraphs): the opener is the first character of its line, the closer is the very next " in
+# the text, it ends its line (only one of .,;:) may follow it) and it does not follow a digit
+# (12" is an inch mark), and at most MAX_BLOCK_QUOTATION_CHARACTERS lie between the two marks,
+# counted on the raw text, breaks included. "The very next" is what keeps a stray quote away from
+# quoted terms in later paragraphs: their own marks come first. The price is a known miss: a
+# quotation opened in mid-line ('dice: "...') or closed in mid-line ('..." según el BOE') over
+# several paragraphs is not found. The in-paragraph search above is unchanged.
+MAX_BLOCK_QUOTATION_CHARACTERS = 2000
+_LINE_END_AFTER_CLOSER = re.compile(r"[.,;:)]?[ \t]*(?:\n|$)")
+
+
+def _closing_block_quotation(text: str, start: int) -> int | None:
+    """Index of the quote closing a quotation over paragraphs opened at ``start``, or ``None``.
+
+    See the comment above for the shape it must have.
+    """
+    line_start = text.rfind("\n", 0, start) + 1
+    if text[line_start:start].strip():
+        return None
+    closer = text.find('"', start + 1)
+    if closer < 0 or closer - start - 1 > MAX_BLOCK_QUOTATION_CHARACTERS:
+        return None
+    if not _can_close(text, closer) or text[closer - 1].isdigit():
+        return None
+    if _LINE_END_AFTER_CLOSER.match(text, closer + 1) is None:
+        return None
+    return closer
 
 
 def _inline_spans(text: str) -> list[str]:
@@ -528,22 +564,84 @@ def _clean_span(span: str) -> str:
     return _without_marks(_canonical(_EMPHASIS.sub("", span))).rstrip(".,;: ")
 
 
-def _is_verbatim(span: str, haystacks: list[str]) -> bool:
-    """True when every ellipsis-separated part of ``span`` occurs, in order, in a haystack."""
+# A model that quotes a heading and the line after it often joins them with a full stop or a
+# colon: «LIBRO SEGUNDO. De los animales, ...» for "LIBRO SEGUNDO\n\nDe los animales, ..." (first
+# real run, read-codigo-civil-libro2-2022). The maintainer accepted exactly that: a "." or ":"
+# followed by a space in the span may stand where the source has a line or paragraph break. Any
+# other character, a "." or ":" where the source has no break, and any changed, added or missing
+# word still fail. It needs haystacks that keep the breaks (``_break_haystacks``). Text stitched
+# from two fields of a result never passes: ``_result_texts`` serialises results without
+# ``indent``, so a break in a decoded haystack can only come from a ``\n`` inside one string
+# value (or from a non-JSON result), and key names and separators always sit between two values.
+_GAP = re.compile(r"([.:])? ")
+_LINE_BREAKS = "\n\r\v\f\x1c\x1d\x1e\x85  "  # the boundaries of str.splitlines
+_WHITESPACE_RUN = re.compile(r"\s+")
+
+
+def _keep_breaks(text: str) -> str:
+    """``_without_marks(_canonical(text))``, but a whitespace run that breaks a line is ``\\n``."""
+    marked = unicodedata.normalize("NFC", text).translate(_TYPOGRAPHY).translate(_MARKS)
+
+    def squeeze(match: re.Match[str]) -> str:
+        """One newline for a run that breaks the line, else one space."""
+        return "\n" if any(char in _LINE_BREAKS for char in match.group()) else " "
+
+    return _WHITESPACE_RUN.sub(squeeze, marked).strip()
+
+
+def _break_pattern(part: str) -> re.Pattern[str]:
+    """A pattern for ``part`` in which each ``. `` or ``: `` may also be a line break.
+
+    A plain space matches a space or a break, as whitespace always did.
+    """
+    pieces: list[str] = []
+    position = 0
+    for gap in _GAP.finditer(part):
+        pieces.append(re.escape(part[position : gap.start()]))
+        mark = gap.group(1)
+        pieces.append(f"(?:{re.escape(mark)}[ \n]|\n)" if mark else "[ \n]")
+        position = gap.end()
+    pieces.append(re.escape(part[position:]))
+    return re.compile("".join(pieces))
+
+
+def _found_in_order(parts: list[str], haystack: str) -> bool:
+    """True when ``parts`` occur in ``haystack`` one after the other, as written."""
+    position = 0
+    for part in parts:
+        found = haystack.find(part, position)
+        if found < 0:
+            return False
+        position = found + len(part)
+    return True
+
+
+def _found_in_order_across_breaks(parts: list[str], haystack: str) -> bool:
+    """``_found_in_order`` with a ``. `` or ``: `` of a part allowed to stand for a line break."""
+    position = 0
+    for part in parts:
+        match = _break_pattern(part).search(haystack, position)
+        if match is None:
+            return False
+        position = match.end()
+    return True
+
+
+def _is_verbatim(span: str, haystacks: list[str], break_haystacks: Iterable[str] = ()) -> bool:
+    """True when every ellipsis-separated part of ``span`` occurs, in order, in a haystack.
+
+    When no haystack has it as written and the span holds a ``. `` or ``: ``, the
+    ``break_haystacks`` are searched with those allowed to stand for a line break.
+    """
     parts = [part.strip().rstrip(".,;: ") for part in _ELLIPSIS.split(span)]
     parts = [part for part in parts if part]
     if not parts:
         return False
-    for haystack in haystacks:
-        position = 0
-        for part in parts:
-            found = haystack.find(part, position)
-            if found < 0:
-                break
-            position = found + len(part)
-        else:
-            return True
-    return False
+    if any(_found_in_order(parts, haystack) for haystack in haystacks):
+        return True
+    if not any(gap.group(1) for gap in _GAP.finditer(span)):
+        return False
+    return any(_found_in_order_across_breaks(parts, haystack) for haystack in break_haystacks)
 
 
 class QuoteResult(BaseModel):
@@ -607,6 +705,15 @@ def _haystacks(texts: Iterable[str]) -> list[str]:
     return result
 
 
+def _break_haystacks(texts: Iterable[str]) -> list[str]:
+    """Like ``_haystacks``, but keeping one ``\\n`` where the text breaks a line."""
+    result: list[str] = []
+    for text in texts:
+        result.append(_keep_breaks(text))
+        result.append(_keep_breaks(_unescape_json(text)))
+    return result
+
+
 def _result_texts(calls: Iterable[ToolCall]) -> tuple[list[str], list[str]]:
     """The searchable text of the successful ``calls`` and the notices found in them.
 
@@ -640,19 +747,23 @@ def check_quotes(
 
     Only non-error calls count, and only the BOE's own text (see ``_result_texts``). A span is
     quoted text of at least 25 characters (after whitespace normalisation) inside « », “ ”,
-    " " or a Markdown blockquote; the attribution sentence is not a span. A span that is only a
-    ``provenance`` notice is not a quotation of law either: it is neither counted nor offending,
-    and cannot satisfy ``must_quote``. A span is verbatim when, ignoring only whitespace,
-    emphasis markers, a trailing ``.,;:`` and typographic quote, dash and ellipsis variants (not
-    accents or words), it is a substring of a result, either as returned (JSON text) or with
-    JSON escapes decoded. An ellipsis (``...``, ``[...]``, ``(...)``, ``…``) splits a span into
-    parts that must each be found, in order. A span that is only a piece of ``question`` (the
-    wording the user put in the question, quoted to discuss or refute it) is treated like a
-    notice: neither counted nor offending. ``quoted_when_required`` is ``None`` unless
-    ``must_quote``, then whether any span exists.
+    " " or a Markdown blockquote; the attribution sentence is not a span. Straight quotes pair
+    within a paragraph, and across paragraphs only around a quoted block (see
+    ``_closing_block_quotation``). A span that is only a ``provenance`` notice is not a
+    quotation of law either: it is neither counted nor offending, and cannot satisfy
+    ``must_quote``. A span is verbatim when, ignoring only whitespace, emphasis markers, a
+    trailing ``.,;:`` and typographic quote, dash and ellipsis variants (not accents or words),
+    it is a substring of a result, either as returned (JSON text) or with JSON escapes decoded;
+    a ``.`` or ``:`` written where the result breaks a line is forgiven too (see
+    ``_break_pattern``), but never text joined from two fields. An ellipsis (``...``,
+    ``[...]``, ``(...)``, ``…``) splits a span into parts that must each be found, in order. A
+    span that is only a piece of ``question`` (the wording the user put in the question, quoted
+    to discuss or refute it) is treated like a notice: neither counted nor offending.
+    ``quoted_when_required`` is ``None`` unless ``must_quote``, then whether any span exists.
     """
     body, notices = _result_texts(tool_calls)
     haystacks = _haystacks(body)
+    break_haystacks = _break_haystacks(body)
     notice_haystacks = _haystacks(notices)
     # The question's own wording, searched the way the tool results are, but case-insensitively.
     question_haystacks = [_without_marks(_canonical(question)).casefold()] if question else []
@@ -662,7 +773,7 @@ def check_quotes(
         span = _clean_span(raw)
         if len(span) < MIN_SPAN_CHARACTERS:
             continue
-        if _is_verbatim(span, haystacks):
+        if _is_verbatim(span, haystacks, break_haystacks):
             spans.append(span)
         elif _is_verbatim(span, notice_haystacks) or _is_verbatim(
             span.casefold(), question_haystacks
