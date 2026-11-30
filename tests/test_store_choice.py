@@ -1,7 +1,7 @@
 """Tests of the store's on/off rule, the do-nothing backend and the factory.
 
-None of these needs ``duckdb``: CI also runs the suite without the extra, and this file must pass
-there. Tests that do need it import it inside the test with ``pytest.importorskip``.
+None of these needs ``duckdb``: the suite must also pass without the extra, and this file must
+pass there. Tests that do need it import it inside the test with ``pytest.importorskip``.
 """
 
 from __future__ import annotations
@@ -83,6 +83,7 @@ def test_duckdb_installed_survives_an_import_that_raises_something_else(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def broken(name: str) -> object:
+        """An import that fails the way a broken wheel does."""
         raise OSError("a broken wheel: cannot load the shared library")
 
     monkeypatch.setattr(store.importlib, "import_module", broken)
@@ -103,6 +104,7 @@ async def test_the_null_store_stores_nothing_and_says_it_is_off(tmp_path: Path) 
         is False
     )
     assert await null.read_analysis("BOE-A-2015-10566", STAMP) is None
+    assert await null.read_analyses([("BOE-A-2015-10566", STAMP)]) == {}
     assert await null.replace_catalogue([]) is False
     status = await null.status()
     assert status.active is False
@@ -163,6 +165,7 @@ async def test_nothing_said_and_no_duckdb_is_off_quietly(
 
 def test_the_factory_never_raises(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     def explode(*args: object, **kwargs: object) -> None:
+        """A constructor that fails unexpectedly."""
         raise RuntimeError("unexpected")
 
     monkeypatch.setattr(store, "duckdb_installed", lambda: True)
@@ -192,6 +195,7 @@ async def test_a_duckdb_store_built_without_duckdb_is_off_and_never_raises(
 
     assert built.active is False
     assert await built.read_analysis("BOE-A-2015-10566", STAMP) is None
+    assert await built.read_analyses([("BOE-A-2015-10566", STAMP)]) == {}
     assert (
         await built.write_analysis("BOE-A-2015-10566", STAMP, LawAnalysis(), fetched_at=FETCHED)
         is False

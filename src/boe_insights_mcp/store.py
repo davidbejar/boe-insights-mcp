@@ -16,7 +16,8 @@ Two backends share the :class:`Store` protocol, as the two caches share ``cache.
 :class:`NullStore` (off: stores nothing) and :class:`DuckDBStore`. :func:`resolve_store` is the
 pure on/off rule and :func:`create_store` the factory ``server`` will call with ``settings``.
 ``duckdb`` is an optional extra, so it is imported lazily and only here. Nothing calls this module
-yet; the tools are wired to it in a later increment.
+yet; the tools are wired to it in a later increment. Every DuckDB access of the process must go
+through this module (see ``_Lane``), including the SQL a later increment runs over the tables.
 
 The file-locking facts this design relies on were measured on this project's target platform and
 are recorded in ``docs/api-notes.md``, section "DuckDB file locking"; the comments below cite it.
@@ -25,6 +26,7 @@ are recorded in ``docs/api-notes.md``, section "DuckDB file locking"; the commen
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import importlib
 import logging
 import os
@@ -32,11 +34,12 @@ import random
 import threading
 import time
 from collections.abc import Callable, Sequence
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import Future
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from enum import Enum
 from pathlib import Path
+from queue import SimpleQueue
 from types import ModuleType
 from typing import Any, Literal, Protocol, TypeVar, runtime_checkable
 
@@ -45,6 +48,10 @@ from boe_insights_mcp.models import CodedValue, LawAnalysis, LawSummary
 from boe_insights_mcp.settings import Settings, StoreChoice
 
 __all__ = [
+    "CATALOGUE_CHUNK",
+    "EMPTY_FILE_GRACE",
+    "LOCK_COOLDOWN",
+    "LOCK_TIMEOUTS_BEFORE_COOLDOWN",
     "MAX_FAILURES_IN_A_ROW",
     "MAX_QUEUE",
     "READ_MAX_WAIT",
@@ -77,13 +84,14 @@ STORE_FILE_NAME = "store.duckdb"
 """The file's name inside ``Settings.store_dir``."""
 
 # The bounds below come from the measurements in api-notes, "DuckDB file locking": one
-# open + write + close takes 16 ms (median, p95 20 ms); when other processes compete for the file,
-# the wait for the lock was at most 108 ms with three processes writing every ~200 ms, 609 ms (p95
-# 449 ms) against a writer hammering with no pause, and 873 ms with three processes writing back to
-# back (10-40 ms sleeps; p99 629 ms).
+# open + write + close takes 16 ms (median, p95 20 ms) and a read-only open, read and close 9.4 ms;
+# when other processes compete for the file, the wait for the lock was at most 108 ms with three
+# processes writing every ~200 ms, 609 ms (p95 449 ms) against a writer hammering with no pause,
+# and 873 ms with three processes writing back to back (10-40 ms sleeps; p99 629 ms). No operation
+# timed out at a 1 s bound in any of those runs.
 
 READ_MAX_WAIT = 0.5
-"""Seconds a read may wait in all (in line in this process, then for the file lock).
+"""Seconds a read may wait in all: in line behind this process's operations, then for the lock.
 
 A read saves one ``/analisis`` request, which costs about 1 s (api-notes 5), so waiting longer
 than half of that is a bad trade. It still covers the realistic contention measured (108 ms) and
@@ -97,10 +105,11 @@ Longer than a read: a dropped write throws away a fetch that later calls would h
 covers the worst wait measured, three processes writing back to back (873 ms).
 """
 
-MAX_QUEUE = 25
-"""How many operations of this process may be in line (running one included) before new ones
-are refused at once. At the p95 of 20 ms per operation, 25 in line take 500 ms, the read bound:
-an operation further back would most likely time out anyway, so it is not queued at all."""
+MAX_QUEUE = 100
+"""How many operations of this process may be in line (running one included) before new ones are
+refused at once. A backstop only: the wait bounds above are the real guard. At about 9 ms per read
+100 reads take 0.9 s, nearly twice what fits in ``READ_MAX_WAIT``, so the count refuses nothing
+the time bound would have let through; it caps the pile-up if something floods the store."""
 
 RETRY_SLEEP = (0.001, 0.005)
 """Range of the random sleep, in seconds, between two tries to open a file locked elsewhere.
@@ -110,17 +119,45 @@ Measured with three back-to-back writers: 1-5 ms sleeps gave waits of at most 22
 rate stays modest; the jitter keeps competing processes out of lock-step.
 """
 
-STUCK_MARGIN = 10.0
-"""Seconds past its wait bound after which a caller stops waiting for its operation.
+STUCK_MARGIN = 5.0
+"""Seconds past its wait bound that a caller gives an operation that is already running.
 
-Only a DuckDB call that never returns (a hung file system) gets here: the slowest operation
-measured, replacing the 12 500-row catalogue, takes about 0.2 s.
+An operation still waiting in line when its bound runs out is withdrawn at once and never runs;
+this margin is only for one that has started. When it runs out the DuckDB call is taken to be hung
+(a hung file system): the caller gives up, and every later call skips at once until that call
+returns. The slowest operation measured, replacing the 12 500-row catalogue, takes about 0.3 s.
 """
 
 MAX_FAILURES_IN_A_ROW = 5
 """Operations in a row that may fail (not merely wait) before the store switches itself off
-for this process: a file that fails every time is broken, and each try costs an open and a
-logged warning."""
+for this process: a file that fails every time is broken (a truncated file fails on every open,
+with an error no other rule recognises), and each try costs an open and a logged warning."""
+
+LOCK_TIMEOUTS_BEFORE_COOLDOWN = 2
+"""Operations in a row that may run out of time waiting for another process's lock before
+``LOCK_COOLDOWN`` starts. In the measured contention no operation timed out at a 1 s bound, so two
+in a row mean something keeps the file (an interactive ``duckdb`` session, a file system whose
+locks always fail), not competition."""
+
+LOCK_COOLDOWN = 30.0
+"""Seconds during which operations of the blocked kind skip at once, after
+``LOCK_TIMEOUTS_BEFORE_COOLDOWN`` lock timeouts; then the next one tries the file again. Readers
+and writers cool down separately: a read-only holder elsewhere blocks writers only."""
+
+EMPTY_FILE_GRACE = 0.05
+"""Seconds an empty store file is given before it is removed as a creation that never finished.
+
+Another process holding the file reports a lock conflict, not an empty file, so only DuckDB's
+moment between creating the file and locking it needs covering, which is far shorter.
+"""
+
+CATALOGUE_CHUNK = 1000
+"""Catalogue rows per insert statement within the one replacing transaction (see
+``_replace_catalogue``)."""
+
+# Older schema versions this program has written, each with the tables it may drop to rebuild the
+# file. Empty: version 1 is the first. A version not listed is not ours to drop.
+_REBUILDABLE: dict[int, tuple[str, ...]] = {}
 
 # DuckDB's own error texts: the only way to tell its ``IOException`` cases apart (api-notes,
 # "Two read-write processes"; the second was observed when opening a file of another kind).
@@ -134,7 +171,7 @@ _T = TypeVar("_T")
 _Kind = Literal["read", "write", "status"]
 
 
-# --- public types --------------------------------------------------------------------------------
+# --- public types ---------------------------------------------------------------------------------
 
 
 class Connection(Protocol):
@@ -179,8 +216,9 @@ class StoreCounters:
     """What this store object skipped since it was created.
 
     Every skip counts once as a read or a write, and once under its reason: the queue was full,
-    the wait bound ran out (in line or for a file locked by another process), or it failed.
-    A read that finds nothing, or a stamp that does not match, is not a skip.
+    time ran out (in line, for a file locked by another process, during a lock cooldown or while
+    an earlier call is hung), or it failed. A read that finds nothing, a stamp that does not
+    match, or a stored row that no longer reads back is a miss, not a skip.
     """
 
     reads_skipped: int = 0
@@ -225,7 +263,9 @@ class Store(Protocol):
     async def replace_catalogue(self, laws: Sequence[LawSummary]) -> bool:
         """Replace the catalogue table by ``laws`` (first copy of a repeated id wins).
 
-        All or nothing: on any failure the previous table stays. Returns whether it was replaced.
+        All or nothing: on any failure the previous table stays. Returns whether it was replaced;
+        ``False`` for a replace that had already started when its caller stopped waiting does not
+        exclude that it still completes afterwards (it then completes whole).
         """
         ...
 
@@ -237,6 +277,16 @@ class Store(Protocol):
         """
         ...
 
+    async def read_analyses(
+        self, requests: Sequence[tuple[str, datetime | None]]
+    ) -> dict[str, StoredAnalysis]:
+        """:meth:`read_analysis` for many laws with one open of the file.
+
+        Each ``(law_id, stamp)`` follows the same rule; a law missing from the result is not
+        stored (or its stamp did not match).
+        """
+        ...
+
     async def write_analysis(
         self, law_id: str, stamp: datetime | None, analysis: LawAnalysis, *, fetched_at: datetime
     ) -> bool:
@@ -245,7 +295,8 @@ class Store(Protocol):
         ``stamp`` must be the law's update stamp as seen in the catalogue at or before the fetch,
         never one read after it (api-notes, "Verified after the probe of 2026-11-30": a later
         stamp could pair a new stamp with an old analysis). ``None`` stores nothing. Returns
-        whether it was stored.
+        whether it was stored; ``False`` for a write that had already started when its caller
+        stopped waiting does not exclude that it still lands afterwards (whole, never half).
         """
         ...
 
@@ -254,7 +305,7 @@ class Store(Protocol):
         ...
 
 
-# --- the on/off rule and the factory -----------------------------------------------------------
+# --- the on/off rule and the factory --------------------------------------------------------------
 
 
 def resolve_store(
@@ -319,7 +370,8 @@ def _warn_once(message: str) -> None:
 def create_store(settings: Settings, *, remembered: bool | None = None) -> Store:
     """The store ``settings`` and the ``remembered`` choice ask for; never raises.
 
-    Builds nothing on disk: the DuckDB backend creates its directory and file on first use.
+    Creates nothing on disk, and neither do reads nor ``status`` of the store it returns: the
+    directory and the file are created by the first write.
     """
     path = settings.store_dir / STORE_FILE_NAME
     try:
@@ -334,7 +386,7 @@ def create_store(settings: Settings, *, remembered: bool | None = None) -> Store
         return NullStore(path=path, reason="the store could not be set up")
 
 
-# --- the do-nothing backend --------------------------------------------------------------------
+# --- the do-nothing backend -----------------------------------------------------------------------
 
 
 class NullStore:
@@ -358,6 +410,12 @@ class NullStore:
         """Always ``None``."""
         return None
 
+    async def read_analyses(
+        self, requests: Sequence[tuple[str, datetime | None]]
+    ) -> dict[str, StoredAnalysis]:
+        """Always empty."""
+        return {}
+
     async def write_analysis(
         self, law_id: str, stamp: datetime | None, analysis: LawAnalysis, *, fetched_at: datetime
     ) -> bool:
@@ -369,7 +427,12 @@ class NullStore:
         return StoreStatus(active=False, path=self._path, reason=self._reason)
 
 
-# --- stamps and rows -----------------------------------------------------------------------------
+# --- stamps and rows ------------------------------------------------------------------------------
+
+
+def _as_utc(moment: datetime) -> datetime:
+    """``moment`` as an aware UTC datetime; a naive one counts as UTC, never as local time."""
+    return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
 
 
 def stamp_text(stamp: datetime) -> str:
@@ -378,8 +441,7 @@ def stamp_text(stamp: datetime) -> str:
     The BOE's stamps have whole seconds (api-notes, "Verified after the probe of 2026-11-30",
     "Format"), so this text is exact for them and is what the store compares.
     """
-    moment = stamp.replace(tzinfo=UTC) if stamp.tzinfo is None else stamp.astimezone(UTC)
-    return moment.strftime("%Y%m%dT%H%M%SZ")
+    return _as_utc(stamp).strftime("%Y%m%dT%H%M%SZ")
 
 
 def _parse_stamp(text: str) -> datetime:
@@ -391,11 +453,7 @@ def _naive_utc(moment: datetime) -> datetime:
     """``moment`` in UTC without a time zone, as the ``TIMESTAMP`` columns hold it."""
     # TIMESTAMP rather than TIMESTAMPTZ: the latter is converted to the session's time zone on
     # the way out, so a plain UTC value with the zone re-attached on reading is the simpler truth.
-    return (
-        (moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment)
-        .astimezone(UTC)
-        .replace(tzinfo=None)
-    )
+    return _as_utc(moment).replace(tzinfo=None)
 
 
 def _code(value: CodedValue | None) -> str | None:
@@ -446,17 +504,17 @@ _CATALOGUE_COLUMNS: tuple[tuple[str, str, Callable[[LawSummary], object]], ...] 
 # is part of the key because ``other_law_id`` can be "" (api-notes, "Amendment chains"). Whether a
 # law is stored is decided by its ``analyses`` row, so a law without references still round-trips.
 _SCHEMA = (
-    "CREATE TABLE store_meta (key VARCHAR PRIMARY KEY, value VARCHAR NOT NULL)",
-    "CREATE TABLE catalogue ("
+    "CREATE TABLE main.store_meta (key VARCHAR PRIMARY KEY, value VARCHAR NOT NULL)",
+    "CREATE TABLE main.catalogue ("
     + ", ".join(f"{name} {kind}" for name, kind, _ in _CATALOGUE_COLUMNS)
     + ", PRIMARY KEY (law_id))",
-    "CREATE TABLE analyses ("
+    "CREATE TABLE main.analyses ("
     "law_id VARCHAR PRIMARY KEY, "
     "update_stamp VARCHAR NOT NULL, "
     "fetched_at TIMESTAMP NOT NULL, "
     "subjects STRUCT(code VARCHAR, text VARCHAR)[] NOT NULL, "
     "notes VARCHAR[] NOT NULL)",
-    "CREATE TABLE law_references ("
+    "CREATE TABLE main.law_references ("
     "law_id VARCHAR NOT NULL, "
     "direction VARCHAR NOT NULL CHECK (direction IN ('earlier', 'later')), "
     "position INTEGER NOT NULL, "
@@ -466,19 +524,50 @@ _SCHEMA = (
     "text VARCHAR NOT NULL, "
     "PRIMARY KEY (law_id, direction, position))",
 )
-_TABLES = frozenset({"store_meta", "catalogue", "analyses", "law_references"})
+# The columns each of our tables must have, in order, for a file of this version to be used.
+_COLUMNS: dict[str, tuple[str, ...]] = {
+    "store_meta": ("key", "value"),
+    "catalogue": tuple(name for name, _, _ in _CATALOGUE_COLUMNS),
+    "analyses": ("law_id", "update_stamp", "fetched_at", "subjects", "notes"),
+    "law_references": (
+        "law_id",
+        "direction",
+        "position",
+        "other_law_id",
+        "relation_code",
+        "relation_text",
+        "text",
+    ),
+}
 
-# One statement for the whole catalogue: each column goes in as one list parameter and ``unnest``
-# turns the lists back into rows. It took 0.17 s for 12 500 rows here, against 1.47 s for
-# ``executemany`` and 0.22 s for ``read_json`` of a temporary file (api-notes, "Cost of open,
-# work, close"), and it needs no temporary file. The file is locked for other processes meanwhile.
-_INSERT_CATALOGUE = "INSERT INTO catalogue SELECT " + ", ".join(
+# Each column goes in as one list parameter and ``unnest`` turns the lists back into rows, in
+# chunks of ``CATALOGUE_CHUNK`` rows within one transaction. Measured while building this module
+# (12 500 rows, this machine; not in api-notes): one statement for all rows took 0.16-0.30 s,
+# against 1.47 s for ``executemany`` and 0.22 s for ``read_json`` of a temporary file (those two in
+# api-notes, "Cost of open, work, close"), and needs no temporary file. But DuckDB holds the GIL
+# while it converts the Python lists, which stalled the event loop for 45-50 ms although the work
+# runs on the store's own thread; in chunks of 1 000 rows the insert took 0.16-0.26 s and stalled
+# the loop for about 4 ms. (Building the column lists beforehand, in a thread, stalls it 14 ms.)
+_INSERT_CATALOGUE = "INSERT INTO main.catalogue SELECT " + ", ".join(
     f"unnest(?::{kind}[])" for _, kind, _ in _CATALOGUE_COLUMNS
 )
 _INSERT_REFERENCES = (
-    "INSERT INTO law_references SELECT unnest(?::VARCHAR[]), unnest(?::VARCHAR[]), "
+    "INSERT INTO main.law_references SELECT unnest(?::VARCHAR[]), unnest(?::VARCHAR[]), "
     "unnest(?::INTEGER[]), unnest(?::VARCHAR[]), unnest(?::VARCHAR[]), unnest(?::VARCHAR[]), "
     "unnest(?::VARCHAR[])"
+)
+# One query for any number of laws: the stamp is part of the join, so no caller can get stale data
+# by forgetting to compare. Equality, not "newer than": a stamp only says "something changed"
+# (api-notes, "Verified after the probe of 2026-11-30"). Each law's references come back as one
+# ordered list, so the analysis is rebuilt from one row.
+_READ_ANALYSES = (
+    "SELECT a.law_id, a.update_stamp, a.fetched_at, a.subjects, a.notes, ("
+    "SELECT list({'direction': r.direction, 'other': r.other_law_id, 'code': r.relation_code, "
+    "'relation': r.relation_text, 'text': r.text} ORDER BY r.direction, r.position) "
+    "FROM main.law_references r WHERE r.law_id = a.law_id) "
+    "FROM main.analyses a JOIN ("
+    "SELECT unnest(?::VARCHAR[]) AS law_id, unnest(?::VARCHAR[]) AS update_stamp) w "
+    "ON a.law_id = w.law_id AND a.update_stamp = w.update_stamp"
 )
 
 
@@ -495,7 +584,7 @@ def _catalogue_columns(laws: Sequence[LawSummary]) -> list[list[object]]:
 
 
 def _reference_columns(law_id: str, analysis: LawAnalysis) -> list[list[object]]:
-    """The column lists of the ``law_references`` insert for one law."""
+    """The column lists of the ``law_references`` insert for one law (which has references)."""
     rows = [
         (law_id, direction, position, ref.law_id, ref.relation.code, ref.relation.text, ref.text)
         for direction, references in (("earlier", analysis.earlier), ("later", analysis.later))
@@ -504,31 +593,41 @@ def _reference_columns(law_id: str, analysis: LawAnalysis) -> list[list[object]]
     return [list(column) for column in zip(*rows, strict=True)]
 
 
-# --- the operations, each run on one connection inside one transaction --------------------------
+# --- the operations, each run on one connection inside one transaction ----------------------------
 
 
-def _read_analysis(connection: Connection, law_id: str, stamp: str) -> StoredAnalysis | None:
-    """Rebuild the stored analysis of ``law_id`` if it was stored with ``stamp``."""
-    # The stamp is part of the query, so no caller can get stale data by forgetting to compare.
-    # Equality, not "newer than": a stamp only says "something changed" (api-notes, "Verified
-    # after the probe of 2026-11-30").
-    connection.execute(
-        "SELECT fetched_at, subjects, notes FROM analyses WHERE law_id = ? AND update_stamp = ?",
-        [law_id, stamp],
-    )
-    row = connection.fetchone()
-    if row is None:
-        return None
-    fetched_at, subjects, notes = row
-    connection.execute(
-        "SELECT direction, other_law_id, relation_code, relation_text, text "
-        "FROM law_references WHERE law_id = ? ORDER BY direction, position",
-        [law_id],
-    )
+def _read_analyses(connection: Connection, wanted: dict[str, str]) -> dict[str, StoredAnalysis]:
+    """The stored analyses of the laws in ``wanted`` (law id -> stamp text) whose stamp matches."""
+    ids = list(wanted)
+    connection.execute(_READ_ANALYSES, [ids, [wanted[law_id] for law_id in ids]])
+    found: dict[str, StoredAnalysis] = {}
+    for law_id, stamp, fetched_at, subjects, notes, references in connection.fetchall():
+        try:
+            found[law_id] = _rebuild(law_id, stamp, fetched_at, subjects, notes, references)
+        except ValueError:
+            # A row that no longer validates (edited by hand, or by a bug) is a miss, not a
+            # failure of the store: the next write for this law replaces it.
+            _LOG.warning("the stored analysis of %s does not read back; not using it", law_id)
+    return found
+
+
+def _rebuild(
+    law_id: str,
+    stamp: str,
+    fetched_at: datetime,
+    subjects: list[dict[str, object]],
+    notes: list[str],
+    references: list[dict[str, object]] | None,
+) -> StoredAnalysis:
+    """One law's stored analysis from its row; raises ``ValueError`` when it does not validate."""
     sides: dict[str, list[dict[str, object]]] = {"earlier": [], "later": []}
-    for direction, other, code, relation, text in connection.fetchall():
-        sides[direction].append(
-            {"law_id": other, "relation": {"code": code, "text": relation}, "text": text}
+    for ref in references or []:
+        sides[str(ref["direction"])].append(
+            {
+                "law_id": ref["other"],
+                "relation": {"code": ref["code"], "text": ref["relation"]},
+                "text": ref["text"],
+            }
         )
     analysis = LawAnalysis.model_validate(
         {"subjects": subjects, "notes": notes, "earlier": sides["earlier"], "later": sides["later"]}
@@ -545,10 +644,10 @@ def _write_analysis(
     connection: Connection, law_id: str, stamp: str, fetched_at: datetime, analysis: LawAnalysis
 ) -> None:
     """Replace everything stored for ``law_id`` by ``analysis``."""
-    connection.execute("DELETE FROM law_references WHERE law_id = ?", [law_id])
-    connection.execute("DELETE FROM analyses WHERE law_id = ?", [law_id])
+    connection.execute("DELETE FROM main.law_references WHERE law_id = ?", [law_id])
+    connection.execute("DELETE FROM main.analyses WHERE law_id = ?", [law_id])
     connection.execute(
-        "INSERT INTO analyses VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO main.analyses VALUES (?, ?, ?, ?, ?)",
         [
             law_id,
             stamp,
@@ -564,44 +663,58 @@ def _write_analysis(
 def _replace_catalogue(
     connection: Connection, columns: list[list[object]], replaced_at: datetime
 ) -> None:
-    """Replace the catalogue table's rows by ``columns``."""
-    # DELETE and INSERT in the operation's one transaction: a failure in between rolls the DELETE
-    # back, so readers in other processes see the old table or the new one, never a half.
-    connection.execute("DELETE FROM catalogue")
-    connection.execute(_INSERT_CATALOGUE, columns)
+    """Replace the catalogue table's rows by ``columns``, in chunks of ``CATALOGUE_CHUNK``."""
+    # DELETE and every chunk in the operation's one transaction: a failure in between rolls it all
+    # back, so readers in other processes see the old table or the new one, never a part.
+    connection.execute("DELETE FROM main.catalogue")
+    total = len(columns[0])
+    for start in range(0, total, CATALOGUE_CHUNK):
+        chunk = [column[start : start + CATALOGUE_CHUNK] for column in columns]
+        connection.execute(_INSERT_CATALOGUE, chunk)
     connection.execute(
-        "INSERT OR REPLACE INTO store_meta VALUES ('catalogue_replaced_at', ?)",
-        [replaced_at.astimezone(UTC).isoformat()],
+        "INSERT OR REPLACE INTO main.store_meta VALUES ('catalogue_replaced_at', ?)",
+        [_as_utc(replaced_at).isoformat()],
     )
 
 
 def _counts(connection: Connection) -> tuple[int, int, datetime | None]:
     """Laws with stored analyses, catalogue rows, and when the catalogue was last replaced."""
-    connection.execute("SELECT count(*) FROM analyses")
+    connection.execute("SELECT count(*) FROM main.analyses")
     (laws,) = connection.fetchone()
-    connection.execute("SELECT count(*) FROM catalogue")
+    connection.execute("SELECT count(*) FROM main.catalogue")
     (rows,) = connection.fetchone()
-    connection.execute("SELECT value FROM store_meta WHERE key = 'catalogue_replaced_at'")
+    connection.execute("SELECT value FROM main.store_meta WHERE key = 'catalogue_replaced_at'")
     replaced = connection.fetchone()
     return int(laws), int(rows), None if replaced is None else datetime.fromisoformat(replaced[0])
 
 
+_NOTHING_COUNTED: tuple[int, int, datetime | None] = (0, 0, None)
+
+
 # --- schema ---------------------------------------------------------------------------------------
 
-
-def _names(connection: Connection) -> tuple[set[str], set[str]]:
-    """The user tables and views of the file's main schema."""
-    connection.execute(
-        "SELECT table_name FROM duckdb_tables() "
-        "WHERE database_name = current_database() AND schema_name = 'main' AND NOT temporary"
-    )
-    tables = {str(name) for (name,) in connection.fetchall()}
-    connection.execute(
-        "SELECT view_name FROM duckdb_views() "
-        "WHERE database_name = current_database() AND schema_name = 'main' AND NOT internal"
-    )
-    views = {str(name) for (name,) in connection.fetchall()}
-    return tables, views
+# Every object a person or program can create in the file, in any schema. A file with none of them
+# is empty; DuckDB's own built-in objects are marked internal and left out.
+_USER_OBJECTS = (
+    "SELECT 'table', schema_name, table_name FROM duckdb_tables() "
+    "WHERE database_name = current_database() AND NOT internal AND NOT temporary "
+    "UNION ALL SELECT 'view', schema_name, view_name FROM duckdb_views() "
+    "WHERE database_name = current_database() AND NOT internal AND NOT temporary "
+    "UNION ALL SELECT 'sequence', schema_name, sequence_name FROM duckdb_sequences() "
+    "WHERE database_name = current_database() AND NOT temporary "
+    "UNION ALL SELECT 'macro', schema_name, function_name FROM duckdb_functions() "
+    "WHERE database_name = current_database() AND NOT internal "
+    "AND function_type IN ('macro', 'table_macro') "
+    "UNION ALL SELECT 'type', schema_name, type_name FROM duckdb_types() "
+    "WHERE database_name = current_database() AND NOT internal "
+    "UNION ALL SELECT 'schema', schema_name, schema_name FROM duckdb_schemas() "
+    "WHERE database_name = current_database() AND NOT internal"
+)
+_MAIN_COLUMNS = (
+    "SELECT table_name, column_name FROM duckdb_columns() "
+    "WHERE database_name = current_database() AND schema_name = 'main' "
+    "ORDER BY table_name, column_index"
+)
 
 
 def _version(connection: Connection) -> int | None:
@@ -609,7 +722,7 @@ def _version(connection: Connection) -> int | None:
 
     Raises the DuckDB error when ``store_meta`` does not exist.
     """
-    connection.execute("SELECT value FROM store_meta WHERE key = 'schema_version'")
+    connection.execute("SELECT value FROM main.store_meta WHERE key = 'schema_version'")
     row = connection.fetchone()
     try:
         return None if row is None else int(row[0])
@@ -630,19 +743,26 @@ class _Busy(Exception):
     """The file stayed locked by another process until the wait bound ran out."""
 
 
-def _prepare_schema(connection: Connection, path: Path) -> None:
-    """Create, rebuild or accept the file's tables; raise ``_Unusable`` when it is not ours.
+class _NoFile(Exception):
+    """There is no store file to read (a read never creates one)."""
 
-    Runs inside the operation's transaction on a read-write connection. Two processes cannot
-    race to create the tables: DuckDB's file lock admits one read-write process at a time.
+
+_State = Literal["empty", "current", "rebuild"]
+
+
+def _inspect(connection: Connection, path: Path) -> tuple[_State, tuple[str, ...]]:
+    """What the file is to this program, and the tables to drop when it is to be rebuilt.
+
+    Raises ``_Unusable`` for anything that is not ours or not for this version; nothing is
+    changed by this inspection.
     """
-    tables, views = _names(connection)
-    if not tables and not views:
-        _create_schema(connection)
-        return
-    if "store_meta" not in tables:
-        # Some other DuckDB database under our file name: it is not ours to drop.
-        raise _Unusable(f"{path} holds tables this program did not create; it is left as it is")
+    connection.execute(_USER_OBJECTS)
+    objects = {(str(kind), str(schema), str(name)) for kind, schema, name in connection.fetchall()}
+    if not objects:
+        return "empty", ()
+    if ("table", "main", "store_meta") not in objects:
+        # Some other DuckDB database under our file name: none of it is ours to touch.
+        raise _Unusable(f"{path} holds objects this program did not create; it is left as it is")
     version = _version(connection)
     if version is None:
         raise _Unusable(f"{path} has no readable schema version; it is left as it is")
@@ -653,30 +773,38 @@ def _prepare_schema(connection: Connection, path: Path) -> None:
             f"one knows {SCHEMA_VERSION}); the store is off for this process"
         )
     if version < SCHEMA_VERSION:
-        # Ours, but older. It is a cache: rebuilding costs requests, never data.
-        for view in views:
-            connection.execute(f"DROP VIEW {_quoted(view)}")
-        for table in tables:
-            connection.execute(f"DROP TABLE {_quoted(table)}")
-        _create_schema(connection)
-        _LOG.info("rebuilt the store %s from schema %s to %s", path, version, SCHEMA_VERSION)
-        return
-    # The number alone is not trusted: a file with our version and another layout is not ours.
-    if tables != _TABLES or views:
-        raise _Unusable(f"{path} has an unexpected layout; it is left as it is")
+        known = _REBUILDABLE.get(version)
+        if known is None:
+            raise _Unusable(
+                f"{path} has schema {version}, which this program never wrote; it is left as it is"
+            )
+        return "rebuild", known
+    connection.execute(_MAIN_COLUMNS)
+    columns: dict[str, list[str]] = {}
+    for table, column in connection.fetchall():
+        columns.setdefault(str(table), []).append(str(column))
+    # Our tables must be as we made them; anything else beside them (a person's own table or
+    # view over ours) is accepted and left alone.
+    for table, expected in _COLUMNS.items():
+        if tuple(columns.get(table, ())) != expected:
+            raise _Unusable(f"{path} has an unexpected layout of {table}; it is left as it is")
+    return "current", ()
 
 
 def _create_schema(connection: Connection) -> None:
-    """Create the tables of this version in an empty file."""
+    """Create the tables of this version."""
     for statement in _SCHEMA:
         connection.execute(statement)
-    connection.execute("INSERT INTO store_meta VALUES ('schema_version', ?)", [str(SCHEMA_VERSION)])
+    connection.execute(
+        "INSERT INTO main.store_meta VALUES ('schema_version', ?)", [str(SCHEMA_VERSION)]
+    )
 
 
 def _make_private_directories(directory: Path) -> None:
     """Create ``directory`` and the missing parents, each with mode 0o700."""
     # The same as ``searchstore._make_private_directories``: ``mkdir(parents=True, mode=...)``
-    # applies the mode to the last directory only, and the umask can narrow it further.
+    # applies the mode to the last directory only, and the umask can narrow it further. A
+    # directory that already exists is not changed: it may be the operator's, shared with others.
     missing: list[Path] = []
     current = directory
     while not current.exists():
@@ -687,46 +815,116 @@ def _make_private_directories(directory: Path) -> None:
         created.chmod(0o700)
 
 
-# --- in-process serialisation -------------------------------------------------------------------
+def _tighten(path: Path) -> None:
+    """Set ``path`` to mode 0o600 by path, if it exists; best effort."""
+    # ``chmod`` by path opens no descriptor, so it cannot release this process's lock on the file
+    # (checked while building this module: another process still could not open it).
+    try:
+        os.chmod(path, 0o600)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        _LOG.debug("could not set the mode of %s", path, exc_info=True)
+
+
+# --- in-process serialisation ---------------------------------------------------------------------
+
+
+_Job = tuple[Future[Any], Callable[[], Any]]
 
 
 class _Lane:
     """The one worker thread that runs every DuckDB operation of this process, in order.
 
-    ``pending`` counts operations submitted and not finished, the running one included; it
-    drops when the thread is really done with an operation, or when one is cancelled before
-    it starts.
+    ``pending`` counts operations submitted and not finished, the running one included; it drops
+    when the thread is really done with an operation, or when one is withdrawn before it starts.
+    ``stuck`` is set while a running operation has outlived its caller's patience.
     """
 
     def __init__(self) -> None:
         """An idle lane; the thread is started on first use."""
+        self._generation = 0
+        self._setup()
+
+    def _setup(self) -> None:
+        """Start afresh: no thread, an empty queue, nothing pending, nothing stuck."""
+        self._generation += 1
         self._lock = threading.Lock()
-        self._executor: ThreadPoolExecutor | None = None
+        self._queue: SimpleQueue[_Job | None] = SimpleQueue()
+        self._thread: threading.Thread | None = None
         self._pending = 0
+        self._stuck: Future[Any] | None = None
+
+    def reset(self) -> None:
+        """Forget the current thread and queue (tests); the old thread stops after its job."""
+        old = self._queue
+        self._setup()
+        old.put(None)
+
+    def after_fork(self) -> None:
+        """In a forked child: the parent's thread does not exist here, so start afresh."""
+        # The old queue and lock are not touched: another thread of the parent may have held them
+        # at the moment of the fork.
+        self._setup()
+
+    @property
+    def stuck(self) -> bool:
+        """Whether a running operation is taken to be hung."""
+        return self._stuck is not None
 
     def submit(self, work: Callable[[], _T], limit: int) -> Future[_T] | None:
         """Queue ``work``, or return ``None`` when ``limit`` operations are already in line."""
         with self._lock:
             if self._pending >= limit:
                 return None
-            if self._executor is None:
-                self._executor = ThreadPoolExecutor(
-                    max_workers=1, thread_name_prefix="boe-insights-store"
+            if self._thread is None or not self._thread.is_alive():
+                # A daemon thread: a DuckDB call that never returns must not keep the process
+                # from exiting. Being stopped by the exit is like being killed, which leaves
+                # the file sound (api-notes, "Kill": every acknowledged commit present, no
+                # partial one).
+                thread = threading.Thread(
+                    target=self._serve, args=(self._queue,), name="boe-insights-store", daemon=True
                 )
+                thread.start()
+                self._thread = thread
             self._pending += 1
-            executor = self._executor
-        try:
-            future = executor.submit(work)
-        except BaseException:
-            self._finished()
-            raise
-        future.add_done_callback(lambda _: self._finished())
+            generation = self._generation
+            future: Future[_T] = Future()
+            self._queue.put((future, work))
+        future.add_done_callback(lambda _: self._finished(generation))
         return future
 
-    def _finished(self) -> None:
-        """Count one operation as out of the line."""
+    def mark_stuck(self, future: Future[Any]) -> None:
+        """Take the running ``future`` to be hung, unless it has finished meanwhile."""
         with self._lock:
-            self._pending -= 1
+            if not future.done():
+                self._stuck = future
+
+    def _serve(self, jobs: SimpleQueue[_Job | None]) -> None:
+        """The thread: run each job that was not withdrawn, one at a time, until told to stop."""
+        while True:
+            job = jobs.get()
+            if job is None:
+                return
+            future, work = job
+            # False when the caller withdrew it while it waited: it never runs.
+            if not future.set_running_or_notify_cancel():
+                continue
+            try:
+                result = work()
+            except BaseException as error:
+                future.set_exception(error)
+            else:
+                future.set_result(result)
+            with self._lock:
+                if self._stuck is future:
+                    self._stuck = None
+
+    def _finished(self, generation: int) -> None:
+        """Count one operation as out of the line (of the lane it was submitted to)."""
+        with self._lock:
+            if generation == self._generation:
+                self._pending -= 1
 
 
 # Why one worker thread for the whole process rather than an ``asyncio.Lock`` around
@@ -738,9 +936,37 @@ class _Lane:
 # itself, so it holds for exactly as long as the work runs, whatever happens to the coroutine that
 # asked for it. It is module-wide so that two store objects on one file can never have two
 # connections open at once either (read-only and read-write connections to one file cannot even
-# coexist in a process: api-notes, "Release"). It also keeps queued store work out of the default
-# executor that ``cache.DiskCache`` uses.
+# coexist in a process: api-notes, "Release"). Its own queue, not an executor's, lets a caller
+# withdraw a job that has not started, and lets the thread be a daemon.
 _LANE = _Lane()
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_LANE.after_fork)
+
+
+def _waiter(future: Future[_T]) -> asyncio.Future[_T]:
+    """An event-loop future that settles when ``future`` does, even if nobody waits any more."""
+    loop = asyncio.get_running_loop()
+    waiter: asyncio.Future[_T] = loop.create_future()
+
+    def settle() -> None:
+        """Copy the outcome of ``future`` (on the loop)."""
+        if waiter.done():
+            return
+        if future.cancelled():
+            waiter.cancel()
+        elif (error := future.exception()) is not None:
+            waiter.set_exception(error)
+        else:
+            waiter.set_result(future.result())
+
+    def done(_: Future[_T]) -> None:
+        """Hand the outcome to the loop (on the store's thread)."""
+        # A RuntimeError means the loop has closed: the caller is long gone, nobody to tell.
+        with contextlib.suppress(RuntimeError):
+            loop.call_soon_threadsafe(settle)
+
+    future.add_done_callback(done)
+    return waiter
 
 
 class _Tally:
@@ -785,11 +1011,12 @@ _SKIPPED = _Skip.SKIPPED
 class DuckDBStore:
     """The store in one DuckDB file in ``directory``: ``Settings.store_dir`` in the server.
 
-    Nothing is created or opened until the first operation. Each operation opens the file,
-    works in one transaction and closes it again, so other server processes can use the file in
-    between; it waits a bounded time for them (``read_max_wait``, ``write_max_wait``) and for
-    the operations of this process ahead of it (at most ``max_queue`` in line), then gives up.
-    ``connect`` replaces ``duckdb.connect`` and ``clock`` the time source (tests).
+    Nothing is created until the first write, and nothing is opened until the first operation.
+    Each operation opens the file, works in one transaction and closes it again, so other server
+    processes can use the file in between. It waits a bounded time for them (``read_max_wait``,
+    ``write_max_wait``) and for the operations of this process ahead of it (at most ``max_queue``
+    in line), then gives up; after repeated lock timeouts it skips at once for ``lock_cooldown``
+    seconds. ``connect`` replaces ``duckdb.connect`` and ``clock`` the time source (tests).
     """
 
     def __init__(
@@ -801,6 +1028,7 @@ class DuckDBStore:
         write_max_wait: float = WRITE_MAX_WAIT,
         max_queue: int = MAX_QUEUE,
         stuck_margin: float = STUCK_MARGIN,
+        lock_cooldown: float = LOCK_COOLDOWN,
         clock: Callable[[], datetime] = utc_now,
     ) -> None:
         """Remember the settings; never raises (without ``duckdb`` the store is simply off)."""
@@ -810,13 +1038,19 @@ class DuckDBStore:
         self._write_max_wait = write_max_wait
         self._max_queue = max_queue
         self._stuck_margin = stuck_margin
+        self._lock_cooldown = lock_cooldown
         self._clock = clock
         self._tally = _Tally()
-        # Both are written only on the lane's thread and read anywhere (a plain attribute store
-        # is atomic). ``_ready``: a read-write open has checked the schema and the file mode.
-        self._ready = False
+        # Written only on the lane's thread and read anywhere (a plain attribute store is atomic).
+        # ``_checked``: the file's layout was found to be this version's in this process.
+        self._checked = False
+        self._tightened = False
         self._off: str | None = None
         self._failures_in_a_row = 0
+        # Per kind of open (read-only True, read-write False): lock timeouts in a row, and the
+        # monotonic time until which that kind skips at once.
+        self._busy_in_a_row = {True: 0, False: 0}
+        self._cool_until = {True: 0.0, False: 0.0}
         self._duckdb = _import_duckdb()
         if self._duckdb is None:
             self._off = "the duckdb extra is not installed"
@@ -839,7 +1073,7 @@ class DuckDBStore:
         if self._off is not None:
             return False
         try:
-            # Building 20 lists of 12 500 values takes a few milliseconds: off the loop, and
+            # Building 20 lists of 12 500 values takes tens of milliseconds: off the loop, and
             # before the file is locked.
             columns = await asyncio.to_thread(_catalogue_columns, laws)
         except Exception:
@@ -848,22 +1082,34 @@ class DuckDBStore:
             return False
         replaced_at = self._clock()
         result = await self._run(
-            "write", lambda connection: _replace_catalogue(connection, columns, replaced_at)
+            "write",
+            lambda connection: _replace_catalogue(connection, columns, replaced_at),
+            absent=None,
         )
         return result is not _SKIPPED
 
     async def read_analysis(self, law_id: str, stamp: datetime | None) -> StoredAnalysis | None:
         """The analysis stored for ``law_id`` with exactly ``stamp``; see :class:`Store`."""
-        if stamp is None:
-            # A law without a stamp has nothing to prove the stored data current.
-            return None
-        text = self._stamp_text("read", stamp)
-        if text is None:
-            return None
+        return (await self.read_analyses([(law_id, stamp)])).get(law_id)
+
+    async def read_analyses(
+        self, requests: Sequence[tuple[str, datetime | None]]
+    ) -> dict[str, StoredAnalysis]:
+        """The analyses stored with exactly the given stamps; see :class:`Store`."""
+        wanted: dict[str, str] = {}
+        for law_id, stamp in requests:
+            if stamp is None:
+                # A law without a stamp has nothing to prove the stored data current.
+                continue
+            text = self._stamp_text("read", stamp)
+            if text is not None:
+                wanted[law_id] = text
+        if not wanted:
+            return {}
         result = await self._run(
-            "read", lambda connection: _read_analysis(connection, law_id, text)
+            "read", lambda connection: _read_analyses(connection, wanted), absent={}
         )
-        return None if result is _SKIPPED else result
+        return {} if result is _SKIPPED else result
 
     async def write_analysis(
         self, law_id: str, stamp: datetime | None, analysis: LawAnalysis, *, fetched_at: datetime
@@ -877,12 +1123,16 @@ class DuckDBStore:
         result = await self._run(
             "write",
             lambda connection: _write_analysis(connection, law_id, text, fetched_at, analysis),
+            absent=None,
         )
         return result is not _SKIPPED
 
     async def status(self) -> StoreStatus:
-        """What the file holds and what was skipped; counts are ``None`` when unavailable."""
-        result = await self._run("status", _counts)
+        """What the file holds and what was skipped; counts are ``None`` when unavailable.
+
+        Without a file yet (a fresh install), the counts are zero and nothing is created.
+        """
+        result = await self._run("status", _counts, absent=_NOTHING_COUNTED)
         counters = self._tally.snapshot()
         if result is _SKIPPED:
             return StoreStatus(
@@ -912,53 +1162,88 @@ class DuckDBStore:
 
     # -- the event-loop side -----------------------------------------------------------------------
 
-    async def _run(self, kind: _Kind, body: Callable[[Connection], _T]) -> _T | _Skip:
-        """Run ``body`` on the lane within the bounds; ``_SKIPPED`` when it did not complete."""
+    async def _run(
+        self, kind: _Kind, body: Callable[[Connection], _T], *, absent: _T
+    ) -> _T | _Skip:
+        """Run ``body`` on the lane within the bounds; ``_SKIPPED`` when it did not complete.
+
+        ``absent`` is the result when there is no file to read.
+        """
         if self._off is not None:
             return _SKIPPED
-        max_wait = self._write_max_wait if kind == "write" else self._read_max_wait
+        if _LANE.stuck:
+            # An earlier call is hung inside DuckDB; everything behind it would only wait.
+            self._tally.skip(kind, "timed_out")
+            _LOG.debug("store %s skipped: an earlier call is still hung", kind)
+            return _SKIPPED
+        read_only = kind != "write"
+        if time.monotonic() < self._cool_until[read_only]:
+            self._tally.skip(kind, "timed_out")
+            _LOG.debug("store %s skipped: cooling down after repeated lock timeouts", kind)
+            return _SKIPPED
+        max_wait = self._read_max_wait if read_only else self._write_max_wait
         # One deadline for the whole wait: in line here, then for the lock of other processes.
         deadline = time.monotonic() + max_wait
+        future: Future[_T | _Skip] | None = None
         try:
-            future = _LANE.submit(lambda: self._work(kind, deadline, body), self._max_queue)
+            future = _LANE.submit(lambda: self._work(kind, deadline, body, absent), self._max_queue)
             if future is None:
                 self._tally.skip(kind, "queue_full")
                 _LOG.debug("store %s skipped: %d operations already in line", kind, self._max_queue)
                 return _SKIPPED
-            # Cancellation: if this caller is cancelled (or the guard below fires), awaiting the
-            # wrapped future cancels the job too. A job that has not started then never runs;
-            # one that is running cannot be stopped, finishes its transaction (commit or
-            # rollback) and closes its connection on the lane, and the lane admits nothing else
-            # until then. So a cancelled call leaves no lock held, no connection open and no
-            # half-written law. The guard is only for a DuckDB call that never returns.
-            async with asyncio.timeout(max_wait + self._stuck_margin):
-                return await asyncio.wrap_future(future)
-        except TimeoutError:
-            self._tally.skip(kind, "timed_out")
-            _LOG.warning("store %s abandoned: DuckDB did not answer in time", kind)
-            return _SKIPPED
+            waiter = _waiter(future)
+            # ``asyncio.wait`` never cancels what it waits for, so the job's fate is decided here.
+            await asyncio.wait({waiter}, timeout=max(0.0, deadline - time.monotonic()))
+            if not waiter.done():
+                if future.cancel():
+                    # Still in line at the deadline: withdrawn, it will never run.
+                    self._tally.skip(kind, "timed_out")
+                    _LOG.debug("store %s skipped: waited too long in line", kind)
+                    return _SKIPPED
+                # Already running: it ends by itself at its deadline (lock retries) or soon after
+                # (the work itself), so it gets the margin; past that it is taken to be hung.
+                await asyncio.wait({waiter}, timeout=self._stuck_margin)
+                if not waiter.done():
+                    _LANE.mark_stuck(future)
+                    self._tally.skip(kind, "timed_out")
+                    _LOG.warning("store %s abandoned: DuckDB did not answer in time", kind)
+                    return _SKIPPED
+            return waiter.result()
+        except asyncio.CancelledError:
+            # A cancelled caller withdraws its job if it has not started. One that is running
+            # cannot be stopped: it finishes its transaction (commit or rollback) and closes its
+            # connection on the lane, which admits nothing else until then. So a cancelled call
+            # leaves no lock held, no connection open and no half-written law.
+            if future is not None:
+                future.cancel()
+            raise
         except Exception:
-            # The lane catches everything itself; this is the submit failing (an interpreter
-            # shutting down) or something equally unexpected. Never the caller's problem.
+            # The lane catches everything itself; this is the thread failing to start or
+            # something equally unexpected. Never the caller's problem.
             self._tally.skip(kind, "failed")
             _LOG.warning("store %s failed", kind, exc_info=True)
             return _SKIPPED
 
     # -- the lane side (one thread, one operation at a time) ---------------------------------------
 
-    def _work(self, kind: _Kind, deadline: float, body: Callable[[Connection], _T]) -> _T | _Skip:
+    def _work(
+        self, kind: _Kind, deadline: float, body: Callable[[Connection], _T], absent: _T
+    ) -> _T | _Skip:
         """Open, check, run ``body`` in one transaction, close; never raises."""
+        read_only = kind != "write"
         try:
             if self._off is not None:
                 return _SKIPPED
             if time.monotonic() >= deadline:
-                # It waited its whole bound in line behind this process's own operations.
+                # Reached the front of the line just as its time ran out.
                 self._tally.skip(kind, "timed_out")
-                _LOG.debug("store %s skipped: waited too long in line", kind)
                 return _SKIPPED
-            result = self._operate(kind, deadline, body)
+            result = self._operate(read_only, deadline, body, absent)
+        except _NoFile:
+            return absent
         except _Busy:
             self._tally.skip(kind, "timed_out")
+            self._note_busy(read_only)
             _LOG.debug("store %s skipped: the file stayed locked by another process", kind)
             return _SKIPPED
         except _Unusable as error:
@@ -967,9 +1252,9 @@ class DuckDBStore:
             return _SKIPPED
         except Exception:
             self._tally.skip(kind, "failed")
-            # Check the file again on the next operation (with a read-write open): it may have
-            # been replaced, removed or rewritten by another version meanwhile.
-            self._ready = False
+            # Check the file again on the next operation: it may have been replaced, removed or
+            # rewritten by another version meanwhile.
+            self._checked = False
             self._failures_in_a_row += 1
             _LOG.warning("store %s failed", kind, exc_info=True)
             if self._failures_in_a_row >= MAX_FAILURES_IN_A_ROW:
@@ -981,35 +1266,46 @@ class DuckDBStore:
         self._failures_in_a_row = 0
         return result
 
-    def _operate(self, kind: _Kind, deadline: float, body: Callable[[Connection], _T]) -> _T:
-        """The operation proper; raises ``_Busy``, ``_Unusable`` or whatever failed."""
-        # Read-only opens for reads, once a read-write open has checked the file in this process.
-        # Read-only holders in several processes do not block one another, and reads are most
-        # operations; a writer is blocked by any holder, read-only or not (api-notes, "Read-only
-        # holders"), so a read-only open costs writers nothing more. The facts against it are
-        # handled: it fails when the file does not exist yet (the first operation is always
-        # read-write and creates it) and it cannot coexist with a read-write connection in one
-        # process (the lane never has two connections open).
-        read_only = self._ready and kind != "write"
-        if not self._ready:
+    def _operate(
+        self, read_only: bool, deadline: float, body: Callable[[Connection], _T], absent: _T
+    ) -> _T:
+        """The operation proper; raises ``_NoFile``, ``_Busy``, ``_Unusable`` or what failed."""
+        # Read-only opens for everything but writes, from the first operation on. Read-only
+        # holders in several processes do not block one another, so a process started while
+        # another holds the file read-only (a person's ``duckdb -readonly`` session) can still
+        # read; a writer is blocked by any holder, read-only or not (api-notes, "Read-only
+        # holders"), so they cost writers nothing more. The facts against them are handled: a
+        # read-only open fails when the file does not exist (a read then has nothing to find and
+        # creates nothing), it cannot coexist with a read-write connection in one process (the
+        # lane never has two connections open), and it cannot create or rebuild the tables (only
+        # a write does that). It also reads a WAL left by a killed writer, without replaying it
+        # into the file (checked while building this module); the next read-write open does.
+        # ``Path.exists`` is a ``stat`` by path and opens no descriptor.
+        if not self._path.exists():
+            if read_only:
+                raise _NoFile
             try:
                 _make_private_directories(self._directory)
             except OSError as error:
                 raise _Unusable(f"cannot create {self._directory}: {error}") from error
         connection = self._open(read_only, deadline)
+        self._busy_in_a_row[read_only] = 0
+        if not read_only:
+            # A read-write open means nobody else holds the file: readers may try again too.
+            self._busy_in_a_row[True] = 0
         try:
-            if not read_only:
-                # DuckDB creates the file with the umask's mode and rejects one created empty
-                # beforehand, so the mode is set after the open. ``chmod`` by path opens no
-                # descriptor, so it cannot release this process's lock (checked: another process
-                # still could not open the file). The directory, 0o700, is what protects the file
-                # in the moment before, and the WAL beside it, which DuckDB also creates. The umask
-                # is not changed instead: it is process-wide, and other threads create files.
-                os.chmod(self._path, 0o600)
             connection.execute("BEGIN TRANSACTION")
             try:
-                self._check_schema(connection, read_only)
-                result = body(connection)
+                if self._check_schema(connection, writable=not read_only):
+                    if not read_only or not self._tightened:
+                        # Only now that the file is known to be ours. DuckDB creates it with the
+                        # umask's mode and rejects one created empty beforehand, so the mode is
+                        # set after the open, by path.
+                        _tighten(self._path)
+                        self._tightened = True
+                    result = body(connection)
+                else:
+                    result = absent
                 connection.execute("COMMIT")
             except BaseException:
                 try:
@@ -1017,6 +1313,13 @@ class DuckDBStore:
                 except Exception:
                     _LOG.debug("rollback failed", exc_info=True)
                 raise
+            if not read_only:
+                # DuckDB creates the WAL beside the file with the umask's mode, and the directory
+                # protects it only when the store created the directory (an existing one is not
+                # changed). So it is set to 0o600 by path, never by opening it, as long as it
+                # exists (the close's checkpoint usually removes it). Best effort, and only a
+                # narrowing of a short window: the data is public BOE data.
+                _tighten(Path(f"{self._path}.wal"))
         finally:
             # Closing the only connection releases the file lock at once (api-notes, "Release").
             connection.close()
@@ -1026,14 +1329,15 @@ class DuckDBStore:
         """Open the file, retrying while another process holds it, until ``deadline``.
 
         Raises ``_Busy`` when the deadline passes, ``_Unusable`` for a file that is not a DuckDB
-        database, and the DuckDB error for anything else.
+        database, ``_NoFile`` when a read finds only an empty file, and the DuckDB error for
+        anything else.
         """
         # The file is never opened by any other means while a connection may be open: DuckDB's
         # lock is a POSIX lock, and closing ANY descriptor of the file in this process drops it
         # (api-notes, "Lock lost by an unrelated open"). So the store never reads the file to
-        # recognise it; DuckDB's error text classifies it instead. ``os.stat`` and ``os.unlink``
-        # below work by path and open nothing, and run only between connections.
-        removed_empty = False
+        # recognise it; DuckDB's error text classifies it instead. ``stat``, ``chmod`` and
+        # ``unlink`` work by path and open nothing.
+        empty_since: float | None = None
         while True:
             try:
                 return self._connect(str(self._path), read_only)
@@ -1047,13 +1351,16 @@ class DuckDBStore:
                             f"{self._path} is not a DuckDB database; it is left as it is (delete "
                             "it to let the store start afresh)"
                         ) from error
-                    # Zero bytes hold nothing. It may be another process's file in the moment
-                    # between its creation and its first write, so wait like for a lock; if it
-                    # is still empty when the bound runs out, it is a creation that never
-                    # finished (a killed process), and removing it loses nothing.
-                    if time.monotonic() >= deadline and not removed_empty:
-                        removed_empty = True
+                    # Zero bytes hold nothing. Another process holding the file would have given
+                    # a lock conflict, so this is DuckDB's moment between creating a file and
+                    # locking it, or a creation that never finished (a killed process).
+                    now = time.monotonic()
+                    empty_since = now if empty_since is None else empty_since
+                    if now - empty_since >= EMPTY_FILE_GRACE:
                         _remove_empty(self._path)
+                        if read_only:
+                            raise _NoFile from error
+                        empty_since = None
                         continue
                 elif _LOCK_CONFLICT not in message:
                     raise
@@ -1062,24 +1369,52 @@ class DuckDBStore:
                 raise _Busy
             time.sleep(min(remaining, random.uniform(*RETRY_SLEEP)))
 
-    def _check_schema(self, connection: Connection, read_only: bool) -> None:
-        """Make sure the file has this version's tables before the operation uses them."""
-        if self._ready:
+    def _check_schema(self, connection: Connection, *, writable: bool) -> bool:
+        """Make sure the file has this version's tables; ``False`` when a reader finds none."""
+        if self._checked:
             # Checked again on every operation, because another process may have rebuilt the
             # file meanwhile; it is one primary-key lookup.
             version = _version(connection)
             if version == SCHEMA_VERSION:
-                return
+                return True
             if version is not None and version > SCHEMA_VERSION:
                 raise _Unusable(
                     f"{self._path} was rewritten by a newer version of boe-insights-mcp (schema "
                     f"{version}); the store is off for this process"
                 )
-            self._ready = False
-            if read_only:
-                raise RuntimeError(f"{self._path} changed its schema; checking it again")
-        _prepare_schema(connection, self._path)
-        self._ready = True
+            self._checked = False
+        state, drop = _inspect(connection, self._path)
+        if state == "current":
+            self._checked = True
+            return True
+        if not writable:
+            # Empty, or ours but older: a reader finds nothing there; the next write sets it up.
+            return False
+        # Two processes cannot race to create the tables: DuckDB's file lock admits one
+        # read-write process at a time.
+        if state == "rebuild":
+            # Ours, but an older version: a cache, so rebuilding costs requests, never data. Only
+            # the tables that version is known to have are dropped, nothing a person added.
+            for table in drop:
+                connection.execute(f"DROP TABLE IF EXISTS main.{_quoted(table)}")
+            _LOG.info("rebuilt the store %s for schema %s", self._path, SCHEMA_VERSION)
+        _create_schema(connection)
+        self._checked = True
+        return True
+
+    def _note_busy(self, read_only: bool) -> None:
+        """Count a lock timeout of this kind of open, and start a cooldown after several."""
+        self._busy_in_a_row[read_only] += 1
+        # Not reset when a cooldown starts: if the file is still held when it ends, the one
+        # operation that tries again starts the next cooldown at once.
+        if self._busy_in_a_row[read_only] >= LOCK_TIMEOUTS_BEFORE_COOLDOWN:
+            self._cool_until[read_only] = time.monotonic() + self._lock_cooldown
+            _LOG.info(
+                "store %s skipped for %.0f s: another process keeps %s locked",
+                "reads" if read_only else "writes",
+                self._lock_cooldown,
+                self._path,
+            )
 
     def _switch_off(self, reason: str) -> None:
         """Stop using the file for the rest of this process, and say why once."""
@@ -1106,7 +1441,7 @@ def _size(path: Path) -> int:
 
 
 def _remove_empty(path: Path) -> None:
-    """Remove ``path`` if it is still an empty file."""
+    """Remove ``path`` if it is still an empty file, saying so."""
     try:
         if path.stat().st_size == 0:
             path.unlink()

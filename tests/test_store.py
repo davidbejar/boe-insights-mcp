@@ -1,12 +1,12 @@
 """Tests of the DuckDB store against a real DuckDB file in ``tmp_path``.
 
-Skipped as a whole when the ``duckdb`` extra is not installed (CI runs both ways); the on/off rule
-and the do-nothing backend are tested in ``test_store_choice.py``, which needs no duckdb. The
-two-process tests are in ``test_store_processes.py``.
+Skipped as a whole when the ``duckdb`` extra is not installed: the suite must also pass without
+the extra. The on/off rule and the do-nothing backend are tested in ``test_store_choice.py``,
+which needs no duckdb; the tests with other processes are in ``test_store_processes.py``.
 
 Failures are injected through the store's ``connect`` parameter: :class:`Probe` wraps the real
-``duckdb.connect`` and can block, fail on connect, fail on one SQL statement, and count how many
-connections are open at once.
+``duckdb.connect`` and can block or fail on connect, block or fail on a statement, look at the
+files before a connection closes, and count how many connections are open at once.
 """
 
 from __future__ import annotations
@@ -20,14 +20,18 @@ import stat
 import sys
 import threading
 import time
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from boe_insights_mcp import store
 from boe_insights_mcp.models import CodedValue, LawAnalysis, LawSummary, as_list
 from boe_insights_mcp.store import (
+    CATALOGUE_CHUNK,
+    MAX_QUEUE,
     SCHEMA_VERSION,
     STORE_FILE_NAME,
     DuckDBStore,
@@ -54,6 +58,14 @@ LOCK_ERROR = (
 )
 
 
+@pytest.fixture(autouse=True)
+def fresh_lane() -> Iterator[None]:
+    """Give every test its own worker line: a job left hanging must not stall the next test."""
+    store._LANE.reset()
+    yield
+    store._LANE.reset()
+
+
 def analysis_fixture(name: str) -> LawAnalysis:
     """The parsed analysis of a recorded ``/analisis`` response."""
     data = json.loads((FIXTURE_DIR / name).read_bytes())["data"]
@@ -64,6 +76,14 @@ def catalogue_fixture() -> list[LawSummary]:
     """Ten real search hits."""
     data = json.loads((FIXTURE_DIR / "search_page_limit10.json").read_bytes())["data"]
     return [LawSummary.model_validate(hit) for hit in data]
+
+
+def many_laws(count: int) -> list[LawSummary]:
+    """``count`` distinct laws built from the ten real hits."""
+    laws = catalogue_fixture()
+    return [
+        laws[i % len(laws)].model_copy(update={"identifier": f"BOE-A-X-{i}"}) for i in range(count)
+    ]
 
 
 def small_analysis(marker: str = "a") -> LawAnalysis:
@@ -100,11 +120,27 @@ def file_digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def mode(path: Path) -> int:
+    """The permission bits of ``path``."""
+    return stat.S_IMODE(path.stat().st_mode)
+
+
 def query(path: Path, sql: str, params: list[Any] | None = None) -> list[tuple[Any, ...]]:
     """Run one read-only query on the store's file from the test (never during an operation)."""
     connection = duckdb.connect(str(path), read_only=True)
     try:
         return connection.execute(sql, params).fetchall()
+    finally:
+        connection.close()
+
+
+def write_database(path: Path, statements: list[str]) -> None:
+    """Create a DuckDB file at ``path`` by running ``statements``."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    connection = duckdb.connect(str(path))
+    try:
+        for statement in statements:
+            connection.execute(statement)
     finally:
         connection.close()
 
@@ -115,24 +151,34 @@ class Probe:
     def __init__(self) -> None:
         """Start with no fault armed."""
         self.calls = 0
+        self.modes: list[bool] = []
         self.open = 0
         self.max_open = 0
         self.entered = threading.Event()
         self.block: threading.Event | None = None
         self.connect_error: BaseException | None = None
         self.connect_errors_left = 0
+        self.connect_error_writers_only = False
         self.fail_on: tuple[str, BaseException] | None = None
+        self.fail_after = 0
+        self.pause_on: str | None = None
+        self.paused = threading.Event()
+        self.resume = threading.Event()
+        self.before_close: Callable[[], None] | None = None
         self._lock = threading.Lock()
 
     def __call__(self, path: str, read_only: bool) -> Wrapped:
         """Open the file (after blocking or failing, when armed)."""
         with self._lock:
             self.calls += 1
+            self.modes.append(read_only)
         self.entered.set()
         if self.block is not None:
             self.block.wait(10)
-        if self.connect_error is not None and self.connect_errors_left != 0:
+        armed = self.connect_error is not None and self.connect_errors_left != 0
+        if armed and not (self.connect_error_writers_only and read_only):
             self.connect_errors_left -= 1
+            assert self.connect_error is not None
             raise self.connect_error
         connection = duckdb.connect(path, read_only=read_only)
         with self._lock:
@@ -140,10 +186,23 @@ class Probe:
             self.max_open = max(self.max_open, self.open)
         return Wrapped(connection, self)
 
-    def fail_connect(self, error: BaseException, times: int = -1) -> None:
+    def fail_connect(
+        self, error: BaseException, times: int = -1, *, writers_only: bool = False
+    ) -> None:
         """Make the next ``times`` connects raise ``error`` (``-1``: all of them)."""
         self.connect_error = error
         self.connect_errors_left = times
+        self.connect_error_writers_only = writers_only
+
+    def healthy(self) -> None:
+        """Disarm every fault and release anything blocked."""
+        self.connect_error = None
+        self.fail_on = None
+        self.pause_on = None
+        self.resume.set()
+        if self.block is not None:
+            self.block.set()
+            self.block = None
 
     def closed(self) -> None:
         """Count one connection as closed."""
@@ -152,7 +211,7 @@ class Probe:
 
 
 class Wrapped:
-    """A DuckDB connection whose ``execute`` can be made to fail on one statement."""
+    """A DuckDB connection whose statements can be made to fail or to pause."""
 
     def __init__(self, connection: Any, probe: Probe) -> None:
         """Wrap ``connection`` for ``probe``."""
@@ -160,10 +219,17 @@ class Wrapped:
         self._probe = probe
 
     def execute(self, sql: str, parameters: object = None) -> Wrapped:
-        """Run ``sql``, unless it contains the armed fragment."""
-        armed = self._probe.fail_on
+        """Run ``sql``, unless it contains an armed fragment."""
+        probe = self._probe
+        if probe.pause_on is not None and probe.pause_on in sql:
+            probe.paused.set()
+            probe.resume.wait(10)
+        armed = probe.fail_on
         if armed is not None and armed[0] in sql:
-            raise armed[1]
+            if probe.fail_after > 0:
+                probe.fail_after -= 1
+            else:
+                raise armed[1]
         self._connection.execute(sql, parameters)
         return self
 
@@ -176,7 +242,9 @@ class Wrapped:
         return self._connection.fetchall()
 
     def close(self) -> None:
-        """Close and count."""
+        """Run the probe's check, then close and count."""
+        if self._probe.before_close is not None:
+            self._probe.before_close()
         self._connection.close()
         self._probe.closed()
 
@@ -189,6 +257,13 @@ def make(tmp_path: Path, probe: Probe | None = None, **bounds: Any) -> DuckDBSto
 async def wait_for_event(event: threading.Event) -> None:
     """Wait for a thread-side event without blocking the loop."""
     assert await asyncio.to_thread(event.wait, 10)
+
+
+async def timed(awaitable: Any) -> tuple[Any, float]:
+    """The result of ``awaitable`` and the seconds it took."""
+    started = time.monotonic()
+    result = await awaitable
+    return result, time.monotonic() - started
 
 
 # --- round trips ----------------------------------------------------------------------------------
@@ -326,6 +401,75 @@ async def test_rewriting_a_law_replaces_its_reference_rows(tmp_path: Path) -> No
     assert (await opened.status()).laws_with_analysis == 2
 
 
+# --- the batch read -------------------------------------------------------------------------------
+
+
+async def test_a_batch_read_returns_the_laws_whose_stamps_match(tmp_path: Path) -> None:
+    probe = Probe()
+    opened = make(tmp_path, probe)
+    fixtures = ANALYSIS_FIXTURES[:4]
+    for i, name in enumerate(fixtures):
+        await opened.write_analysis(f"L{i}", STAMP, analysis_fixture(name), fetched_at=FETCHED)
+    await opened.write_analysis("EMPTY", STAMP, LawAnalysis(), fetched_at=FETCHED)
+    calls = probe.calls
+
+    found = await opened.read_analyses(
+        [
+            ("L0", STAMP),
+            ("L1", NEWER_STAMP),  # stamp moved on: not stored
+            ("L2", STAMP),
+            ("L3", None),  # no stamp: never matched
+            ("UNKNOWN", STAMP),
+            ("EMPTY", STAMP),
+            ("L0", STAMP),  # asked twice
+        ]
+    )
+
+    assert set(found) == {"L0", "L2", "EMPTY"}
+    assert found["L0"].analysis == analysis_fixture(fixtures[0])
+    assert found["L2"].analysis == analysis_fixture(fixtures[2])
+    assert found["EMPTY"].analysis == LawAnalysis()
+    assert found["L2"].stamp == STAMP
+    assert found["L2"].fetched_at == FETCHED
+    assert probe.calls == calls + 1  # one open for the whole batch
+
+
+async def test_an_empty_batch_opens_nothing(tmp_path: Path) -> None:
+    probe = Probe()
+    opened = make(tmp_path, probe)
+    await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
+    calls = probe.calls
+
+    assert await opened.read_analyses([]) == {}
+    assert await opened.read_analyses([(LAW, None)]) == {}
+    assert probe.calls == calls
+
+
+async def test_a_batch_of_hundreds_of_laws(tmp_path: Path) -> None:
+    opened = make(tmp_path)
+    for i in range(120):
+        await opened.write_analysis(f"L{i}", STAMP, small_analysis(str(i)), fetched_at=FETCHED)
+
+    found = await opened.read_analyses([(f"L{i}", STAMP) for i in range(200)])
+
+    assert len(found) == 120
+    assert found["L119"].analysis == small_analysis("119")
+
+
+async def test_a_failing_batch_read_never_reaches_the_caller(tmp_path: Path) -> None:
+    probe = Probe()
+    opened = make(tmp_path, probe)
+    await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
+
+    probe.fail_on = ("FROM main.analyses", duckdb.IOException("IO Error: disk"))
+    assert await opened.read_analyses([(LAW, STAMP)]) == {}
+    probe.healthy()
+
+    counters = (await opened.status()).counters
+    assert counters.reads_skipped == 1
+    assert counters.failed == 1
+
+
 # --- the catalogue --------------------------------------------------------------------------------
 
 
@@ -333,6 +477,7 @@ def law_from_row(row: dict[str, Any]) -> LawSummary:
     """Rebuild a search hit from one catalogue row (to prove no field is lost)."""
 
     def coded(prefix: str) -> CodedValue | None:
+        """The coded value of the ``prefix`` columns, if any."""
         code = row[f"{prefix}_code"]
         return None if code is None else CodedValue(code=code, text=row[f"{prefix}_text"])
 
@@ -406,6 +551,16 @@ async def test_replacing_the_catalogue_replaces_it(tmp_path: Path) -> None:
     }
 
 
+async def test_a_large_catalogue_goes_in_whole(tmp_path: Path) -> None:
+    laws = many_laws(3 * CATALOGUE_CHUNK + 7)
+    opened = make(tmp_path)
+
+    assert await opened.replace_catalogue(laws) is True
+
+    assert (await opened.status()).catalogue_rows == len(laws)
+    assert query(opened.path, "SELECT count(DISTINCT law_id) FROM catalogue") == [(len(laws),)]
+
+
 async def test_a_repeated_identifier_keeps_the_first_copy(tmp_path: Path) -> None:
     laws = catalogue_fixture()
     twin = laws[0].model_copy(update={"title": "a later copy"})
@@ -418,17 +573,22 @@ async def test_a_repeated_identifier_keeps_the_first_copy(tmp_path: Path) -> Non
     assert rows[laws[0].identifier]["title"] == laws[0].title
 
 
-async def test_a_failed_catalogue_replace_leaves_the_old_table(tmp_path: Path) -> None:
+@pytest.mark.parametrize("chunks_before_failure", [0, 2])
+async def test_a_failed_catalogue_replace_leaves_the_old_table(
+    tmp_path: Path, chunks_before_failure: int
+) -> None:
     laws = catalogue_fixture()
     probe = Probe()
     opened = make(tmp_path, probe)
     await opened.replace_catalogue(laws)
     before = catalogue_rows(opened.path)
 
-    # The DELETE has run when the INSERT fails: only the transaction can bring the rows back.
-    probe.fail_on = ("INSERT INTO catalogue", duckdb.IOException("IO Error: disk full"))
-    assert await opened.replace_catalogue(laws[:2]) is False
-    probe.fail_on = None
+    # The DELETE has run (and maybe some chunks) when an insert fails: only the transaction can
+    # bring the old rows back.
+    probe.fail_on = ("INSERT INTO main.catalogue", duckdb.IOException("IO Error: disk full"))
+    probe.fail_after = chunks_before_failure
+    assert await opened.replace_catalogue(many_laws(4 * CATALOGUE_CHUNK)) is False
+    probe.healthy()
 
     assert catalogue_rows(opened.path) == before
     status = await opened.status()
@@ -438,18 +598,25 @@ async def test_a_failed_catalogue_replace_leaves_the_old_table(tmp_path: Path) -
     assert probe.open == 0
 
 
+async def test_a_naive_clock_counts_as_utc(tmp_path: Path) -> None:
+    naive = datetime(2026, 12, 1, 12, 0, 0)
+    opened = DuckDBStore(tmp_path / "store", clock=lambda: naive)
+
+    await opened.replace_catalogue(catalogue_fixture())
+
+    assert (await opened.status()).catalogue_replaced_at == naive.replace(tzinfo=UTC)
+
+
 async def test_a_failed_law_write_leaves_the_previous_data(tmp_path: Path) -> None:
     probe = Probe()
     opened = make(tmp_path, probe)
     first = small_analysis("first")
     await opened.write_analysis(LAW, STAMP, first, fetched_at=FETCHED)
 
-    probe.fail_on = ("INSERT INTO law_references", duckdb.ConstraintException("boom"))
-    assert (
-        await opened.write_analysis(LAW, NEWER_STAMP, small_analysis("second"), fetched_at=NOW)
-        is False
-    )
-    probe.fail_on = None
+    probe.fail_on = ("INSERT INTO main.law_references", duckdb.ConstraintException("boom"))
+    second = small_analysis("second")
+    assert await opened.write_analysis(LAW, NEWER_STAMP, second, fetched_at=NOW) is False
+    probe.healthy()
 
     stored = await opened.read_analysis(LAW, STAMP)
     assert stored is not None
@@ -457,44 +624,58 @@ async def test_a_failed_law_write_leaves_the_previous_data(tmp_path: Path) -> No
     assert await opened.read_analysis(LAW, NEWER_STAMP) is None
 
 
-# --- status ---------------------------------------------------------------------------------------
+# --- status and a fresh install -------------------------------------------------------------------
 
 
 async def test_the_status_of_a_working_store(tmp_path: Path) -> None:
     opened = make(tmp_path)
     assert isinstance(opened, Store)
 
-    empty = await opened.status()
     await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
     await opened.write_analysis(OTHER, STAMP, LawAnalysis(), fetched_at=FETCHED)
     status = await opened.status()
 
-    assert empty.active is True
-    assert empty.laws_with_analysis == 0
-    assert empty.catalogue_rows == 0
-    assert empty.catalogue_replaced_at is None
     assert status.active is True
     assert status.reason is None
     assert status.path == tmp_path / "store" / STORE_FILE_NAME
     assert status.laws_with_analysis == 2
+    assert status.catalogue_rows == 0
+    assert status.catalogue_replaced_at is None
     assert status.counters == StoreCounters()
+
+
+async def test_reads_and_status_on_a_fresh_install_create_nothing(tmp_path: Path) -> None:
+    probe = Probe()
+    opened = make(tmp_path, probe)
+
+    assert await opened.read_analysis(LAW, STAMP) is None
+    assert await opened.read_analyses([(LAW, STAMP)]) == {}
+    status = await opened.status()
+
+    assert status.active is True
+    assert status.laws_with_analysis == 0
+    assert status.catalogue_rows == 0
+    assert status.counters == StoreCounters()
+    assert not (tmp_path / "store").exists()
+    assert probe.calls == 0
+
+
+async def test_the_first_read_of_an_existing_file_opens_it_read_only(tmp_path: Path) -> None:
+    await make(tmp_path).write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
+    probe = Probe()
+    fresh = make(tmp_path, probe)
+
+    assert await fresh.read_analysis(LAW, STAMP) is not None
+    await fresh.status()
+    assert await fresh.write_analysis(OTHER, STAMP, small_analysis(), fetched_at=FETCHED)
+
+    assert probe.modes == [True, True, False]
 
 
 # --- schema versions and unusable files -----------------------------------------------------------
 
 
-def write_database(path: Path, statements: list[str]) -> None:
-    """Create a DuckDB file at ``path`` by running ``statements``."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    connection = duckdb.connect(str(path))
-    try:
-        for statement in statements:
-            connection.execute(statement)
-    finally:
-        connection.close()
-
-
-async def test_an_older_version_is_rebuilt(tmp_path: Path) -> None:
+async def test_an_older_version_this_program_never_wrote_is_left_untouched(tmp_path: Path) -> None:
     path = tmp_path / "store" / STORE_FILE_NAME
     write_database(
         path,
@@ -502,9 +683,37 @@ async def test_an_older_version_is_rebuilt(tmp_path: Path) -> None:
             "CREATE TABLE store_meta (key VARCHAR PRIMARY KEY, value VARCHAR NOT NULL)",
             f"INSERT INTO store_meta VALUES ('schema_version', '{SCHEMA_VERSION - 1}')",
             "CREATE TABLE analyses (law_id VARCHAR, blob VARCHAR)",
+            "CREATE TABLE someone_elses (x INTEGER)",
+        ],
+    )
+    digest = file_digest(path)
+    opened = make(tmp_path)
+
+    assert await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED) is False
+    assert await opened.read_analysis(LAW, STAMP) is None
+
+    assert file_digest(path) == digest
+    status = await opened.status()
+    assert status.active is False
+    assert status.reason is not None
+
+
+async def test_a_known_older_version_is_rebuilt_and_nothing_else_is_dropped(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # No older version exists yet; pretend version 0 was ours with one table.
+    monkeypatch.setattr(store, "_REBUILDABLE", {0: ("store_meta", "analyses")})
+    path = tmp_path / "store" / STORE_FILE_NAME
+    write_database(
+        path,
+        [
+            "CREATE TABLE store_meta (key VARCHAR PRIMARY KEY, value VARCHAR NOT NULL)",
+            "INSERT INTO store_meta VALUES ('schema_version', '0')",
+            "CREATE TABLE analyses (law_id VARCHAR, blob VARCHAR)",
             "INSERT INTO analyses VALUES ('BOE-A-1', 'old layout')",
-            "CREATE TABLE legacy_things (x INTEGER)",
-            "CREATE VIEW legacy_view AS SELECT * FROM legacy_things",
+            "CREATE TABLE someone_elses (x INTEGER)",
+            "INSERT INTO someone_elses VALUES (7)",
+            "CREATE VIEW someone_elses_view AS SELECT * FROM someone_elses",
         ],
     )
     opened = make(tmp_path)
@@ -512,9 +721,8 @@ async def test_an_older_version_is_rebuilt(tmp_path: Path) -> None:
     assert await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED) is True
 
     assert await opened.read_analysis(LAW, STAMP) is not None
-    tables = {name for (name,) in query(path, "SELECT table_name FROM duckdb_tables()")}
-    assert "legacy_things" not in tables
-    assert not query(path, "SELECT view_name FROM duckdb_views() WHERE NOT internal")
+    assert query(path, "SELECT x FROM someone_elses") == [(7,)]
+    assert query(path, "SELECT count(*) FROM someone_elses_view") == [(1,)]
     version = query(path, "SELECT value FROM store_meta WHERE key = 'schema_version'")
     assert version == [(str(SCHEMA_VERSION),)]
 
@@ -567,9 +775,8 @@ async def test_a_file_that_is_not_a_database_is_left_untouched(tmp_path: Path) -
 async def test_a_truncated_database_is_left_untouched(tmp_path: Path) -> None:
     opened = make(tmp_path)
     await opened.replace_catalogue(catalogue_fixture())
-    await opened.write_analysis(
-        LAW, STAMP, analysis_fixture("analisis_ley40_2015.json"), fetched_at=FETCHED
-    )
+    analysis = analysis_fixture("analisis_ley40_2015.json")
+    await opened.write_analysis(LAW, STAMP, analysis, fetched_at=FETCHED)
     path = opened.path
     data = path.read_bytes()
     path.write_bytes(data[: len(data) // 3])
@@ -578,41 +785,49 @@ async def test_a_truncated_database_is_left_untouched(tmp_path: Path) -> None:
     damaged = make(tmp_path)
     for _ in range(5):
         assert await damaged.read_analysis(LAW, STAMP) is None
-        assert (
-            await damaged.write_analysis(OTHER, STAMP, small_analysis(), fetched_at=FETCHED)
-            is False
-        )
+        written = await damaged.write_analysis(OTHER, STAMP, small_analysis(), fetched_at=FETCHED)
+        assert written is False
     status = await damaged.status()
 
     assert file_digest(path) == digest
     assert status.active is False
 
 
-async def test_an_empty_file_is_replaced_by_a_new_database(
+async def test_an_empty_file_is_replaced_quickly_and_with_a_warning(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.WARNING, logger="boe_insights_mcp.store")
     path = tmp_path / "store" / STORE_FILE_NAME
     path.parent.mkdir()
     path.touch()
-    opened = make(tmp_path, read_max_wait=0.05, write_max_wait=0.05)
+    opened = make(tmp_path)
 
-    # Zero bytes hold nothing; after the wait bound it is taken as a creation that never finished.
-    await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
-    assert await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED) is True
+    # Zero bytes hold nothing: after a short grace it is taken as a creation that never finished.
+    written, elapsed = await timed(
+        opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
+    )
 
+    assert written is True
+    assert elapsed < 0.4
     assert await opened.read_analysis(LAW, STAMP) is not None
-    assert path.stat().st_size > 0
-    # Never removed silently.
     assert any(str(path) in record.getMessage() for record in caplog.records)
 
 
-async def test_a_foreign_database_is_left_untouched(tmp_path: Path) -> None:
-    path = tmp_path / "store" / STORE_FILE_NAME
-    write_database(
-        path,
+@pytest.mark.parametrize(
+    "statements",
+    [
         ["CREATE TABLE my_table (x INTEGER)", "INSERT INTO my_table VALUES (1)"],
-    )
+        ["CREATE SCHEMA a", "CREATE TABLE a.t (x INTEGER)", "INSERT INTO a.t VALUES (1)"],
+        ["CREATE SEQUENCE my_sequence"],
+        ["CREATE MACRO plus_one(x) AS x + 1"],
+        ["CREATE SCHEMA only_a_schema"],
+    ],
+    ids=["table", "other-schema", "sequence", "macro", "schema"],
+)
+async def test_a_foreign_database_is_left_untouched(tmp_path: Path, statements: list[str]) -> None:
+    path = tmp_path / "store" / STORE_FILE_NAME
+    write_database(path, statements)
+    path.chmod(0o644)
     digest = file_digest(path)
     opened = make(tmp_path)
 
@@ -620,9 +835,11 @@ async def test_a_foreign_database_is_left_untouched(tmp_path: Path) -> None:
 
     assert file_digest(path) == digest
     assert (await opened.status()).active is False
+    if sys.platform != "win32":
+        assert mode(path) == 0o644  # not ours, so not even its mode is touched
 
 
-async def test_the_current_version_with_a_wrong_layout_is_left_untouched(tmp_path: Path) -> None:
+async def test_the_current_version_with_missing_tables_is_left_untouched(tmp_path: Path) -> None:
     path = tmp_path / "store" / STORE_FILE_NAME
     write_database(
         path,
@@ -638,6 +855,36 @@ async def test_the_current_version_with_a_wrong_layout_is_left_untouched(tmp_pat
 
     assert file_digest(path) == digest
     assert (await opened.status()).active is False
+
+
+async def test_extra_tables_and_views_beside_ours_are_accepted(tmp_path: Path) -> None:
+    opened = make(tmp_path)
+    await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
+    write_database(
+        opened.path,
+        [
+            "CREATE VIEW amendments AS SELECT * FROM law_references WHERE relation_code = '270'",
+            "CREATE TABLE my_notes (law_id VARCHAR, note VARCHAR)",
+        ],
+    )
+
+    fresh = make(tmp_path)
+    assert await fresh.read_analysis(LAW, STAMP) is not None
+    assert await fresh.write_analysis(OTHER, STAMP, small_analysis(), fetched_at=FETCHED) is True
+    assert (await fresh.status()).active is True
+
+
+async def test_one_of_our_tables_with_other_columns_is_left_untouched(tmp_path: Path) -> None:
+    opened = make(tmp_path)
+    await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
+    write_database(opened.path, ["ALTER TABLE law_references DROP COLUMN text"])
+    digest = file_digest(opened.path)
+
+    fresh = make(tmp_path)
+    assert await fresh.read_analysis(LAW, STAMP) is None
+
+    assert file_digest(opened.path) == digest
+    assert (await fresh.status()).active is False
 
 
 async def test_a_newer_version_written_by_another_process_later_turns_the_store_off(
@@ -694,7 +941,7 @@ async def test_a_failing_statement_never_reaches_the_caller(
     probe.fail_on = ("catalogue", error)
     assert await opened.replace_catalogue(catalogue_fixture()) is False
     status = await opened.status()
-    probe.fail_on = None
+    probe.healthy()
 
     assert status.counters.reads_skipped == 1
     assert status.counters.writes_dropped == 2
@@ -722,15 +969,26 @@ async def test_a_failing_connect_never_reaches_the_caller(
     assert await opened.read_analysis(LAW, STAMP) is not None
 
 
-async def test_a_stored_row_that_no_longer_validates_is_not_stored(tmp_path: Path) -> None:
+async def test_stored_rows_that_no_longer_validate_are_misses(tmp_path: Path) -> None:
     opened = make(tmp_path)
-    await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
+    for i in range(7):
+        await opened.write_analysis(f"L{i}", STAMP, small_analysis(), fetched_at=FETCHED)
     connection = duckdb.connect(str(opened.path))
-    connection.execute("UPDATE analyses SET subjects = [{'code': NULL, 'text': 'x'}]")
+    connection.execute(
+        "UPDATE analyses SET subjects = [{'code': NULL, 'text': 'x'}] WHERE law_id <> 'L6'"
+    )
     connection.close()
 
-    assert await opened.read_analysis(LAW, STAMP) is None
-    assert (await opened.status()).counters.failed == 1
+    for i in range(6):
+        assert await opened.read_analysis(f"L{i}", STAMP) is None
+    assert set(await opened.read_analyses([(f"L{i}", STAMP) for i in range(7)])) == {"L6"}
+
+    # A miss, not a failure: the store stays on and the next write replaces the stale row.
+    assert opened.active is True
+    assert (await opened.status()).counters == StoreCounters()
+    assert await opened.read_analysis("L6", STAMP) is not None
+    assert await opened.write_analysis("L0", STAMP, small_analysis(), fetched_at=FETCHED) is True
+    assert await opened.read_analysis("L0", STAMP) is not None
 
 
 async def test_a_stamp_that_cannot_be_converted_never_reaches_the_caller(tmp_path: Path) -> None:
@@ -755,9 +1013,8 @@ async def test_an_unwritable_directory_turns_the_store_off(tmp_path: Path) -> No
     locked.mkdir(mode=0o500)
     try:
         opened = DuckDBStore(locked / "store")
-        assert (
-            await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED) is False
-        )
+        written = await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
+        assert written is False
         assert await opened.read_analysis(LAW, STAMP) is None
         status = await opened.status()
     finally:
@@ -771,7 +1028,7 @@ async def test_an_unwritable_directory_turns_the_store_off(tmp_path: Path) -> No
 # --- bounded waits --------------------------------------------------------------------------------
 
 
-async def test_a_full_queue_skips_at_once(tmp_path: Path) -> None:
+async def test_the_queue_limit_is_a_backstop_that_refuses_only_beyond_it(tmp_path: Path) -> None:
     probe = Probe()
     opened = make(tmp_path, probe, max_queue=1)
     await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
@@ -780,14 +1037,13 @@ async def test_a_full_queue_skips_at_once(tmp_path: Path) -> None:
     first = asyncio.create_task(opened.read_analysis(LAW, STAMP))
     await wait_for_event(probe.entered)
 
-    started = time.monotonic()
-    assert await opened.read_analysis(LAW, STAMP) is None
-    assert await opened.write_analysis(OTHER, STAMP, small_analysis(), fetched_at=FETCHED) is False
-    elapsed = time.monotonic() - started
-    probe.block.set()
-    probe.block = None
+    read, read_time = await timed(opened.read_analysis(LAW, STAMP))
+    write = await opened.write_analysis(OTHER, STAMP, small_analysis(), fetched_at=FETCHED)
+    probe.healthy()
 
-    assert elapsed < 0.5
+    assert read is None
+    assert write is False
+    assert read_time < 0.1
     assert await first is not None
     counters = (await opened.status()).counters
     assert counters.queue_full == 2
@@ -795,26 +1051,57 @@ async def test_a_full_queue_skips_at_once(tmp_path: Path) -> None:
     assert counters.writes_dropped == 1
 
 
-async def test_an_operation_that_waited_too_long_in_the_queue_is_skipped(tmp_path: Path) -> None:
+async def test_many_parallel_reads_all_get_through(tmp_path: Path) -> None:
+    # Generous time bounds: this is about the count limit, not about how fast this machine is.
+    opened = make(tmp_path, read_max_wait=5.0)
+    for i in range(40):
+        await opened.write_analysis(f"L{i}", STAMP, LawAnalysis(), fetched_at=FETCHED)
+
+    found = await asyncio.gather(*(opened.read_analysis(f"L{i}", STAMP) for i in range(40)))
+
+    assert all(result is not None for result in found)
+    assert (await opened.status()).counters == StoreCounters()
+    assert MAX_QUEUE >= 40
+
+
+async def test_an_operation_waiting_in_line_gives_up_at_its_own_deadline(tmp_path: Path) -> None:
     probe = Probe()
-    opened = make(tmp_path, probe, read_max_wait=0.05)
+    opened = make(tmp_path, probe, read_max_wait=0.1, write_max_wait=5.0)
     await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
-    probe.block = threading.Event()
+    # A write that keeps retrying a file locked elsewhere, for up to five seconds.
+    probe.fail_connect(duckdb.IOException(LOCK_ERROR), writers_only=True)
     probe.entered.clear()
     slow = asyncio.create_task(
         opened.write_analysis(OTHER, STAMP, small_analysis(), fetched_at=FETCHED)
     )
     await wait_for_event(probe.entered)
-    waiting = asyncio.create_task(opened.read_analysis(LAW, STAMP))
-    await asyncio.sleep(0.15)
-    probe.block.set()
-    probe.block = None
 
-    assert await waiting is None
-    assert await slow is True
+    read, elapsed = await timed(opened.read_analysis(LAW, STAMP))
+    probe.healthy()
+    await slow
+
+    assert read is None
+    assert elapsed < 0.3
     counters = (await opened.status()).counters
-    assert counters.timed_out == 1
+    assert counters.timed_out >= 1
     assert counters.reads_skipped == 1
+
+
+async def test_a_job_abandoned_in_line_never_runs(tmp_path: Path) -> None:
+    probe = Probe()
+    opened = make(tmp_path, probe, write_max_wait=0.05)
+    await opened.write_analysis(OTHER, STAMP, small_analysis(), fetched_at=FETCHED)
+    probe.block = threading.Event()
+    probe.entered.clear()
+    first = asyncio.create_task(opened.read_analysis(OTHER, STAMP))
+    await wait_for_event(probe.entered)
+
+    written = await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
+    probe.healthy()
+    await first
+
+    assert written is False
+    assert await opened.read_analysis(LAW, STAMP) is None
 
 
 async def test_a_lock_that_never_frees_gives_up_within_the_bound(tmp_path: Path) -> None:
@@ -828,7 +1115,7 @@ async def test_a_lock_that_never_frees_gives_up_within_the_bound(tmp_path: Path)
     assert await opened.read_analysis(LAW, STAMP) is None
     assert await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED) is False
     elapsed = time.monotonic() - started
-    probe.connect_error = None
+    probe.healthy()
 
     assert elapsed < 1.0
     assert probe.calls - calls_before > 2  # it retried
@@ -838,22 +1125,74 @@ async def test_a_lock_that_never_frees_gives_up_within_the_bound(tmp_path: Path)
     assert status.counters.failed == 0
 
 
-async def test_a_stuck_operation_is_abandoned_by_the_caller(tmp_path: Path) -> None:
+async def test_repeated_lock_timeouts_start_a_cooldown(tmp_path: Path) -> None:
+    probe = Probe()
+    opened = make(tmp_path, probe, read_max_wait=0.05, write_max_wait=0.05, lock_cooldown=0.3)
+    await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
+    probe.fail_connect(duckdb.IOException(LOCK_ERROR))
+
+    for _ in range(store.LOCK_TIMEOUTS_BEFORE_COOLDOWN):
+        assert await opened.read_analysis(LAW, STAMP) is None
+    calls = probe.calls
+    read, elapsed = await timed(opened.read_analysis(LAW, STAMP))
+    status, status_time = await timed(opened.status())
+
+    assert read is None
+    assert elapsed < 0.02
+    assert status_time < 0.02
+    assert probe.calls == calls  # skipped without touching the file
+    assert status.counters.timed_out == store.LOCK_TIMEOUTS_BEFORE_COOLDOWN + 1
+
+    probe.healthy()
+    await asyncio.sleep(0.35)
+    assert await opened.read_analysis(LAW, STAMP) is not None
+
+
+async def test_a_cooldown_for_writers_leaves_readers_alone(tmp_path: Path) -> None:
+    # What another process holding the file read-only does: writers wait, readers get in.
+    probe = Probe()
+    opened = make(tmp_path, probe, write_max_wait=0.05, lock_cooldown=30)
+    await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
+    probe.fail_connect(duckdb.IOException(LOCK_ERROR), writers_only=True)
+
+    for i in range(store.LOCK_TIMEOUTS_BEFORE_COOLDOWN + 1):
+        assert not await opened.write_analysis(f"W{i}", STAMP, LawAnalysis(), fetched_at=FETCHED)
+    read, elapsed = await timed(opened.read_analysis(LAW, STAMP))
+    probe.healthy()
+
+    assert read is not None
+    assert elapsed < 0.2
+
+
+async def test_after_a_stuck_call_later_calls_skip_at_once(tmp_path: Path) -> None:
     probe = Probe()
     opened = make(tmp_path, probe, read_max_wait=0.02, write_max_wait=0.02, stuck_margin=0.1)
     await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
     probe.block = threading.Event()
     probe.entered.clear()
 
-    started = time.monotonic()
-    result = await opened.read_analysis(LAW, STAMP)
-    elapsed = time.monotonic() - started
-    probe.block.set()
-    probe.block = None
+    first, first_time = await timed(opened.read_analysis(LAW, STAMP))
+    later = [await timed(opened.read_analysis(LAW, STAMP)) for _ in range(3)]
+    status, status_time = await timed(opened.status())
+    write, write_time = await timed(
+        opened.write_analysis(OTHER, STAMP, small_analysis(), fetched_at=FETCHED)
+    )
 
-    assert result is None
-    assert elapsed < 1.0
-    assert (await opened.status()).counters.timed_out == 1
+    assert first is None
+    assert first_time < 0.5
+    assert all(result is None and elapsed < 0.02 for result, elapsed in later)
+    assert status_time < 0.02
+    assert status.laws_with_analysis is None
+    assert write is False
+    assert write_time < 0.02
+
+    # Once the stuck call returns, the store works again.
+    probe.healthy()
+    for _ in range(100):
+        if not store._LANE.stuck:
+            break
+        await asyncio.sleep(0.01)
+    assert await opened.read_analysis(LAW, STAMP) is not None
 
 
 # --- cancellation ---------------------------------------------------------------------------------
@@ -876,11 +1215,10 @@ async def test_cancelling_a_running_write_keeps_the_operations_in_line(tmp_path:
     read = asyncio.create_task(opened.read_analysis(LAW, STAMP))
     await asyncio.sleep(0.05)
     assert not read.done()
-    probe.block.set()
-    probe.block = None
+    probe.healthy()
 
     stored = await read
-    # The write the caller gave up on ran to its end in one transaction: all or nothing.
+    # The write the caller gave up on ran to its end in one transaction.
     assert stored is not None
     assert stored.analysis == analysis
     assert probe.max_open == 1
@@ -888,34 +1226,59 @@ async def test_cancelling_a_running_write_keeps_the_operations_in_line(tmp_path:
     assert await opened.write_analysis(OTHER, NEWER_STAMP, LawAnalysis(), fetched_at=NOW) is True
 
 
-async def test_a_cancelled_operation_that_had_not_started_never_runs(tmp_path: Path) -> None:
+async def test_cancelling_a_write_in_the_middle_of_its_transaction(tmp_path: Path) -> None:
+    probe = Probe()
+    opened = make(tmp_path, probe, write_max_wait=5.0)
+    old = analysis_fixture("analisis_ley40_2015.json")
+    await opened.write_analysis(LAW, STAMP, old, fetched_at=FETCHED)
+    new = analysis_fixture("analisis_rdl8_2020_BOE-A-2020-3824.json")
+    # Pause after the old rows were deleted and before the new ones go in.
+    probe.pause_on = "INSERT INTO main.law_references"
+
+    write = asyncio.create_task(opened.write_analysis(LAW, NEWER_STAMP, new, fetched_at=NOW))
+    await wait_for_event(probe.paused)
+    write.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await write
+    probe.healthy()
+
+    stored = await opened.read_analysis(LAW, NEWER_STAMP)
+    assert stored is not None
+    assert stored.analysis == new  # all of it, not the analyses row without its references
+    assert await opened.read_analysis(LAW, STAMP) is None
+    assert query(opened.path, "SELECT count(*) FROM law_references") == [
+        (len(new.earlier) + len(new.later),)
+    ]
+
+
+async def test_a_failure_in_the_middle_of_a_transaction_leaves_nothing_half_written(
+    tmp_path: Path,
+) -> None:
     probe = Probe()
     opened = make(tmp_path, probe)
-    await opened.write_analysis(OTHER, STAMP, small_analysis(), fetched_at=FETCHED)
-    probe.block = threading.Event()
-    probe.entered.clear()
-    first = asyncio.create_task(opened.read_analysis(OTHER, STAMP))
-    await wait_for_event(probe.entered)
+    old = analysis_fixture("analisis_ley40_2015.json")
+    await opened.write_analysis(LAW, STAMP, old, fetched_at=FETCHED)
 
-    queued = asyncio.create_task(
-        opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
-    )
-    await asyncio.sleep(0.01)
-    queued.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await queued
-    probe.block.set()
-    probe.block = None
-    await first
+    probe.fail_on = ("INSERT INTO main.law_references", duckdb.IOException("IO Error: disk full"))
+    new = analysis_fixture("analisis_rdl8_2020_BOE-A-2020-3824.json")
+    assert await opened.write_analysis(LAW, NEWER_STAMP, new, fetched_at=NOW) is False
+    probe.healthy()
 
-    assert await opened.read_analysis(LAW, STAMP) is None
-    assert (await opened.status()).laws_with_analysis == 1
+    stored = await opened.read_analysis(LAW, STAMP)
+    assert stored is not None
+    assert stored.analysis == old
+    assert query(opened.path, "SELECT count(*) FROM law_references") == [
+        (len(old.earlier) + len(old.later),)
+    ]
 
 
 async def test_concurrent_callers_never_open_two_connections(tmp_path: Path) -> None:
     probe = Probe()
-    opened = make(tmp_path, probe)
-    other = make(tmp_path, probe)  # a second store object on the same file shares the line
+    bounds: dict[str, Any] = {"read_max_wait": 5.0, "write_max_wait": 5.0}
+    opened = make(tmp_path, probe, **bounds)
+    other = make(tmp_path, probe, **bounds)  # a second store object on the file shares the line
+    for i in range(20):
+        await opened.write_analysis(f"BOE-A-2019-{i}", STAMP, small_analysis(), fetched_at=FETCHED)
 
     results = await asyncio.gather(
         *(
@@ -924,19 +1287,22 @@ async def test_concurrent_callers_never_open_two_connections(tmp_path: Path) -> 
             )
             for i in range(20)
         ),
-        *(opened.read_analysis(f"BOE-A-2020-{i}", STAMP) for i in range(20)),
+        *(opened.read_analysis(f"BOE-A-2019-{i}", STAMP) for i in range(20)),
     )
 
-    assert all(result is not False for result in results[:20])
+    assert all(result is True for result in results[:20])
+    assert all(result is not None for result in results[20:])
     assert probe.max_open == 1
-    assert (await opened.status()).laws_with_analysis == 20
+    assert (await opened.status()).laws_with_analysis == 40
+    assert (await opened.status()).counters == StoreCounters()
+    assert (await other.status()).counters == StoreCounters()
 
 
 # --- file modes -----------------------------------------------------------------------------------
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX permission bits")
-async def test_the_directories_and_the_file_are_private(tmp_path: Path) -> None:
+async def test_the_directories_the_store_creates_and_the_file_are_private(tmp_path: Path) -> None:
     old_umask = os.umask(0o022)
     try:
         opened = DuckDBStore(tmp_path / "a" / "b" / "store")
@@ -945,8 +1311,8 @@ async def test_the_directories_and_the_file_are_private(tmp_path: Path) -> None:
         os.umask(old_umask)
 
     for directory in (tmp_path / "a", tmp_path / "a" / "b", tmp_path / "a" / "b" / "store"):
-        assert stat.S_IMODE(directory.stat().st_mode) == 0o700
-    assert stat.S_IMODE(opened.path.stat().st_mode) == 0o600
+        assert mode(directory) == 0o700
+    assert mode(opened.path) == 0o600
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX permission bits")
@@ -958,7 +1324,31 @@ async def test_an_existing_loose_file_is_tightened(tmp_path: Path) -> None:
     reopened = make(tmp_path)
     await reopened.read_analysis(LAW, STAMP)
 
-    assert stat.S_IMODE(opened.path.stat().st_mode) == 0o600
+    assert mode(opened.path) == 0o600
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX permission bits")
+async def test_the_wal_is_private_in_a_directory_the_store_did_not_create(tmp_path: Path) -> None:
+    directory = tmp_path / "shared"
+    directory.mkdir()
+    directory.chmod(0o755)
+    wal = directory / f"{STORE_FILE_NAME}.wal"
+    seen: list[int | None] = []
+    probe = Probe()
+    probe.before_close = lambda: seen.append(mode(wal) if wal.exists() else None)
+    opened = DuckDBStore(directory, connect=probe)
+    old_umask = os.umask(0o022)
+    try:
+        for i in range(3):
+            big = LawAnalysis.model_validate({"notes": [f"{i} " + "x" * 1000] * 200})
+            await opened.write_analysis(f"L{i}", STAMP, big, fetched_at=FETCHED)
+    finally:
+        os.umask(old_umask)
+
+    assert any(found is not None for found in seen)
+    assert all(found in (None, 0o600) for found in seen)
+    assert mode(directory) == 0o755  # a directory the store did not create is not changed
+    assert mode(opened.path) == 0o600
 
 
 def test_status_paths_use_the_file_name(tmp_path: Path) -> None:
