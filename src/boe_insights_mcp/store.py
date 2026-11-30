@@ -857,7 +857,9 @@ class DuckDBStore:
         if stamp is None:
             # A law without a stamp has nothing to prove the stored data current.
             return None
-        text = stamp_text(stamp)
+        text = self._stamp_text("read", stamp)
+        if text is None:
+            return None
         result = await self._run(
             "read", lambda connection: _read_analysis(connection, law_id, text)
         )
@@ -869,7 +871,9 @@ class DuckDBStore:
         """Store ``analysis`` for ``law_id`` with ``stamp``; see :class:`Store`."""
         if stamp is None:
             return False
-        text = stamp_text(stamp)
+        text = self._stamp_text("write", stamp)
+        if text is None:
+            return False
         result = await self._run(
             "write",
             lambda connection: _write_analysis(connection, law_id, text, fetched_at, analysis),
@@ -894,6 +898,17 @@ class DuckDBStore:
             catalogue_replaced_at=replaced_at,
             counters=counters,
         )
+
+    def _stamp_text(self, kind: _Kind, stamp: datetime) -> str | None:
+        """``stamp`` in stored form; ``None`` (counted and logged) when it cannot be converted."""
+        try:
+            return stamp_text(stamp)
+        except Exception:
+            # An aware datetime at the edge of the calendar overflows when moved to UTC; a
+            # caller's odd value must not become the caller's exception.
+            self._tally.skip(kind, "failed")
+            _LOG.warning("store %s skipped: unusable stamp %r", kind, stamp, exc_info=True)
+            return None
 
     # -- the event-loop side -----------------------------------------------------------------------
 
@@ -1095,6 +1110,7 @@ def _remove_empty(path: Path) -> None:
     try:
         if path.stat().st_size == 0:
             path.unlink()
-            _LOG.info("removed the empty store file %s", path)
+            # A warning, not an info line: a file is never removed without saying so.
+            _LOG.warning("removed the empty store file %s (an unfinished creation)", path)
     except FileNotFoundError:
         pass

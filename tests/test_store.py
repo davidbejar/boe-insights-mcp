@@ -14,12 +14,13 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
 import os
 import stat
 import sys
 import threading
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -587,7 +588,10 @@ async def test_a_truncated_database_is_left_untouched(tmp_path: Path) -> None:
     assert status.active is False
 
 
-async def test_an_empty_file_is_replaced_by_a_new_database(tmp_path: Path) -> None:
+async def test_an_empty_file_is_replaced_by_a_new_database(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.WARNING, logger="boe_insights_mcp.store")
     path = tmp_path / "store" / STORE_FILE_NAME
     path.parent.mkdir()
     path.touch()
@@ -599,6 +603,8 @@ async def test_an_empty_file_is_replaced_by_a_new_database(tmp_path: Path) -> No
 
     assert await opened.read_analysis(LAW, STAMP) is not None
     assert path.stat().st_size > 0
+    # Never removed silently.
+    assert any(str(path) in record.getMessage() for record in caplog.records)
 
 
 async def test_a_foreign_database_is_left_untouched(tmp_path: Path) -> None:
@@ -725,6 +731,21 @@ async def test_a_stored_row_that_no_longer_validates_is_not_stored(tmp_path: Pat
 
     assert await opened.read_analysis(LAW, STAMP) is None
     assert (await opened.status()).counters.failed == 1
+
+
+async def test_a_stamp_that_cannot_be_converted_never_reaches_the_caller(tmp_path: Path) -> None:
+    opened = make(tmp_path)
+    await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
+    # Moving this to UTC overflows past datetime.max.
+    edge = datetime.max.replace(tzinfo=timezone(-timedelta(hours=1)))
+
+    assert await opened.read_analysis(LAW, edge) is None
+    assert await opened.write_analysis(LAW, edge, small_analysis(), fetched_at=FETCHED) is False
+
+    counters = (await opened.status()).counters
+    assert counters.failed == 2
+    assert counters.reads_skipped == 1
+    assert counters.writes_dropped == 1
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX permission bits")
