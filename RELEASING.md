@@ -36,8 +36,9 @@ needed only before the first final version (`0.1.0`), because pre-releases do no
    private. Open the package (repository page -> Packages -> `boe-insights-mcp` -> Package
    settings) and change its visibility to Public so the image can be pulled without signing in.
    This cannot be undone: a public package cannot be made private again.
-6. **Protect the release tags** (one-time, after this release process has been rehearsed). Create
-   a tag ruleset: Settings -> Rules -> Rulesets -> New ruleset -> New tag ruleset.
+6. **Protect the release tags** (one-time; done for this repository, kept here as the record of
+   the configuration, for a fork or to recreate it). The tag ruleset is
+   created at Settings -> Rules -> Rulesets -> New ruleset -> New tag ruleset.
    - Name: `protect-release-tags`.
    - Enforcement status: Active.
    - Target: include the pattern `refs/tags/v*`.
@@ -120,11 +121,10 @@ not supported by the workflow yet; release a new patch version instead.
 PyPI version numbers can never be reused, even after deleting a release or a file.
 
 - If the `pypi` job did not start publishing (the build failed, or you rejected the review), fix
-  the problem and delete the tag (`git push origin :refs/tags/vX.Y.Z`), then tag again. Once the
-  ruleset from setup step 6 exists, `protect-release-tags` blocks this: first open Settings ->
+  the problem and delete the tag (`git push origin :refs/tags/vX.Y.Z`), then tag again. The
+  `protect-release-tags` ruleset (setup step 6) blocks this: first open Settings ->
   Rules -> Rulesets -> `protect-release-tags`, set Enforcement status to Disabled and save.
-  Delete and re-push the tag, then set the status back to Active. Never leave it disabled. Until
-  that ruleset exists, the tag can be deleted directly.
+  Delete and re-push the tag, then set the status back to Active. Never leave it disabled.
 - If the PyPI upload fails part-way (some files uploaded, some not), that version is burned:
   release a new version.
 - If the package was published and a later job (image, GitHub release, site, registry) failed, use
@@ -174,8 +174,8 @@ In place:
 - The image is built from the same wheel that is published to PyPI.
 - The image has a build provenance attestation (verify it as described above) and an SBOM.
 - `mcp-publisher` is pinned to one release and verified with cosign before it runs.
-- Release tags are protected by the `protect-release-tags` ruleset (once step 6 is done; the
-  ruleset does not exist yet).
+- Release tags are protected by the `protect-release-tags` ruleset (setup step 6; it is
+  active, with no bypass actors).
 
 Not done:
 
