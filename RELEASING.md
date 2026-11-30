@@ -103,8 +103,11 @@ not supported by the workflow yet; release a new patch version instead.
   gh attestation verify oci://ghcr.io/davidbejar/boe-insights-mcp:<version> -R davidbejar/boe-insights-mcp
   ```
 
-  The command fails if there is no valid attestation for the image digest. The SBOM and the
-  provenance are also stored in the registry next to the image.
+  The command fails if there is no valid attestation for the image digest. Exit status 0 means it
+  verified. It may print nothing when it is not run in a terminal (in a script or a CI step), so
+  check the exit status; add `--format json` to see what was verified: the source repository, the
+  signer workflow (`release.yml@refs/tags/<tag>`), the SLSA provenance predicate and the image
+  digest. The SBOM and the provenance are also stored in the registry next to the image.
 - GitHub release: it exists for the tag, lists the sdist and wheel, and is marked pre-release when
   it should be.
 - Site (final versions only): https://davidbejar.github.io/boe-insights-mcp/ shows the new build.
