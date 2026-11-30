@@ -282,9 +282,9 @@ def _write_results(
     graded: list[tuple[Grade, Transcript]] = []
     failed = [t for t in result.transcripts if t.error is not None]
     for transcript in result.transcripts:
-        # Every run is graded, partial ones included, and ``summarise`` takes the runs that did
-        # not end normally (API error, a limit, a budget or breaker stop, replay misses) out of
-        # the rates itself and lists them in its run-health table.
+        # Every run is graded, partial ones included, and ``summarise`` takes the runs that failed
+        # for infrastructure reasons (an API error, a budget stop) out of the rates itself and
+        # lists them apart. Runs with replay misses stay in the rates and are listed apart too.
         graded.append((grade(by_id[transcript.question_id], transcript), transcript))
     (out_dir / "grades.jsonl").write_text(
         "".join(g.model_dump_json() + "\n" for g, _ in graded), encoding="utf-8"

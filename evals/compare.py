@@ -4,9 +4,12 @@ Reads two results folders (``transcripts.jsonl`` of each, as ``evals.run`` write
 them again with the current ``evals.graders`` and ``evals.questions``, and compares them on the
 metrics of ``METRICS``. The unit of analysis is the question, not the run: repeats of one
 question are not independent samples, so each question gets one score per arm (the mean over its
-repeats) and the arms are compared on the questions both have a scored run for. Only infrastructure
-failures are left out (``evals.report.exclusion_reason``); a refusal, a turn limit or a cut-off
-answer is a model outcome and counts as graded. Only the standard library does the statistics.
+repeats) and the arms are compared on the questions both have a scored run for. Only an API error
+or a budget stop leaves a run out (``evals.report.exclusion_reason``); a refusal, a turn limit, a
+cut-off answer or a run with replay misses counts as graded. A run with misses was answered with
+less information than the model asked for, so the per-arm line says how many scored runs had
+them: read the list of ``evals.report`` before trusting a difference. Only the standard library
+does the statistics.
 
 Before anything is compared, both folders' ``run.json`` must describe the same experiment: the same
 model, cassette (frozen clock and fingerprint) and question file. Otherwise the command refuses
@@ -209,9 +212,10 @@ def compare(
 ) -> Comparison:
     """Paired comparison of arm A and arm B over the questions that have a scored run in both.
 
-    A run is scored unless it failed for an infrastructure reason (``exclusion_reason``); those
-    are ignored, so an API error never reads as a model difference. A refusal, a turn limit or a
-    cut-off answer is the model's doing and is averaged in as graded. Differences are B minus A.
+    A run is scored unless it failed for an infrastructure reason (``exclusion_reason``: an API
+    error or a budget stop); those are ignored, so an API error never reads as a model
+    difference. A refusal, a turn limit, a cut-off answer or a run with replay misses is averaged
+    in as graded. Differences are B minus A.
     """
     valid_a = [item for item in runs_a if is_scored(item[1])]
     valid_b = [item for item in runs_b if is_scored(item[1])]
@@ -266,10 +270,12 @@ def _points(value: float | None, *, sign: bool = False) -> str:
 
 
 def _health_line(name: str, health: RunHealth) -> str:
-    """One line per arm: scored runs, excluded runs by reason, scored non-normal runs by reason."""
+    """One line per arm: scored runs and how many of them had replay misses, excluded runs by
+    reason, scored non-normal runs by reason."""
     return (
-        f"{name}: {health.scored}/{health.runs} runs scored; excluded: "
-        f"{counts_text(health.excluded)}; scored but not normal: {counts_text(health.non_normal)}."
+        f"{name}: {health.scored}/{health.runs} runs scored, {health.scored_with_misses} of them "
+        f"with replay misses; excluded: {counts_text(health.excluded)}; scored but not normal: "
+        f"{counts_text(health.non_normal)}."
     )
 
 

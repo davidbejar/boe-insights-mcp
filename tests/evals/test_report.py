@@ -227,15 +227,18 @@ def test_render_shows_k_over_n_and_names_the_verbatim_denominator() -> None:
         ("refusal:cyber", None, [], None),
         ("tool_use_without_blocks", None, [], None),
         ("no_stop_reason", None, [], None),
-        # Infrastructure: excluded.
+        # Replay misses alone never exclude a run: the model saw them as ordinary tool errors.
+        ("end_turn", None, ["GET https://x"], None),
+        ("max_turns", None, ["GET https://x"], None),
+        # Infrastructure: excluded, with or without misses on top.
         ("error", "boom", [], "error"),
         ("end_turn", "boom", [], "error"),
+        ("end_turn", "boom", ["GET https://x"], "error"),
         ("budget", None, [], "budget"),
-        ("end_turn", None, ["GET https://x"], "replay_misses"),
-        ("max_turns", None, ["GET https://x"], "replay_misses"),
+        ("budget", None, ["GET https://x"], "budget"),
     ],
 )
-def test_only_infrastructure_failures_are_excluded(
+def test_only_an_api_error_or_a_budget_stop_excludes_a_run(
     stopped: str, error: str | None, misses: list[str], excluded: str | None
 ) -> None:
     _, transcript = make_pair(stopped=stopped, error=error, misses=misses)
@@ -255,17 +258,69 @@ def test_model_outcomes_are_scored_as_graded_and_infrastructure_failures_are_not
         ]
     )
     (group,) = summary.groups
-    assert (group.runs, group.scored_runs, group.excluded_runs) == (6, 3, 3)
-    assert (group.counts["accuracy"].hits, group.counts["accuracy"].total) == (1, 3)
-    assert (group.counts["attribution_text"].hits, group.counts["attribution_text"].total) == (2, 3)
-    assert (group.counts["informational"].hits, group.counts["informational"].total) == (2, 3)
-    assert group.excluded_by_reason == {"error": 1, "replay_misses": 1, "budget": 1}
+    assert (group.runs, group.scored_runs, group.excluded_runs) == (6, 4, 2)
+    assert (group.counts["accuracy"].hits, group.counts["accuracy"].total) == (1, 4)
+    assert (group.counts["attribution_text"].hits, group.counts["attribution_text"].total) == (3, 4)
+    assert (group.counts["informational"].hits, group.counts["informational"].total) == (3, 4)
+    assert group.excluded_by_reason == {"error": 1, "budget": 1}
     assert group.non_normal_by_reason == {"max_turns": 1, "refusal": 1}
     assert {(run.question_id, run.reason) for run in summary.excluded} == {
         ("q4", "error"),
-        ("q5", "replay_misses"),
         ("q6", "budget"),
     }
+
+
+def test_a_run_with_misses_and_a_correct_answer_counts_in_the_rates() -> None:
+    summary = summarise([make_pair("q1", misses=["GET https://x"]), make_pair("q2")])
+    (group,) = summary.groups
+    assert (group.scored_runs, group.excluded_runs, group.excluded_by_reason) == (2, 0, {})
+    assert (group.counts["accuracy"].hits, group.counts["accuracy"].total) == (2, 2)
+    assert group.accuracy == 1.0
+    assert summary.excluded == []
+
+
+def test_a_run_with_misses_and_a_wrong_answer_counts_as_wrong() -> None:
+    summary = summarise([make_pair("q1", correct=False, misses=["GET https://x"]), make_pair("q2")])
+    (group,) = summary.groups
+    assert group.scored_runs == 2
+    assert (group.counts["accuracy"].hits, group.counts["accuracy"].total) == (1, 2)
+
+
+def test_a_run_with_an_error_and_misses_is_excluded_as_an_error_not_scored() -> None:
+    summary = summarise(
+        [make_pair("q1", stopped="error", error="500", misses=["GET https://x"]), make_pair("q2")]
+    )
+    (group,) = summary.groups
+    assert (group.scored_runs, group.excluded_by_reason) == (1, {"error": 1})
+    (excluded,) = summary.excluded
+    assert (excluded.question_id, excluded.reason, excluded.detail) == ("q1", "error", "500")
+
+
+def test_a_run_with_misses_and_a_budget_stop_is_still_excluded() -> None:
+    summary = summarise([make_pair("q1", stopped="budget", misses=["GET https://x"])])
+    assert summary.groups[0].excluded_by_reason == {"budget": 1}
+
+
+def test_runs_with_misses_are_listed_apart_with_their_grade() -> None:
+    summary = summarise(
+        [
+            make_pair("q1"),
+            make_pair("q2", repeat=1, misses=["GET https://x", "GET https://y"]),
+            make_pair("q3", correct=False, misses=["GET https://z"]),
+            make_pair("q4", stopped="error", error="500", misses=["GET https://w"]),
+        ]
+    )
+    listed = {
+        (run.question_id, run.repeat, run.unrecorded_requests, run.correct)
+        for run in summary.miss_runs
+    }
+    assert listed == {("q2", 1, 2, True), ("q3", 0, 1, False), ("q4", 0, 1, None)}
+    assert {run.question_id for run in summary.excluded} == {"q4"}
+
+
+def test_a_summary_without_misses_lists_no_miss_runs() -> None:
+    assert summarise([make_pair("q1")]).miss_runs == []
+    assert "Runs with replay misses:" not in render_markdown(summarise([make_pair("q1")]))
 
 
 def test_excluded_runs_keep_their_detail() -> None:
@@ -309,6 +364,7 @@ def test_group_counts_stopped_reasons_errors_and_replay_misses() -> None:
     (group,) = summary.groups
     assert group.stopped_reasons == {"end_turn": 3, "max_turns": 1, "error": 1}
     assert (group.error_runs, group.replay_miss_runs) == (1, 1)
+    assert group.unrecorded_requests == 2  # requests, not runs
 
 
 def test_a_group_with_nothing_scored_has_undefined_rates() -> None:
@@ -327,6 +383,46 @@ def test_render_lists_excluded_runs_apart_with_their_count() -> None:
     assert "q2" in text.split("Excluded runs")[1]
     assert "budget" in text
     assert "Run health" in text
+
+
+def test_render_reports_runs_with_misses_in_their_own_section_not_as_excluded() -> None:
+    text = render_markdown(
+        summarise(
+            [
+                make_pair("q1"),
+                make_pair("q2", repeat=1, misses=["GET https://x", "GET https://y"]),
+                make_pair("q3", correct=False, misses=["GET https://z"]),
+            ]
+        )
+    )
+    assert "Excluded runs" not in text
+    section = text.split("Runs with replay misses: 2")[1]
+    assert "q2" in section and "q3" in section and "q1" not in section
+    assert "less information" in section
+    assert "| tools | m1 | q2 | 1 | 2 | correct |" in section
+    assert "| tools | m1 | q3 | 0 | 1 | wrong |" in section
+    table = text.split("\n\n")[0]
+    assert "| 3/3 |" in table  # all three runs are scored
+    assert "67% (2/3)" in table  # and the wrong one counts
+
+
+def test_an_excluded_run_with_misses_is_listed_in_both_sections() -> None:
+    text = render_markdown(
+        summarise([make_pair("q1", stopped="error", error="500", misses=["GET https://x"])])
+    )
+    assert "Excluded runs: 1" in text
+    assert "| tools | m1 | q1 | 0 | 1 | not scored |" in text.split("Runs with replay misses: 1")[1]
+
+
+def test_the_health_table_counts_unrecorded_requests() -> None:
+    text = render_markdown(
+        summarise([make_pair("q1", misses=["a", "b", "c"]), make_pair("q2", misses=["d"])])
+    )
+    health = text.split("Run health")[1].split("\n\n")[1]
+    header = health.splitlines()[0]
+    assert "Runs with replay misses" in header
+    assert "Unrecorded requests" in header
+    assert health.splitlines()[2].endswith("| 2 | 4 |")
 
 
 def test_tokens_still_count_excluded_runs_because_they_were_spent() -> None:

@@ -37,15 +37,20 @@ it grades:
 - Compare arms only when they were run against the same cassette (the same `cassette_dir` and
   `clock_frozen_at`, `cassette_fingerprint`, model and `questions_file_sha256` in `run.json`;
   `evals.compare` checks this and refuses otherwise), and only on the questions both arms have a
-  scored run for: a run that ended with an API error, was stopped by the budget or had replay
-  misses, or was not run (budget, circuit breaker) has no grade to compare.
+  scored run for: a run that ended with an API error or was stopped by the budget, or was not run
+  (budget, circuit breaker), has no grade to compare.
+- A run with replay misses (requests the cassette had no recording for) is scored like any other,
+  but it was answered with less information than the model asked for. Models explore differently
+  on every run, so recording more responses cannot remove every miss. Read the separate list of
+  such runs (and the per-arm line of `evals.compare`) before trusting a difference between two
+  runs: it may come from what was missing, not from the arm.
 
 ## How the pieces fit
 
 - `questions.json`, `questions.py`: the questions and their expected answers.
 - `replay.py`, `record.py`: record BOE responses once, then replay them. The server runs in
   process over a replay client, and any request that has no recording fails and is listed in the
-  transcript as `replay_misses`. Every session has its own replay transport, so the misses of one
+  transcript as `replay_misses`; the model sees that as an ordinary tool error. Every session has its own replay transport, so the misses of one
   question never show up in the next. The cassette has one date, `recorded_on`: tool results
   depend on "today" (an omitted `as_of`, the latest gazette issue, `generated_at`), so replay
   freezes the server's clock at noon UTC of that date. The recorder runs under the same frozen
@@ -108,24 +113,35 @@ it grades:
   Repeal and force language ("sin efecto legal", "carece de validez", "sin fuerza vinculante") and
   "resumen informativo" or "an unofficial translation" are not the label.
 - Which runs are scored: only infrastructure failures are left out of every rate: an API error
-  (`error` set), a budget stop (`stopped_reason: budget`) and runs with replay misses. A run the
-  circuit breaker or the budget never started has no transcript. A run that ended by `refusal`,
+  (`error` set) and a budget stop (`stopped_reason: budget`). A run the circuit breaker or the
+  budget never started has no transcript. A run that ended by `refusal`,
   `max_tokens`, `max_turns`, `max_tool_calls`, `token_ceiling` or any other non-normal stop is a
   model outcome: it is scored over the text it wrote (no `ANSWER:` line is incorrect; a missing
   attribution, label or quote counts against it), so a model cannot look better by never
   finishing. The main table shows, per arm, the excluded runs by reason and the scored runs that
   did not end normally by reason. Every rate is shown with its counts.
+- Runs with replay misses are scored too: the final answer, attribution, label and quotes are
+  graded as usual. The model sees a miss as an ordinary tool error and can cope with it, and
+  leaving such runs out hid model mistakes (a tool called with an identifier nobody gave
+  it) as "infrastructure" and removed a fifth of the questions from the first real run. The
+  misses stay visible: the run-health table counts the runs with misses and the unrecorded
+  requests, and `summary.md` lists each such run (arm, model, question, repeat, number of
+  unrecorded requests, graded correct or wrong; an excluded run shows "not scored"). The caveat:
+  a run with misses was answered with less information than the model asked for, so read that
+  list before trusting a difference between two runs.
 
 ## Comparing two runs
 
 `uv run python -m evals.compare RUN_DIR_A RUN_DIR_B` re-grades the `transcripts.jsonl` of two
 results folders with the current graders and compares them question by question: the score of a
-question is the mean over its repeats, only questions with a valid run in both arms are used, and
+question is the mean over its repeats, only questions with a scored run in both arms are used, and
 the report gives the mean per arm, the mean paired difference (B minus A), a bootstrap 95%
 interval over questions (10 000 resamples, fixed seed), an exact two-sided sign test and the
-counts of improved, same and worse questions. It starts with one line per arm (scored runs,
-excluded runs by reason, scored runs that did not end normally by reason) and ends with the
-question ids that have no scored run in each arm.
+counts of improved, same and worse questions. It starts with one line per arm (scored runs, how
+many of them had replay misses, excluded runs by reason, scored runs that did not end normally by
+reason) and ends with the question ids that have no scored run in each arm. Runs with replay
+misses are compared like any other run, so a difference between two arms may come from what was
+missing for one of them: check the count in the per-arm line.
 
 Both folders' `run.json` must agree on the model, `clock_frozen_at`, `cassette_fingerprint` (a
 SHA-256 over the sorted body file names of the cassette index) and `questions_file_sha256`.
