@@ -1518,3 +1518,64 @@ async def test_the_reprint_caveat_needs_a_regional_law_in_the_counted_laws() -> 
 
     result = await over_time(state_only + regional, **in_2020)
     assert result.caveats[1].startswith(CAVEAT_REPRINT)
+
+
+# --- most_amended_laws with the on-disk store ---------------------------------------------------
+
+
+async def test_stored_laws_are_free_but_no_store_read_starts_past_the_deadline(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from boe_insights_mcp.storework import StoreHolder
+    from tests.test_storework import RecordingStore
+
+    monkeypatch.setattr(trends, "STORE_READ_CHUNK", 1)
+    laws = [
+        make_law(
+            f"D{n:02d}",
+            title="Ley de protección de datos",
+            published=date(2001 + n, 1, 1),
+            updated_at=NEWEST,
+        )
+        for n in range(3)
+    ]
+    store = RecordingStore()
+    for law_id in ("D01", "D02"):
+        store.kept[law_id] = (analysis(modifica=1), NEWEST)
+    holder = StoreHolder(store)
+    # The one request (D00) takes the call past its deadline.
+    fake = FakeAnalyses({"D00": analysis(modifica=2)}, seconds_each=trends.ANALYSIS_TIME_LIMIT)
+
+    result = await most_amended(laws, fake, data_store=holder)
+
+    assert store.reads == [[("D00", NEWEST)]]
+    assert (result.examined, result.complete) == (1, False)
+    await holder.aclose()
+
+
+async def test_stored_laws_do_not_spend_the_request_budget() -> None:
+    from boe_insights_mcp.storework import StoreHolder
+    from tests.test_storework import RecordingStore
+
+    laws = [
+        make_law(
+            f"D{n:02d}",
+            title="Ley de protección de datos",
+            published=date(2001 + n, 1, 1),
+            updated_at=NEWEST,
+        )
+        for n in range(4)
+    ]
+    store = RecordingStore()
+    for law_id in ("D00", "D02"):
+        store.kept[law_id] = (analysis(modifica=5), NEWEST)
+    holder = StoreHolder(store)
+    fake = FakeAnalyses({"D01": analysis(modifica=1), "D03": analysis(modifica=3)})
+
+    result = await most_amended(laws, fake, max_laws=1, data_store=holder)
+
+    # D00 (stored), D01 (the one request), D02 (stored); D03 would be a second request.
+    assert fake.requested == ["D01"]
+    assert (result.examined, result.candidates, result.complete) == (3, 4, False)
+    assert [item.law.identifier for item in result.laws] == ["D00", "D02", "D01"]
+    await holder.aclose()

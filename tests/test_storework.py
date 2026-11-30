@@ -16,20 +16,26 @@ import pytest
 
 from boe_insights_mcp import storework
 from boe_insights_mcp.catalogue import Catalogue
+from boe_insights_mcp.client import FetchedAnalysis
 from boe_insights_mcp.models import LawAnalysis, LawSummary
 from boe_insights_mcp.store import NullStore, StoredAnalysis, StoreStatus
-from boe_insights_mcp.storework import StoreHolder
+from boe_insights_mcp.storework import AnalysisLookup, StoreHolder
 from tests.laws import make_law
 
 NOW = datetime(2026, 11, 21, 10, 0, tzinfo=UTC)
 
 
 class RecordingStore:
-    """A store that is on and records every write; ``gate`` holds writes until it is set."""
+    """A store that is on and records every write; ``gate`` holds writes until it is set.
+
+    ``kept`` maps a law to the analysis and stamp a read finds; ``reads`` records each batch read.
+    """
 
     def __init__(self) -> None:
         self.catalogues: list[tuple[str, ...]] = []
         self.analyses: list[tuple[str, datetime | None, LawAnalysis, datetime]] = []
+        self.kept: dict[str, tuple[LawAnalysis, datetime]] = {}
+        self.reads: list[list[tuple[str, datetime | None]]] = []
         self.gate: asyncio.Event | None = None
         self.running = 0
         self.most_running = 0
@@ -54,12 +60,18 @@ class RecordingStore:
         return True
 
     async def read_analysis(self, law_id: str, stamp: datetime | None) -> StoredAnalysis | None:
-        return None
+        return (await self.read_analyses([(law_id, stamp)])).get(law_id)
 
     async def read_analyses(
         self, requests: Sequence[tuple[str, datetime | None]]
     ) -> dict[str, StoredAnalysis]:
-        return {}
+        self.reads.append(list(requests))
+        found: dict[str, StoredAnalysis] = {}
+        for law_id, stamp in requests:
+            kept = self.kept.get(law_id)
+            if kept is not None and stamp is not None and kept[1] == stamp:
+                found[law_id] = StoredAnalysis(law_id, kept[0], stamp, NOW)
+        return found
 
     async def write_analysis(
         self, law_id: str, stamp: datetime | None, analysis: LawAnalysis, *, fetched_at: datetime
@@ -245,3 +257,218 @@ async def test_a_write_goes_to_the_store_that_is_current_when_it_runs() -> None:
     assert first.catalogues == [("A",)]  # already running when the store was switched
     assert second.catalogues == [("B",)]
     await holder.aclose()
+
+
+# --- amendment analyses: writing ------------------------------------------------------------------
+
+
+async def test_an_analysis_is_written_in_the_background() -> None:
+    store = RecordingStore()
+    holder = StoreHolder(store)
+    analysis = LawAnalysis(notes=["n"])
+
+    holder.write_analysis_later("A", STAMP, analysis, fetched_at=NOW)
+    await holder.flush()
+
+    assert store.analyses == [("A", STAMP, analysis, NOW)]
+    await holder.aclose()
+
+
+# --- amendment analyses: one call's lookup --------------------------------------------------------
+
+STAMP = datetime(2026, 11, 17, 8, 13, 2, tzinfo=UTC)
+OTHER_STAMP = datetime(2026, 11, 30, 9, 0, 0, tzinfo=UTC)
+CALL_START = datetime(2026, 11, 21, 9, 59, tzinfo=UTC)
+
+
+class NumberingClient:
+    """Stands in for ``BoeClient``'s analysis methods, with fetch numbers.
+
+    A law in ``cached`` is served without a number; any other one takes the next number, or the
+    number of an older request (``joins``: a request already in flight when the call began).
+    """
+
+    def __init__(self, analyses: dict[str, LawAnalysis]) -> None:
+        self.analyses = analyses
+        self.cached: set[str] = set()
+        self.joins: dict[str, int] = {}
+        self.fetches_started = 7  # requests of earlier calls (the catalogue pages among them)
+        self.requested: list[str] = []
+
+    async def has_cached_analysis(self, law_id: str) -> bool:
+        return law_id in self.cached
+
+    async def get_law_analysis(self, law_id: str) -> LawAnalysis:
+        return (await self.fetch_law_analysis(law_id)).analysis
+
+    async def fetch_law_analysis(self, law_id: str) -> FetchedAnalysis:
+        if law_id in self.cached:
+            return FetchedAnalysis(self.analyses[law_id], None)
+        if law_id in self.joins:
+            number = self.joins[law_id]
+        else:
+            self.fetches_started += 1
+            number = self.fetches_started
+            self.requested.append(law_id)
+        self.cached.add(law_id)
+        return FetchedAnalysis(self.analyses[law_id], number)
+
+
+class PlainClient:
+    """A client without fetch numbers (the tests' fakes, or another implementation)."""
+
+    def __init__(self, analyses: dict[str, LawAnalysis]) -> None:
+        self.analyses = analyses
+
+    async def has_cached_analysis(self, law_id: str) -> bool:
+        return False
+
+    async def get_law_analysis(self, law_id: str) -> LawAnalysis:
+        return self.analyses[law_id]
+
+
+def stamped_catalogue(stamps: dict[str, datetime | None]) -> Catalogue:
+    """A snapshot whose laws have the given update stamps."""
+    laws = tuple(
+        make_law(law_id, published=date(2020, 1, 1), updated_at=stamp)
+        for law_id, stamp in stamps.items()
+    )
+    return Catalogue(laws=laws, fetched_at=NOW, newest_update=None)
+
+
+def analysis_named(name: str) -> LawAnalysis:
+    """A distinguishable analysis."""
+    return LawAnalysis(notes=[name])
+
+
+async def lookup_over(
+    client: object,
+    stamps: dict[str, datetime | None],
+    store: RecordingStore | None = None,
+) -> tuple[AnalysisLookup, StoreHolder, RecordingStore]:
+    store = store if store is not None else RecordingStore()
+    holder = StoreHolder(store)
+    lookup = AnalysisLookup(
+        client,  # type: ignore[arg-type]
+        holder,
+        stamped_catalogue(stamps),
+        fetched_at=CALL_START,
+    )
+    return lookup, holder, store
+
+
+async def test_a_fresh_analysis_is_stored_under_the_catalogue_stamp_and_the_call_start() -> None:
+    client = NumberingClient({"A": analysis_named("a")})
+    lookup, holder, store = await lookup_over(client, {"A": STAMP})
+
+    analysis = await lookup.fetch("A")
+    await holder.flush()
+
+    assert analysis == analysis_named("a")
+    # The call start is before the request: the stored time never claims a fresher fetch.
+    assert store.analyses == [("A", STAMP, analysis_named("a"), CALL_START)]
+    await holder.aclose()
+
+
+async def test_an_analysis_served_by_the_http_cache_is_not_stored() -> None:
+    # The cache records no time: the copy may predate the catalogue the stamp comes from.
+    client = NumberingClient({"A": analysis_named("a")})
+    client.cached.add("A")
+    lookup, holder, store = await lookup_over(client, {"A": STAMP})
+
+    assert await lookup.fetch("A") == analysis_named("a")
+    await holder.flush()
+
+    assert store.analyses == []
+    await holder.aclose()
+
+
+async def test_an_analysis_from_a_request_started_before_the_call_is_not_stored() -> None:
+    # Joining a request that another call started earlier: it may predate the catalogue too.
+    client = NumberingClient({"A": analysis_named("a"), "B": analysis_named("b")})
+    client.joins["A"] = client.fetches_started
+    lookup, holder, store = await lookup_over(client, {"A": STAMP, "B": STAMP})
+
+    await lookup.fetch("A")
+    await lookup.fetch("B")
+    await holder.flush()
+
+    assert [law_id for law_id, *_ in store.analyses] == ["B"]
+    await holder.aclose()
+
+
+async def test_a_law_outside_the_catalogue_or_without_a_stamp_is_neither_read_nor_stored() -> None:
+    client = NumberingClient({"OUT": analysis_named("o"), "NOSTAMP": analysis_named("n")})
+    store = RecordingStore()
+    store.kept["OUT"] = (analysis_named("old"), STAMP)
+    lookup, holder, _ = await lookup_over(client, {"NOSTAMP": None}, store)
+
+    await lookup.look_up(["OUT", "NOSTAMP"])
+    assert lookup.stored("OUT") is None
+    assert await lookup.fetch("OUT") == analysis_named("o")
+    assert await lookup.fetch("NOSTAMP") == analysis_named("n")
+    await holder.flush()
+
+    assert store.reads == []
+    assert store.analyses == []
+    await holder.aclose()
+
+
+async def test_look_up_reads_one_batch_with_the_catalogue_stamps() -> None:
+    store = RecordingStore()
+    store.kept["A"] = (analysis_named("a"), STAMP)
+    store.kept["B"] = (analysis_named("b"), STAMP)  # stored under an older stamp than now
+    client = NumberingClient({})
+    lookup, holder, _ = await lookup_over(client, {"A": STAMP, "B": OTHER_STAMP, "C": STAMP}, store)
+
+    await lookup.look_up(["A", "B", "C"])
+    await lookup.look_up(["A", "C"])  # already asked: no second read
+
+    assert store.reads == [[("A", STAMP), ("B", OTHER_STAMP), ("C", STAMP)]]
+    assert lookup.stored("A") == analysis_named("a")
+    assert lookup.stored("B") is None  # its stamp moved: not current any more
+    assert lookup.stored("C") is None
+    await holder.aclose()
+
+
+async def test_a_store_that_raises_on_read_finds_nothing(caplog: pytest.LogCaptureFixture) -> None:
+    class BrokenReads(RecordingStore):
+        async def read_analyses(
+            self, requests: Sequence[tuple[str, datetime | None]]
+        ) -> dict[str, StoredAnalysis]:
+            raise RuntimeError("read exploded")
+
+    lookup, holder, _ = await lookup_over(NumberingClient({}), {"A": STAMP}, BrokenReads())
+
+    await lookup.look_up(["A"])
+
+    assert lookup.stored("A") is None
+    assert "read exploded" in caplog.text
+    await holder.aclose()
+
+
+async def test_a_client_without_fetch_numbers_is_read_through_but_never_stored() -> None:
+    store = RecordingStore()
+    store.kept["A"] = (analysis_named("kept"), STAMP)
+    lookup, holder, _ = await lookup_over(
+        PlainClient({"B": analysis_named("b")}), {"A": STAMP, "B": STAMP}, store
+    )
+
+    await lookup.look_up(["A", "B"])
+    assert lookup.stored("A") == analysis_named("kept")
+    assert await lookup.fetch("B") == analysis_named("b")
+    await holder.flush()
+
+    assert store.analyses == []
+    await holder.aclose()
+
+
+async def test_without_a_store_nothing_is_read_or_queued() -> None:
+    client = NumberingClient({"A": analysis_named("a")})
+
+    for holder in (None, StoreHolder(NullStore())):
+        lookup = AnalysisLookup(client, holder, stamped_catalogue({"A": STAMP}), fetched_at=NOW)
+        await lookup.look_up(["A"])
+        assert lookup.stored("A") is None
+        assert await lookup.fetch("A") == analysis_named("a")
+        assert holder is None or holder.pending == 0

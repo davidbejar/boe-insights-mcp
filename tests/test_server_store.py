@@ -227,3 +227,18 @@ async def test_a_server_built_from_settings_fills_the_store_in_its_directory(
 
     status = await DuckDBStore(tmp_path / "store").status()
     assert status.catalogue_rows == len(SAMPLE_IDS)
+
+
+# --- what the model is told ----------------------------------------------------------------------
+
+
+async def test_max_laws_says_it_limits_boe_requests_not_laws_examined(
+    fresh_client: Callable[[], BoeClient],
+) -> None:
+    # Laws from the HTTP cache or the store do not count, so "laws to examine" would be untrue.
+    async with Client(create_server(client=fresh_client())) as mcp:
+        tools = {tool.name: tool for tool in await mcp.list_tools()}
+
+    for name in ("most_amended_laws", "explore_amendment_chain"):
+        description = tools[name].input_schema["properties"]["max_laws"]["description"]
+        assert description == "Most laws to fetch from the BOE in this call (one request each)."

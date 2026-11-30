@@ -5,10 +5,11 @@ module is the I/O around it: it reads the analyses the walk asks for (``Chain.to
 a request budget and a time budget, and presents the result as ``schemas``. The catalogue snapshot
 (``catalogue``) tells which referenced ids belong to the consolidated collection and gives the
 titles. Like ``trends.most_amended_laws``, a call examines a limited number of laws and can be
-repeated to continue, because everything fetched is cached by ``client``.
+repeated to continue, because everything fetched is cached by ``client`` (and, when it is on, by
+the on-disk store, through ``storework.AnalysisLookup``).
 
 Layering: ``server`` calls ``explore_amendment_chain`` -> ``chains`` (walk) and ``client`` (one
-analysis per request) and ``catalogue`` (ids and titles) -> ``schemas``.
+analysis per request) and ``catalogue`` (ids and titles) and ``storework`` -> ``schemas``.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ from boe_insights_mcp.schemas import (
     ChainNodeInfo,
     Provenance,
 )
+from boe_insights_mcp.storework import AnalysisLookup, StoreHolder
 from boe_insights_mcp.trends import AnalysisClient, MonotonicProgress
 
 __all__ = [
@@ -51,7 +53,7 @@ Details = Literal["root", "all", "none"]
 
 DEFAULT_DEPTH = 2
 DEFAULT_MAX_LAWS = 25
-# The most fresh analyses (one request each) one call may read.
+# The most analyses one call may fetch from the BOE (one request each).
 MAX_LAWS = 50
 # The chain stops growing at this many laws; the result lists them all.
 MAX_NODES = 150
@@ -121,12 +123,14 @@ async def explore_amendment_chain(
     now: datetime | None = None,
     clock: Callable[[], float] = time.monotonic,
     time_limit: float = CHAIN_TIME_LIMIT,
+    data_store: StoreHolder | None = None,
 ) -> AmendmentChainResult:
     """Follow the amendments of ``law_id`` up to ``depth`` levels, reading a bounded number of laws.
 
-    At most ``max_laws`` analyses that are not cached are read per call, and no fresh request
-    starts once ``time_limit`` seconds minus a 5 s margin have passed since the call began;
-    ``complete`` is false then, and calling again with the same arguments continues from the cache.
+    At most ``max_laws`` analyses are fetched from the BOE per call (those neither in the HTTP
+    cache nor in ``data_store`` under their current stamp), and no fresh request starts once
+    ``time_limit`` seconds minus a 5 s margin have passed since the call began; ``complete`` is
+    false then, and calling again with the same arguments continues from the cache.
     ``details`` says which edges carry their reference text: those touching ``law_id``, all or
     none. Raises ``ValueError`` for a malformed identifier or an argument out of range, and the
     client's error when the starting law's own analysis cannot be read (``BoeNotFoundError`` for
@@ -164,6 +168,8 @@ async def explore_amendment_chain(
     failed_ids: set[str] = set()
     examined = fresh = read_before = 0
     stopped = False
+    # Built after the catalogue is in place: its stamps decide what the store may give and take.
+    lookup = AnalysisLookup(client, data_store, catalogue, fetched_at=moment)
 
     while True:
         chain = _walk(root, known, direction, depth, kinds, laws)
@@ -173,15 +179,23 @@ async def explore_amendment_chain(
             break
         # Laws read before this round plus every law still to read: what is known to be needed.
         read_before = examined
+        if lookup.reads and clock() < deadline:
+            # The round's laws are known up front: one store read for all of them (laws outside
+            # the catalogue are left out by the lookup). None starts past the deadline.
+            await lookup.look_up(todo)
         for target in todo:
             cached = await client.has_cached_analysis(target)
-            # A cached analysis costs nothing, so it never counts against the budget; the first
-            # uncached one beyond the budget ends the round and the rest waits for the next call.
-            if not cached and (fresh >= max_laws or clock() >= deadline):
+            # The HTTP cache first, as without a store; the store only stands in for a request.
+            kept = None if cached else lookup.stored(target)
+            # A cached or stored analysis costs nothing, so it never counts against the budget;
+            # the first one that needs a request beyond the budget ends the round and the rest
+            # waits for the next call.
+            requested = not cached and kept is None
+            if requested and (fresh >= max_laws or clock() >= deadline):
                 stopped = True
                 break
             try:
-                known[target] = await client.get_law_analysis(target)
+                known[target] = kept if kept is not None else await lookup.fetch(target)
             except BoeError as error:
                 if target == root:
                     # Without the starting law's own analysis there is nothing to show: an
@@ -195,7 +209,7 @@ async def explore_amendment_chain(
                     known[target] = None
             else:
                 examined += 1
-            if not cached:
+            if requested:
                 fresh += 1
             if reporter is not None:
                 await reporter(

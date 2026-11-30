@@ -298,6 +298,11 @@ def _catalogue(ctx: Context) -> CatalogueStore:
     return ctx.lifespan_context["catalogue"]
 
 
+def _data_store(ctx: Context) -> StoreHolder:
+    """Return the holder of the optional on-disk store that the lifespan stored in the context."""
+    return ctx.lifespan_context["data_store"]
+
+
 # The tool functions below are plain module-level coroutines. Their docstrings, parameter
 # ``Field`` descriptions and return types are what the model sees as the tool description and
 # the input and output schemas, so edit those texts deliberately (see CLAUDE.md, "Documentation
@@ -837,12 +842,14 @@ async def most_amended_laws(
     ] = None,
     date_basis: _DATE_BASIS = "published",
     limit: Annotated[int, Field(ge=1, le=trends.MAX_AMENDED, description="Laws to return.")] = 10,
+    # Laws served by the HTTP cache or the on-disk store do not count, so with a filled store a
+    # call examines far more laws than this; the limit is on BOE requests, and says so.
     max_laws: Annotated[
         int,
         Field(
             ge=1,
             le=trends.MAX_EXAMINED,
-            description="Most laws to examine in this call (one request each).",
+            description="Most laws to fetch from the BOE in this call (one request each).",
         ),
     ] = 30,
 ) -> MostAmendedLawsResult:
@@ -861,6 +868,7 @@ async def most_amended_laws(
             limit=limit,
             max_laws=max_laws,
             progress=ctx.report_progress,
+            data_store=_data_store(ctx),
         ),
         "most_amended_laws",
     )
@@ -1041,12 +1049,13 @@ async def explore_amendment_chain(
             "starting law), 'all' or 'none'."
         ),
     ] = "root",
+    # As for ``most_amended_laws``: cached and stored laws do not count, only BOE requests.
     max_laws: Annotated[
         int,
         Field(
             ge=1,
             le=amendment_chains.MAX_LAWS,
-            description="Most laws to read in this call (one request each).",
+            description="Most laws to fetch from the BOE in this call (one request each).",
         ),
     ] = amendment_chains.DEFAULT_MAX_LAWS,
 ) -> AmendmentChainResult:
@@ -1066,6 +1075,7 @@ async def explore_amendment_chain(
             details=details,
             max_laws=max_laws,
             progress=ctx.report_progress,
+            data_store=_data_store(ctx),
         ),
         "explore_amendment_chain",
     )
