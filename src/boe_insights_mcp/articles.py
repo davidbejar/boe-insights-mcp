@@ -35,6 +35,8 @@ from boe_insights_mcp.repeal import (
     RepealInputs,
     assess_repeal,
     fetch_repeal_inputs,
+    later_date_consequence,
+    signal_name,
 )
 from boe_insights_mcp.schemas import (
     ArticleCandidate,
@@ -74,6 +76,7 @@ __all__ = [
     "compare_article_versions",
     "get_article_history",
     "get_law_structure",
+    "later_repeal_caveat",
     "law_repeal_note",
     "law_state",
     "load_article",
@@ -282,11 +285,37 @@ def law_repeal_note(repeal: LawRepeal | None, on: date, state: ArticleState) -> 
     if not repeal.repealed:
         return None
     if state == "repealed":
-        return (
+        sentence = (
             f"The whole law was repealed{since}, so this article is no longer in force; the text "
             "shown is its last consolidated version."
         )
+        caveat = later_repeal_caveat(repeal, on)
+        return sentence if caveat is None else f"{sentence} {caveat}"
     return f"The whole law was repealed later{since}: this text was in force on {on.isoformat()}."
+
+
+def later_repeal_caveat(repeal: LawRepeal | None, on: date) -> str | None:
+    """A caveat for a date on or after the repeal but before the other signal's later date.
+
+    For Ley 30/1992 the note dates the repeal 2016-10-02 and the metadata 2021-04-02, and in
+    between the note says some provisions were kept in force (api-notes, "Initial note"). Which
+    ones cannot be told from the data, so the state stays ``repealed`` and only this sentence
+    warns, pointing to the initial note. ``None`` outside that window or with one date.
+    """
+    if repeal is None or not repeal.repealed or repeal.on is None:
+        return None
+    if repeal.later_on is None or repeal.later_from is None:
+        return None
+    if not repeal.on <= on < repeal.later_on:
+        return None
+    source = signal_name(repeal.later_from)
+    which_is = ", which is in the future" if repeal.later_announced else ""
+    consequence = later_date_consequence(repeal.later_from, future=repeal.later_announced)
+    return (
+        f"{source[0].upper()}{source[1:]} dates the repeal of the whole law later, on "
+        f"{repeal.later_on.isoformat()}{which_is}: {consequence} (see the law's initial note "
+        "with get_law_overview)."
+    )
 
 
 def _index_on(block: Block, on: date) -> int | None:
@@ -608,7 +637,9 @@ def _compare_repeal_note(repeal: LawRepeal | None, end: date) -> str | None:
             f" on {repeal.on.isoformat()}" if repeal.on is not None else " (the BOE gives no date)"
         )
         verb = "was repealed" if repeal.repealed else "is announced to be repealed"
-        return f"The whole law {verb}{since}; the article is no longer in force from then."
+        sentence = f"The whole law {verb}{since}; the article is no longer in force from then."
+        caveat = later_repeal_caveat(repeal, end)
+        return sentence if caveat is None else f"{sentence} {caveat}"
     return None
 
 
@@ -741,6 +772,10 @@ def _structure_notes(
             f"The whole law was repealed{since}, so none of these entries is in force; the "
             "table shows its last consolidated text."
         )
+        # "None of these entries is in force" is exactly what a later date from the other signal
+        # puts in doubt, so the structure gets the same caveat as the article tools.
+        if (caveat := later_repeal_caveat(repeal, on)) is not None:
+            notes.append(caveat)
     elif (sentence := law_repeal_note(repeal, on, "in_force")) is not None:
         notes.append(sentence)
     return notes

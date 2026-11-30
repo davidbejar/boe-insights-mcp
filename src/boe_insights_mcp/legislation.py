@@ -34,7 +34,12 @@ from boe_insights_mcp.models import (
 )
 from boe_insights_mcp.query import SortField, build_search_query
 from boe_insights_mcp.references import ParsedReference, fold, parse_reference
-from boe_insights_mcp.repeal import whole_law_repeal
+from boe_insights_mcp.repeal import (
+    RepealSignal,
+    later_date_consequence,
+    signal_name,
+    whole_law_repeal,
+)
 from boe_insights_mcp.schemas import (
     AmendmentGroup,
     AmendmentHistoryResult,
@@ -192,9 +197,11 @@ def derive_status(
     that note gives (``versions.repeal_date``; read from ``repeal_note`` itself when omitted).
     Precedence: annulled, repealed (the flag or the note, in effect today), validity exhausted,
     not yet in force, partially repealed, in force. A repeal dated after ``today`` is only
-    announced: the status is then the one the other rules give, and the note says so. The BOE's
-    repeal flag marks only whole-law repeals, so a law that later norms repeal in part (or in
-    full, without the flag) is reported as ``partially_repealed`` rather than ``in_force``.
+    announced: the status is then the one the other rules give, and the note says so. When the
+    flag's date and the note's differ, the earlier one decides and the note names both with
+    their sources. The BOE's repeal flag marks only whole-law repeals, so a law that later norms
+    repeal in part (or in full, without the flag) is reported as ``partially_repealed`` rather
+    than ``in_force``.
     """
     # Order encodes how strong each signal is. The two BOE flags are authoritative, so they come
     # first and an annulled or repealed law is never reported as "not yet in force". The repeal
@@ -218,6 +225,10 @@ def derive_status(
         note_on=repeal_on,
         today=today,
     )
+    if repeal.in_effect and repeal.on is not None and repeal.later_on is not None:
+        return "repealed", _two_dates_note(
+            repeal.on, repeal.later_on, repeal.later_from or "flag", future=repeal.later_announced
+        )
     if repeal.in_effect and metadata.repealed:
         when = f" on {metadata.repealed_on.isoformat()}" if metadata.repealed_on else ""
         return "repealed", f"The BOE flags this law as repealed{when}."
@@ -228,12 +239,38 @@ def derive_status(
             f'("{_first_sentence(repeal_note)}"), even though the BOE metadata flag is not set.',
         )
     status, note = _status_without_repeal(metadata, today, repeal_references)
-    if repeal.announced and repeal.on is not None:
+    if repeal.announced and repeal.on is not None and repeal.later_on is not None:
+        # Both dates are in the future: the earlier one is the announced date, as with one date,
+        # and the other is named so that the two signals are not silently merged.
+        earlier_from: RepealSignal = "note" if repeal.later_from == "flag" else "flag"
+        note += (
+            f" A repeal of the whole law is announced for {repeal.on.isoformat()} "
+            f"({signal_name(earlier_from)}), which is in the future; "
+            f"{signal_name(repeal.later_from or 'flag')} dates it {repeal.later_on.isoformat()}."
+        )
+    elif repeal.announced and repeal.on is not None:
         note += (
             f" A repeal of the whole law is announced for {repeal.on.isoformat()}, which is in "
             "the future."
         )
     return status, note
+
+
+def _two_dates_note(on: date, later_on: date, later_from: RepealSignal, *, future: bool) -> str:
+    """The status note of a repeal in effect since ``on`` whose other signal gives ``later_on``.
+
+    The earlier date is when the repeal took effect (``repeal.whole_law_repeal``); the later one
+    is named with its source and what it may mean, in the future tense when ``future``. For Ley
+    30/1992 the note gives 2016-10-02 and the metadata 2021-04-02 (api-notes, "Initial note").
+    """
+    earlier_from: RepealSignal = "note" if later_from == "flag" else "flag"
+    which_is = ", which is in the future" if future else ""
+    later_source = signal_name(later_from)
+    return (
+        f"Repealed with effect from {on.isoformat()} ({signal_name(earlier_from)}). "
+        f"{later_source[0].upper()}{later_source[1:]} dates the repeal {later_on.isoformat()}"
+        f"{which_is}: {later_date_consequence(later_from, future=future)}; see initial_note."
+    )
 
 
 def _status_without_repeal(
@@ -796,6 +833,13 @@ async def get_law_overview(
         status_note=note,
         # An announced repeal has not happened yet: its date is in the status note only.
         repealed_on=None if repeal.announced else repeal.on,
+        # Only a later date from the metadata flag is a completion date: for Ley 30/1992 it is
+        # the end of the provisions kept in force (api-notes, "Initial note"). A later note date
+        # (never seen) is a disagreement about when the repeal took effect, so it stays in the
+        # status note.
+        repeal_completed_on=(
+            repeal.later_on if not repeal.announced and repeal.later_from == "flag" else None
+        ),
         initial_note=_initial_note_text(data.note),
         consolidation_state=(
             metadata.consolidation_state.text if metadata.consolidation_state else None

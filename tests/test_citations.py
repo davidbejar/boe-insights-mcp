@@ -482,6 +482,38 @@ async def test_a_date_before_the_repeal_finds_the_law_in_force(
     assert check.note is not None and "repealed later" in check.note
 
 
+async def test_a_date_between_the_two_repeal_dates_is_not_in_force_with_a_caveat(
+    client: BoeClient, mocks: Mocks
+) -> None:
+    # The note dates the repeal 2016-10-02, the metadata 2021-04-02: the status stays as the
+    # earlier date gives it, and the note says that some provisions may have stayed in force.
+    ley_30(mocks)
+
+    result = await verify(client, request("artículo 1", law=LEY_30, as_of=date(2018, 1, 1)))
+
+    check = result.results[0]
+    assert (check.status, check.state, check.law_repealed) == ("not_in_force", "repealed", True)
+    assert check.note is not None
+    assert check.note.endswith(
+        "The BOE's metadata dates the repeal of the whole law later, on 2021-04-02: some "
+        "provisions may have stayed in force until then (see the law's initial note with "
+        "get_law_overview)."
+    )
+
+
+@pytest.mark.parametrize("as_of", [date(2015, 6, 1), date(2023, 1, 1), None])
+async def test_dates_outside_the_two_repeal_dates_have_no_caveat(
+    client: BoeClient, mocks: Mocks, as_of: date | None
+) -> None:
+    ley_30(mocks)
+
+    result = await verify(client, request("artículo 1", law=LEY_30, as_of=as_of))
+
+    check = result.results[0]
+    assert check.note is not None
+    assert "metadata dates the repeal" not in check.note
+
+
 # --- the article wording -----------------------------------------------------------------------
 
 

@@ -267,6 +267,34 @@ def test_entries_that_all_share_a_state_are_described_once_in_the_note() -> None
     assert notes == ["Every entry is repealed on 2020-01-01."]
 
 
+def test_a_date_between_the_two_repeal_dates_adds_the_caveat_to_the_structure_note() -> None:
+    # Ley 30/1992's shape: the note dates the repeal 2016-10-02, the metadata 2021-04-02.
+    repeal = LawRepeal(
+        repealed=True,
+        on=date(2016, 10, 2),
+        announced=False,
+        unchecked=(),
+        later_on=date(2021, 4, 2),
+        later_from="flag",
+    )
+
+    inside = _structure_notes(
+        [entry("in_force")], repeal, date(2018, 1, 1), as_of_given=True, effective_from=None
+    )
+    after = _structure_notes(
+        [entry("in_force")], repeal, date(2021, 4, 2), as_of_given=True, effective_from=None
+    )
+
+    assert inside == [
+        "The whole law was repealed on 2016-10-02, so none of these entries is in force; the "
+        "table shows its last consolidated text.",
+        "The BOE's metadata dates the repeal of the whole law later, on 2021-04-02: some "
+        "provisions may have stayed in force until then (see the law's initial note with "
+        "get_law_overview).",
+    ]
+    assert len(after) == 1
+
+
 def test_uniform_state_is_found_only_when_all_entries_agree_and_none_is_in_force() -> None:
     assert _uniform_state([entry("repealed"), entry("repealed")]) == "repealed"
     assert _uniform_state([entry("repealed"), entry("in_force")]) is None

@@ -1162,6 +1162,106 @@ async def test_compare_mentions_a_repeal_on_or_before_to_date(
     assert (after.law_repealed, after.law_repealed_on) == (True, date(2016, 10, 2))
 
 
+# --- whole-law repeal: a later metadata date ----------------------------------------------------
+#
+# Ley 30/1992: the note dates the repeal 2016-10-02, the metadata 2021-04-02 (the end of the
+# provisions the note says were kept in force). Between the two the state stays "repealed" (we
+# cannot tell which articles were kept), but the note says that some may still have applied.
+
+LATER_METADATA_CAVEAT = (
+    "The BOE's metadata dates the repeal of the whole law later, on 2021-04-02: some provisions "
+    "may have stayed in force until then (see the law's initial note with get_law_overview)."
+)
+
+
+@pytest.mark.parametrize("as_of", [date(2016, 10, 2), date(2018, 1, 1), date(2021, 4, 1)])
+async def test_read_article_between_the_two_repeal_dates_adds_the_caveat(
+    client: BoeClient, ley_30: LawText, as_of: date
+) -> None:
+    result = await read_article(client, LEY_30, "1", as_of=as_of, now=NOW)
+
+    assert (result.state, result.law_repealed, result.law_repealed_on) == (
+        "repealed",
+        True,
+        date(2016, 10, 2),
+    )
+    assert result.note is not None
+    assert "whole law was repealed on 2016-10-02" in result.note
+    assert result.note.endswith(LATER_METADATA_CAVEAT)
+
+
+@pytest.mark.parametrize("as_of", [date(2015, 6, 1), date(2021, 4, 2), date(2023, 1, 1)])
+async def test_read_article_outside_the_window_has_no_caveat(
+    client: BoeClient, ley_30: LawText, as_of: date
+) -> None:
+    result = await read_article(client, LEY_30, "1", as_of=as_of, now=NOW)
+
+    assert result.note is not None
+    assert "metadata dates the repeal" not in result.note
+
+
+async def test_read_article_of_a_law_with_one_repeal_signal_has_no_caveat(
+    client: BoeClient, lopd: LawText
+) -> None:
+    result = await read_article(client, LOPD, block_id="a1", as_of=date(2019, 1, 1), now=NOW)
+
+    assert result.state == "repealed"
+    assert result.note is not None
+    assert "dates the repeal" not in result.note
+
+
+async def test_a_later_metadata_date_in_the_future_is_not_described_as_past(
+    client: BoeClient, ley_30: LawText, load_fixture: Loader
+) -> None:
+    flagged = load_fixture("metadatos_repealed_ley30_1992.json").replace(b"20210402", b"20270101")
+    ley_30.metadata.mock(return_value=httpx.Response(200, content=flagged))
+
+    result = await read_article(client, LEY_30, "1", today=TODAY, now=NOW)
+
+    assert (result.state, result.law_repealed_on) == ("repealed", date(2016, 10, 2))
+    assert result.note is not None
+    assert result.note.endswith(
+        "The BOE's metadata dates the repeal of the whole law later, on 2027-01-01, which is in "
+        "the future: some provisions may remain in force until then (see the law's initial note "
+        "with get_law_overview)."
+    )
+
+
+async def test_history_between_the_two_repeal_dates_adds_the_caveat(
+    client: BoeClient, ley_30: LawText
+) -> None:
+    inside = await get_article_history(client, LEY_30, "1", today=date(2018, 1, 1), now=NOW)
+    after = await get_article_history(client, LEY_30, "1", today=TODAY, now=NOW)
+
+    assert inside.current_state == "repealed"
+    # Seen from 2018-01-01 the metadata date is still to come.
+    assert inside.note is not None
+    assert inside.note.endswith(
+        "The BOE's metadata dates the repeal of the whole law later, on 2021-04-02, which is in "
+        "the future: some provisions may remain in force until then (see the law's initial note "
+        "with get_law_overview)."
+    )
+    assert after.note is not None and "metadata dates the repeal" not in after.note
+
+
+async def test_compare_up_to_a_date_between_the_two_repeal_dates_adds_the_caveat(
+    client: BoeClient, ley_30: LawText
+) -> None:
+    inside = await compare_article_versions(
+        client, LEY_30, "1", date(2000, 1, 1), date(2020, 1, 1), now=NOW
+    )
+    before = await compare_article_versions(
+        client, LEY_30, "1", date(2000, 1, 1), date(2016, 10, 1), now=NOW
+    )
+    after = await compare_article_versions(
+        client, LEY_30, "1", date(2000, 1, 1), date(2023, 1, 1), now=NOW
+    )
+
+    assert inside.note is not None and inside.note.endswith(LATER_METADATA_CAVEAT)
+    assert before.note is not None and "metadata dates the repeal" not in before.note
+    assert after.note is not None and "metadata dates the repeal" not in after.note
+
+
 # --- block_id and the selector ------------------------------------------------------------------
 
 
