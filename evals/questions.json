@@ -555,7 +555,7 @@
     {
       "id": "structure-ce-art56-titulo",
       "category": "structure",
-      "question": "In which Title of the Spanish Constitution (Constitución Española) (consolidated text as of 1 January 2026) is article 56 found? Give only the Title number in Arabic digits on the ANSWER line.",
+      "question": "In which Title of the Spanish Constitution (Constitución Española, consolidated text as of 1 January 2026) is article 56 found? Give only the Title number in Arabic digits on the ANSWER line.",
       "expected": [
         "2"
       ],

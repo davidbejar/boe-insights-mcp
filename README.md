@@ -524,7 +524,7 @@ Basado en datos de la Agencia Estatal Boletín Oficial del Estado ([www.boe.es](
 - [x] 6. Remote mode: Streamable HTTP, GitHub sign-in with an allow-list, a call limit per caller, a container image, and the documentation site
 - [x] 7. Release 0.1.0: publication on PyPI, with the container image and the documentation site
 - [x] Release 0.1.1: listing in the MCP Registry
-- [ ] Evaluation suite
+- [x] Evaluation suite
 - [ ] Move the documentation site from Material for MkDocs to Zensical before Material's end of life in May 2027
 
 ## Development
@@ -542,6 +542,16 @@ NO_MKDOCS_2_WARNING=1 uv run mkdocs build --strict  # the same build the checks 
 Live tests hit the real BOE API; run them sparingly. Logic is written tests first, and unit tests never touch the network: they use [respx](https://lundberg.github.io/respx/) with real API responses recorded in `tests/fixtures/boe/`. Verified API behaviour is documented in [`docs/api-notes.md`](docs/api-notes.md).
 
 The site's reference pages are generated from the server itself. Their Spanish tool summaries are written by hand in `docs_build/summaries.es.toml`; when a tool's English text changes, re-read its Spanish summary and then refresh its hash with `uv run python -m docs_build --refresh tools.NAME` (`--hash tools.NAME` only prints the current one).
+
+### Evaluation suite
+
+The suite in `evals/` measures whether a model that uses only this server's tools reaches correct answers, passes on the BOE attribution, labels consolidated text as informational and quotes legal text word for word. It replays recorded BOE responses, so a run never contacts the BOE. A run calls the Anthropic API and costs money, so it only starts with an explicit `--yes` and stops at a budget (`--max-usd`). To see the plan without sending anything to a model:
+
+```bash
+uv run --group evals python -m evals.run --model claude-haiku-5-5 --dry-run
+```
+
+Everything else (recording, grading, comparing runs, limits) is in [`evals/README.md`](https://github.com/davidbejar/boe-insights-mcp/blob/main/evals/README.md).
 
 ### Publishing the site
 

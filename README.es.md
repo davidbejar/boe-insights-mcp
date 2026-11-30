@@ -525,7 +525,7 @@ Basado en datos de la Agencia Estatal Boletín Oficial del Estado ([www.boe.es](
 - [x] 6. Modo remoto: Streamable HTTP, inicio de sesión con GitHub con lista de acceso, límite de llamadas por usuario, imagen de contenedor y sitio de documentación
 - [x] 7. Versión 0.1.0: publicación en PyPI, con la imagen de contenedor y el sitio de documentación
 - [x] Versión 0.1.1: inclusión en el MCP Registry
-- [ ] Batería de evaluación
+- [x] Batería de evaluación
 - [ ] Pasar el sitio de documentación de Material for MkDocs a Zensical antes del fin de vida de Material, en mayo de 2027
 
 ## Desarrollo
@@ -543,6 +543,16 @@ NO_MKDOCS_2_WARNING=1 uv run mkdocs build --strict  # la misma compilación que 
 Las pruebas en vivo (`-m live`) consultan la API real del BOE: úsalas con moderación. La lógica se desarrolla escribiendo primero las pruebas, y las pruebas unitarias nunca acceden a la red: usan [respx](https://lundberg.github.io/respx/) con respuestas reales de la API grabadas en `tests/fixtures/boe/`. El comportamiento verificado de la API está documentado en [`docs/api-notes.md`](docs/api-notes.md).
 
 Las páginas de referencia del sitio se generan a partir del propio servidor. Sus resúmenes en español de las herramientas se escriben a mano en `docs_build/summaries.es.toml`; cuando cambia el texto en inglés de una herramienta, vuelve a leer su resumen en español y después actualiza su hash con `uv run python -m docs_build --refresh tools.NAME` (`--hash tools.NAME` solo muestra el actual).
+
+### Batería de evaluación
+
+La batería de `evals/` mide si un modelo que usa solo las herramientas de este servidor llega a respuestas correctas, mantiene la atribución al BOE, indica que el texto consolidado es meramente informativo y cita los textos legales palabra por palabra. Reproduce respuestas del BOE grabadas, así que una ejecución nunca contacta con el BOE. Cada ejecución llama a la API de Anthropic y cuesta dinero, por lo que solo arranca con un `--yes` explícito y se detiene al llegar a un presupuesto (`--max-usd`). Para ver el plan sin enviar nada a ningún modelo:
+
+```bash
+uv run --group evals python -m evals.run --model claude-haiku-5-5 --dry-run
+```
+
+Todo lo demás (grabación, evaluación, comparación de ejecuciones, límites) está en [`evals/README.md`](https://github.com/davidbejar/boe-insights-mcp/blob/main/evals/README.md), que está en inglés.
 
 ### Publicar el sitio
 
