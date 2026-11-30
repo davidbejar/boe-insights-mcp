@@ -84,8 +84,14 @@ def whole_law_repeal(
     for almost every article. The later date is kept as ``later_on`` (with its source) so that
     the tools can report it, but only when both dates are real signals: the metadata date with
     the flag set, and the note date read from the note's wording. A note date that is only the
-    version's start date is used when no metadata date exists, and never paired. A repeal dated
-    after ``today`` is announced, not in effect.
+    version's start date is used when no metadata date exists, and never paired; when a metadata
+    date exists it wins over such a start date. That start date is a stand-in, and the one seen
+    to be wrong is the publication-date fallback of a note version with an empty
+    ``fecha_vigencia`` (Ley 30/1992: 2015-10-02, a year before the repeal took effect). Among
+    the notes that gave no worded date (the 5 with none in words, plus Ley 6/1997 before its
+    "con efectos desde el" was read), the version's start date equalled the metadata date in 6
+    of 6 laws (api-notes, "Initial note"), so the rule costs nothing there. A repeal dated after
+    ``today`` is announced, not in effect.
     """
     signalled = flagged or note_version is not None
     # A note date without a repeal note is not a signal (the caller may pass the date of a note
@@ -93,9 +99,16 @@ def whole_law_repeal(
     note_date = note_on if note_version is not None else None
     # ``on``: the earliest date given, as before two dates were reported, except that a note
     # date that is only the version's start date (``worded`` false) gives way to a metadata date.
-    # For Ley 30/1992 without the wording that stand-in would be 2015-10-02, the publication of
-    # the repealing law, while the metadata says 2021-04-02. An unflagged metadata date still
-    # takes part here, as it always has; only the pairing below requires the flag.
+    # Evidence (api-notes, "Initial note", probe of 2026-11-30): the start date is not wrong in
+    # general. Of the 6 laws whose note gave no date the parser then read, all 6 have a start date
+    # equal to the metadata date. The stand-in seen to be wrong is the fallback of a version with
+    # an empty ``fecha_vigencia``: that is its publication date, so for Ley 30/1992 without the
+    # wording it would be 2015-10-02 (the repealing law's publication) against the metadata's
+    # 2021-04-02. The metadata date wins in every case because it is the BOE's explicit repeal
+    # date; where the two were seen to differ the note was worded (Ley 11/2007) and is not a
+    # stand-in. This is a deliberate rule, not a finding that start dates are unreliable. An
+    # unflagged metadata date still takes part here, as it always has; only the pairing below
+    # requires the flag.
     candidates = [d for d in (flag_on, note_date.on if note_date else None) if d is not None]
     if note_date is not None and not note_date.worded and flag_on is not None:
         candidates = [flag_on]

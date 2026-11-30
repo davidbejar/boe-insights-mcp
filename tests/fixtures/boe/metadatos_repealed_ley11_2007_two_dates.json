@@ -1,0 +1,41 @@
+{
+    "status": {
+        "code": "200",
+        "text": "ok"
+    },
+    "data": [
+        {
+            "fecha_actualizacion": "20251219T112014Z",
+            "identificador": "BOE-A-2007-12352",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "7723",
+                "texto": "Jefatura del Estado"
+            },
+            "rango": {
+                "codigo": "1300",
+                "texto": "Ley"
+            },
+            "fecha_disposicion": "20070622",
+            "numero_oficial": "11\/2007",
+            "titulo": "Ley 11\/2007, de 22 de junio, de acceso electr\u00f3nico de los ciudadanos a los Servicios P\u00fablicos.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20070623",
+            "diario_numero": "150",
+            "fecha_vigencia": "20070624",
+            "estatus_derogacion": "S",
+            "fecha_derogacion": "20210402",
+            "estatus_anulacion": "N",
+            "vigencia_agotada": "S",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/l\/2007\/06\/22\/11",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2007-12352"
+        }
+    ]
+}

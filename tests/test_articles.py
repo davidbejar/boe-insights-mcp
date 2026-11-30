@@ -1296,6 +1296,76 @@ async def test_compare_adds_the_caveat_when_the_range_overlaps_the_window(
     assert result.note.endswith(LATER_METADATA_CAVEAT) is caveat
 
 
+# The comparison's own repeal sentence. Outside the window it states the repeal; inside, where the
+# caveat contradicts a flat statement, it reports it with its source, like read_article does.
+COMPARE_STATED_REPEAL = (
+    "The whole law was repealed on 2016-10-02; the article is no longer in force from then."
+)
+COMPARE_REPORTED_REPEAL = (
+    "The BOE's initial note dates the repeal of the whole law 2016-10-02; the article is "
+    "reported as no longer in force from then."
+)
+
+
+@pytest.mark.parametrize(
+    ("from_date", "to_date"),
+    [
+        pytest.param(date(2015, 1, 1), date(2022, 1, 1), id="spans-the-window"),
+        pytest.param(date(2015, 1, 1), date(2018, 1, 1), id="overlaps-its-start"),
+        pytest.param(date(2018, 1, 1), date(2023, 1, 1), id="overlaps-its-end"),
+        pytest.param(date(2018, 1, 1), date(2019, 1, 1), id="inside-it"),
+    ],
+)
+async def test_compare_reports_the_repeal_with_its_source_inside_the_window(
+    client: BoeClient, ley_30: LawText, from_date: date, to_date: date
+) -> None:
+    result = await compare_article_versions(client, LEY_30, "1", from_date, to_date, now=NOW)
+
+    assert result.note is not None
+    assert f"{COMPARE_REPORTED_REPEAL} {LATER_METADATA_CAVEAT}" in result.note
+    assert "The whole law was repealed" not in result.note
+
+
+@pytest.mark.parametrize(
+    ("from_date", "to_date"),
+    [
+        pytest.param(date(2021, 4, 2), date(2023, 1, 1), id="starts-at-its-end"),
+        pytest.param(date(2022, 1, 1), date(2023, 1, 1), id="after-it"),
+    ],
+)
+async def test_compare_outside_the_window_keeps_the_stated_repeal_sentence(
+    client: BoeClient, ley_30: LawText, from_date: date, to_date: date
+) -> None:
+    result = await compare_article_versions(client, LEY_30, "1", from_date, to_date, now=NOW)
+
+    assert result.note is not None
+    assert COMPARE_STATED_REPEAL in result.note
+    assert "dates the repeal" not in result.note
+
+
+async def test_compare_in_the_window_reports_a_later_note_date_with_its_source(
+    client: BoeClient, ley_30: LawText, load_fixture: Loader
+) -> None:
+    # The earlier date is now the metadata's (2021-04-02) and the note's is the later one.
+    note = load_fixture("texto_bloque_no_ley30_1992_two_versions_empty_vigencia.xml").replace(
+        b"2 de octubre de 2016", b"2 de octubre de 2022"
+    )
+    ley_30.note.mock(
+        return_value=httpx.Response(200, content=note, headers={"Content-Type": "application/xml"})
+    )
+
+    result = await compare_article_versions(
+        client, LEY_30, "1", date(2021, 1, 1), date(2022, 1, 1), now=NOW
+    )
+
+    assert result.note is not None
+    assert result.note.endswith(
+        "The BOE's metadata dates the repeal of the whole law 2021-04-02; the article is "
+        "reported as no longer in force from then. The BOE's initial note gives a later repeal "
+        "date for the whole law, 2022-10-02 (see the law's initial note with get_law_overview)."
+    )
+
+
 async def test_a_later_note_date_is_reported_with_its_source_and_nothing_more(
     client: BoeClient, ley_30: LawText, load_fixture: Loader
 ) -> None:

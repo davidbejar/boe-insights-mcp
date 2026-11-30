@@ -1103,6 +1103,114 @@ async def test_overview_of_ley_30_1992_reports_both_repeal_dates_named(
     assert "hasta el 2 de abril de 2021" in overview.initial_note
 
 
+# --- Real laws, one per shape of repeal note (api-notes, "Initial note", probe of 2026-11-30) ---
+#
+# Each pair is the recorded /metadatos and bloque/no of one law, so these pin the rules on what
+# the BOE sends rather than on a hand-made note.
+
+LEY_11_2007 = "BOE-A-2007-12352"
+LEY_6_1997 = "BOE-A-1997-7878"
+LEY_24_1998 = "BOE-A-1998-16713"
+
+
+async def test_overview_of_ley_11_2007_reports_two_dates_like_ley_30_1992(
+    client: BoeClient, router: respx.MockRouter, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    # A second real law with the two-date case, from the same provision of Ley 39/2015: the note
+    # says "con efectos de 2 de octubre de 2016" (in both of its versions) and, in the second
+    # version, that provisions were kept in force "a partir del día 2 de abril de 2021"; the
+    # metadata says 20210402.
+    mock_law(
+        router,
+        json_response,
+        load_fixture,
+        LEY_11_2007,
+        "metadatos_repealed_ley11_2007_two_dates.json",
+        note="texto_bloque_no_ley11_2007_repealed_with_tengase.xml",
+    )
+
+    overview = await get_law_overview(client, LEY_11_2007, today=date(2026, 11, 30), now=NOW)
+
+    assert overview.status == "repealed"
+    assert overview.repealed_on == date(2016, 10, 2)
+    assert overview.repeal_completed_on == date(2021, 4, 2)
+    assert overview.status_note == (
+        "Repealed with effect from 2016-10-02 (the BOE's initial note). The BOE's metadata "
+        "dates the repeal 2021-04-02: some provisions may have stayed in force until then; "
+        "see initial_note."
+    )
+
+
+async def test_overview_of_ley_6_1997_reads_its_con_efectos_desde_el_date(
+    client: BoeClient, router: respx.MockRouter, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    # "Norma derogada, con efectos desde el 2 de octubre de 2016, por ...": the date is worded,
+    # equals the metadata date (20161002), so there is one date and no second one.
+    mock_law(
+        router,
+        json_response,
+        load_fixture,
+        LEY_6_1997,
+        "metadatos_repealed_ley6_1997.json",
+        note="texto_bloque_no_ley6_1997_repealed_con_efectos_desde.xml",
+    )
+
+    overview = await get_law_overview(client, LEY_6_1997, today=date(2026, 11, 30), now=NOW)
+
+    assert overview.status == "repealed"
+    assert (overview.repealed_on, overview.repeal_completed_on) == (date(2016, 10, 2), None)
+    assert overview.initial_note is not None
+    assert "con efectos desde el 2 de octubre de 2016" in overview.initial_note
+    assert overview.status_note == "The BOE flags this law as repealed on 2016-10-02."
+
+
+async def test_overview_reads_con_efectos_desde_el_rather_than_the_version_start(
+    client: BoeClient, router: respx.MockRouter, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    # The real Ley 6/1997 note, but with no metadata flag and its version starting a year before
+    # the wording's date: only the wording can give 2016-10-02, the start date would give 2015.
+    metadata = load_fixture("metadatos_repealed_ley6_1997.json")
+    metadata = metadata.replace(b'"estatus_derogacion": "S"', b'"estatus_derogacion": "N"')
+    metadata = metadata.replace(b'"fecha_derogacion": "20161002",', b'"fecha_derogacion": "",')
+    note = load_fixture("texto_bloque_no_ley6_1997_repealed_con_efectos_desde.xml").replace(
+        b'fecha_vigencia="20161002"', b'fecha_vigencia="20151002"'
+    )
+    assert b"20151002" in note and b'"N"' in metadata
+    router.get(f"{SEARCH_URL}/id/{LEY_6_1997}/metadatos").mock(return_value=json_response(metadata))
+    router.get(f"{SEARCH_URL}/id/{LEY_6_1997}/analisis").mock(
+        return_value=json_response(load_fixture("analisis_ley40_2015.json"))
+    )
+    router.get(f"{SEARCH_URL}/id/{LEY_6_1997}/texto/bloque/no").mock(
+        return_value=httpx.Response(200, content=note, headers={"Content-Type": "application/xml"})
+    )
+
+    overview = await get_law_overview(client, LEY_6_1997, today=date(2026, 11, 30), now=NOW)
+
+    assert overview.status == "repealed"
+    assert (overview.repealed_on, overview.repeal_completed_on) == (date(2016, 10, 2), None)
+
+
+async def test_overview_of_ley_24_1998_takes_its_date_from_the_flag_when_the_note_has_none(
+    client: BoeClient, router: respx.MockRouter, json_response: JsonResponse, load_fixture: Loader
+) -> None:
+    # "Norma derogada por la disposición derogatoria única de la Ley 43/2010": no date in words.
+    # The version starts 2011-01-01, equal to the flag, which is the one date reported.
+    mock_law(
+        router,
+        json_response,
+        load_fixture,
+        LEY_24_1998,
+        "metadatos_repealed_ley24_1998.json",
+        note="texto_bloque_no_ley24_1998_repealed_no_date_in_words.xml",
+    )
+
+    overview = await get_law_overview(client, LEY_24_1998, today=date(2026, 11, 30), now=NOW)
+
+    assert overview.status == "repealed"
+    assert (overview.repealed_on, overview.repeal_completed_on) == (date(2011, 1, 1), None)
+    assert overview.status_note == "The BOE flags this law as repealed on 2011-01-01."
+
+
 async def test_overview_with_a_future_metadata_date_and_a_past_note_date(
     client: BoeClient, router: respx.MockRouter, load_fixture: Loader
 ) -> None:

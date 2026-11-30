@@ -77,7 +77,6 @@ __all__ = [
     "compare_article_versions",
     "get_article_history",
     "get_law_structure",
-    "later_repeal_caveat",
     "law_repeal_note",
     "law_state",
     "load_article",
@@ -337,23 +336,15 @@ def _reported_repeal(window: _Window) -> str:
     )
 
 
-def later_repeal_caveat(
-    repeal: LawRepeal | None, on: date, *, until: date | None = None
-) -> str | None:
-    """A caveat for a date (or a range up to ``until``) that falls between the two repeal dates.
+def _caveat(window: _Window) -> str:
+    """The caveat for a date, or a compared range, that falls between the two repeal dates.
 
     For Ley 30/1992 the note dates the repeal 2016-10-02 and the metadata 2021-04-02, and in
     between the note says some provisions were kept in force (api-notes, "Initial note"). Which
     ones cannot be told from the data, so the state stays ``repealed`` and only this sentence
     warns, pointing to the initial note. A later note date (never seen) is only reported with its
-    source. ``None`` outside that window or with one date.
+    source.
     """
-    window = _later_window(repeal, on, until if until is not None else on)
-    return None if window is None else _caveat(window)
-
-
-def _caveat(window: _Window) -> str:
-    """The caveat sentence for a repeal with two dates (see :func:`later_repeal_caveat`)."""
     which_is = ", which is in the future" if window.later_announced else ""
     if window.later_from == "note":
         return (
@@ -686,12 +677,19 @@ def _compare_repeal_note(repeal: LawRepeal | None, start: date, end: date) -> st
         since = (
             f" on {repeal.on.isoformat()}" if repeal.on is not None else " (the BOE gives no date)"
         )
-        verb = "was repealed" if repeal.repealed else "is announced to be repealed"
-        sentence = f"The whole law {verb}{since}; the article is no longer in force from then."
         # The whole compared range, not only its end: a range that spans the window (2015 to
         # 2022 for Ley 30/1992) is as concerned as one that ends inside it.
-        caveat = later_repeal_caveat(repeal, start, until=end)
-        return sentence if caveat is None else f"{sentence} {caveat}"
+        window = _later_window(repeal, start, end)
+        if window is not None:
+            # As in ``law_repeal_note``: where the BOE's two dates disagree about the range, the
+            # repeal is reported with its source, which the caveat after it would otherwise
+            # contradict. Outside the window the sentence below stays as it was.
+            return (
+                f"{_reported_repeal(window)}; the article is reported as no longer in force "
+                f"from then. {_caveat(window)}"
+            )
+        verb = "was repealed" if repeal.repealed else "is announced to be repealed"
+        return f"The whole law {verb}{since}; the article is no longer in force from then."
     return None
 
 

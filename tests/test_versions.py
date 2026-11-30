@@ -1267,6 +1267,7 @@ def test_a_quoted_paragraph_alone_does_not_make_live_text_repealed() -> None:
         ("texto_bloque_no_lopd1999_repealed.xml", date(2018, 12, 7)),
         ("texto_bloque_no_ley22_2011_repealed.xml", date(2022, 4, 10)),
         ("texto_bloque_no_ley7_2010_repealed_transitional.xml", date(2022, 7, 9)),
+        ("texto_bloque_no_ley6_1997_repealed_con_efectos_desde.xml", date(2016, 10, 2)),
     ],
 )
 def test_repeal_date_comes_from_the_wording_of_the_note(
@@ -1330,6 +1331,65 @@ def test_repeal_date_reads_a_date_with_non_breaking_spaces_and_upper_case_month(
 
     assert versions_module.repeal_date(make_block(version)) == RepealDate(
         date(2018, 12, 7), worded=True
+    )
+
+
+# The first paragraph of the real initial note of Ley 6/1997 (BOE-A-1997-7878), as parsed: the
+# date is introduced by "con efectos desde el", not "con efectos de" (api-notes, "Initial note").
+LEY_6_1997_FIRST_PARAGRAPH = (
+    "Norma derogada, con efectos desde el 2 de octubre de 2016, por la disposición derogatoria "
+    "única.c) de la Ley 40/2015, de 1 de octubre. Ref. BOE-A-2015-10566#ddunica."
+)
+
+
+def test_repeal_date_reads_con_efectos_desde_el_from_the_real_ley_6_1997_note() -> None:
+    # The version starts on another day, so only the wording can give 2016-10-02.
+    version = note_version(LEY_6_1997_FIRST_PARAGRAPH, effective=date(2015, 10, 2))
+
+    assert versions_module.repeal_date(make_block(version)) == RepealDate(
+        date(2016, 10, 2), worded=True
+    )
+
+
+def test_repeal_date_reads_con_efectos_desde_el_whatever_the_case_and_spacing() -> None:
+    version = note_version(f"NORMA DEROGADA, con efectos{NBSP}desde  el 2{NBSP}de Octubre de 2016.")
+
+    assert versions_module.repeal_date(make_block(version)) == RepealDate(
+        date(2016, 10, 2), worded=True
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Norma derogada, con efectos desde la entrada en vigor de la Ley 40/2015.",
+        "Norma derogada, con efectos desde el 2 de octubre.",
+        "Norma derogada, con efectos desde el día siguiente a su publicación.",
+        "Norma derogada, con efectos desde el 2 de octubre de dos mil dieciséis.",
+        "Norma derogada, con efectos desde el 31 de abril de 2016.",  # impossible day
+        "Norma derogada, desde el 2 de octubre de 2016, por la ley X.",  # no "con efectos"
+        "Norma derogada, sin efectos desde el 2 de octubre de 2016.",
+    ],
+)
+def test_repeal_date_does_not_read_a_date_from_other_wordings(text: str) -> None:
+    version = note_version(text, effective=date(2018, 5, 1))
+
+    # Nothing is worded, so the version's start date stands in, marked as not worded.
+    assert versions_module.repeal_date(make_block(version)) == RepealDate(
+        date(2018, 5, 1), worded=False
+    )
+
+
+def test_repeal_date_ignores_con_efectos_desde_el_in_a_later_paragraph() -> None:
+    version = note_version(
+        "Norma derogada por la disposición derogatoria única de la Ley 43/2010.",
+        "No obstante, con efectos desde el 2 de abril de 2021, se mantienen en vigor algunos "
+        "artículos.",
+        effective=date(2011, 1, 1),
+    )
+
+    assert versions_module.repeal_date(make_block(version)) == RepealDate(
+        date(2011, 1, 1), worded=False
     )
 
 

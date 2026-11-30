@@ -52,9 +52,13 @@ _REPEAL_NOTE_PREFIX = "norma derogada"
 # "Norma derogada parcialmente" starts the same way but is not a whole-law repeal. Not seen in
 # the sample (api-notes "Initial note" lists it as a possible variant), so excluded by wording.
 _PARTIAL_NOTE_PREFIX = "norma derogada parcialmente"
-# The date of a whole-law repeal in the note's first paragraph: "con efectos de 7 de diciembre
-# de 2018" (all five wordings of api-notes "Initial note").
-_NOTE_DATE = re.compile(r"con efectos de (\d{1,2}) de ([a-z]+) de (\d{4})", re.IGNORECASE)
+# The date of a whole-law repeal in the note's first paragraph, in the two wordings seen in 13
+# repeal notes (api-notes, "Initial note"): "con efectos de 7 de diciembre de 2018" (7 notes) and
+# "con efectos desde el 2 de octubre de 2016" (Ley 6/1997, 1 note). The other 5 give no date in
+# words, and for those the version's start date stands in (see ``repeal_version_date``).
+_NOTE_DATE = re.compile(
+    r"con efectos (?:de|desde el) (\d{1,2}) de ([a-z]+) de (\d{4})", re.IGNORECASE
+)
 # Spanish month names (lower case) to month numbers; also used by ``structure`` to read dates in
 # publication notes. ``setiembre`` is an accepted older spelling.
 MONTHS = {
@@ -95,7 +99,7 @@ class RepealDate(NamedTuple):
 
     on: date
     worded: bool
-    """True when read from the note's own "con efectos de ..." wording; False when it is only
+    """True when read from the note's own "con efectos de|desde el ..." wording; False when only
     the version's start date, a stand-in that ``repeal.whole_law_repeal`` treats as weaker."""
 
 
@@ -182,9 +186,10 @@ def repeal_note(note: Block | None) -> BlockVersion | None:
 def repeal_date(note: Block | None) -> RepealDate | None:
     """When the whole-law repeal announced by an initial note takes effect, or ``None``.
 
-    The date is read from "con efectos de <d> de <mes> de <yyyy>" in the first paragraph of the
-    earliest repeal version (``worded``); failing that, it is the start date of that earliest
-    version (not ``worded``). ``None`` when the note announces no repeal or no date can be found.
+    The date is read from "con efectos de <d> de <mes> de <yyyy>" (or "con efectos desde el ...")
+    in the first paragraph of the earliest repeal version (``worded``); failing that, it is the
+    start date of that earliest version (not ``worded``). ``None`` when the note announces no
+    repeal or no date can be found.
     """
     if note is None:
         return None
@@ -211,7 +216,7 @@ def repeal_version_date(version: BlockVersion) -> RepealDate | None:
 
 
 def _wording_date(version: BlockVersion) -> date | None:
-    """The date in "con efectos de <d> de <mes> de <yyyy>" of the first paragraph, if valid."""
+    """The date after "con efectos de" or "con efectos desde el" in the first paragraph."""
     match = _NOTE_DATE.search(collapse_whitespace(version.paragraphs[0].text))
     if match is None or match.group(2).casefold() not in MONTHS:
         return None
