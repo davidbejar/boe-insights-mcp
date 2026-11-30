@@ -30,10 +30,17 @@ jobs:
         with:
           persist-credentials: false
 
+      # uv is pinned to 0.13.9, the newest version whose SHA-256 is bundled in this setup-uv
+      # release; require-checksums makes the action refuse a download it cannot verify. When
+      # raising the version, first check that the action's known-checksums.json has that version.
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.13.9"
+          require-checksums: true
           enable-cache: true
+          # Drops cached downloads uv can rebuild, so the saved cache stays small.
+          prune-cache: true
 
       - name: Install dependencies
         run: uv sync --all-groups
@@ -63,10 +70,17 @@ jobs:
         with:
           persist-credentials: false
 
+      # uv is pinned to 0.13.9, the newest version whose SHA-256 is bundled in this setup-uv
+      # release; require-checksums makes the action refuse a download it cannot verify. When
+      # raising the version, first check that the action's known-checksums.json has that version.
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.13.9"
+          require-checksums: true
           enable-cache: true
+          # Drops cached downloads uv can rebuild, so the saved cache stays small.
+          prune-cache: true
 
       # The project plus the docs group only: the strict build imports the server (through the
       # reference hook) and MkDocs with its plugins, nothing from the dev group.
@@ -78,3 +92,92 @@ jobs:
         env:
           NO_MKDOCS_2_WARNING: "1"
         run: uv run --no-sync mkdocs build --strict
+
+  image:
+    name: Container image build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # uv is pinned to 0.13.9, the newest version whose SHA-256 is bundled in this setup-uv
+      # release; require-checksums makes the action refuse a download it cannot verify. When
+      # raising the version, first check that the action's known-checksums.json has that version.
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          require-checksums: true
+          enable-cache: true
+          # Drops cached downloads uv can rebuild, so the saved cache stays small.
+          prune-cache: true
+
+      # The release path installs a prebuilt wheel from dist/ (release.yml gets it from its build
+      # job); building it here lets pull requests exercise that path under BuildKit.
+      - name: Build the wheel
+        run: uv build --wheel --out-dir dist
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Same inputs as the release build, minus the push, the second architecture (QEMU would
+      # slow every pull request) and the attestations. provenance and sbom are off because
+      # BuildKit cannot load an image that carries attestations into the local daemon, which
+      # `load: true` needs to run it below.
+      - name: Build the release-path image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: Containerfile
+          platforms: linux/amd64
+          build-args: WHEEL_STAGE=release-wheel
+          push: false
+          load: true
+          tags: boe-insights-mcp:ci
+          provenance: false
+          sbom: false
+
+      # Started like docs/run/container.md does (loopback only, locked down) and polled for up to
+      # 30 s: the image must start and answer, not just build. The container is always removed.
+      - name: Smoke test the image
+        run: |
+          docker run --detach --name boe-ci -p 127.0.0.1:8000:8000 \
+            --read-only --tmpfs /tmp --cap-drop=all --security-opt no-new-privileges \
+            -v boe-ci-data:/data boe-insights-mcp:ci
+          ok=false
+          for _ in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/health | grep -q '"ok"'; then
+              ok=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ok" != "true" ]; then
+            echo "::error::The container did not answer /health with ok within 30 s"
+            docker logs boe-ci || true
+            docker rm --force boe-ci >/dev/null 2>&1 || true
+            exit 1
+          fi
+          echo "/health answered ok"
+          docker rm --force boe-ci >/dev/null
+
+      # Removes the container even if the step above was cancelled before its own cleanup.
+      - name: Remove the container
+        if: always()
+        run: docker rm --force boe-ci >/dev/null 2>&1 || true
+
+      # The default path (the wheel is built inside the image from the working tree), so both
+      # ways of building the image stay covered. Not loaded or run: the release-path image above
+      # already proves the runtime.
+      - name: Build the source-path image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: Containerfile
+          platforms: linux/amd64
+          push: false
+          provenance: false
+          sbom: false

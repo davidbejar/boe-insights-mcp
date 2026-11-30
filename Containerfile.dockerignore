@@ -17,7 +17,9 @@
 **/*.py[cod]
 *.egg-info
 build
-dist
+# Only the prebuilt wheel may enter the context (release.yml builds the image from it).
+dist/*
+!dist/*.whl
 tests
 docs
 CLAUDE.md

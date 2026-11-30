@@ -14,9 +14,11 @@
 [![CI](https://github.com/davidbejar/boe-insights-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/davidbejar/boe-insights-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+<!-- mcp-name: io.github.davidbejar/boe-insights-mcp -->
+
 An [MCP](https://modelcontextprotocol.io) (Model Context Protocol) server that gives AI assistants such as Claude analytical tools over the open data of Spain's BOE (Boletín Oficial del Estado). Instead of one tool per API endpoint, the tools are shaped around the questions people actually ask: "is this law still in force?", "what changed in this article?", "how has legislation on X evolved?".
 
-**Status:** early development. Twenty-three tools are available today (law lookup, search, status overview and code lookup; amendment history and amendment chains; reading, comparing and tracing the history of single articles; checking citations against the text; a law's table of contents; trend analytics over the whole consolidated collection; the BOE's daily gazette; and saved searches), plus five [resources](#resources-and-prompts) and eight prompts (four, each in English and Spanish); everything else is on the [roadmap](#roadmap). Version 0.1.0 is on PyPI: run it with `uvx boe-insights-mcp`, see the [quick start](#quick-start).
+**Status:** released and usable, but still below 1.0: the tools and their outputs may change between minor versions until then. Twenty-three tools are available today (law lookup, search, status overview and code lookup; amendment history and amendment chains; reading, comparing and tracing the history of single articles; checking citations against the text; a law's table of contents; trend analytics over the whole consolidated collection; the BOE's daily gazette; and saved searches), plus five [resources](#resources-and-prompts) and eight prompts (four, each in English and Spanish); everything else is on the [roadmap](#roadmap). Version 0.1.1 is on PyPI: run it with `uvx boe-insights-mcp`, see the [quick start](#quick-start).
 
 ## What you can ask
 
@@ -412,7 +414,9 @@ The server speaks MCP over stdio, so you normally do not start it by hand: your 
 uvx boe-insights-mcp
 ```
 
-To pin an exact version, use `uvx boe-insights-mcp@0.1.0`. To try the latest unreleased code instead, run it straight from GitHub: `uvx --from git+https://github.com/davidbejar/boe-insights-mcp boe-insights-mcp`.
+The server is also listed in the official MCP Registry under the name `io.github.davidbejar/boe-insights-mcp`.
+
+To pin an exact version, use `uvx boe-insights-mcp@0.1.1`. To try the latest unreleased code instead, run it straight from GitHub: `uvx --from git+https://github.com/davidbejar/boe-insights-mcp boe-insights-mcp`.
 
 For Claude Code, for example:
 
@@ -519,7 +523,7 @@ Basado en datos de la Agencia Estatal Boletín Oficial del Estado ([www.boe.es](
 - [x] 5. MCP resources, prompts and saved searches
 - [x] 6. Remote mode: Streamable HTTP, GitHub sign-in with an allow-list, a call limit per caller, a container image, and the documentation site
 - [x] 7. Release 0.1.0: publication on PyPI, with the container image and the documentation site
-- [ ] Listing in the MCP Registry
+- [x] Release 0.1.1: listing in the MCP Registry
 - [ ] Evaluation suite
 - [ ] Move the documentation site from Material for MkDocs to Zensical before Material's end of life in May 2027
 

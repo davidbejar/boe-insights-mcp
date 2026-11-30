@@ -1,0 +1,30 @@
+# Weekly update pull requests for the digest-pinned base images and the SHA-pinned GitHub Actions.
+version: 2
+updates:
+  # Reads the literal FROM lines in the Containerfile and rewrites tag and digest together.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Dependabot names an image without its registry host but keeps the repository path, so
+      # docker.io/library/python is "library/python" and ghcr.io/astral-sh/uv is "astral-sh/uv"
+      # (dependabot-core, docker file parser: the registry goes to source, not to the name).
+      #
+      # Stay on Python 3.13 (the version the image is tested with): take patch and base-OS updates
+      # only, not 3.14 or newer.
+      - dependency-name: library/python
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+      # The uv version is raised by hand, in the Containerfile and in the three workflows (ci.yml,
+      # docs.yml, release.yml) together: the workflows' `version:` input is not something Dependabot
+      # updates, and setup-uv must bundle the checksum for the new version. A lone image bump
+      # would split the image's uv from the workflows' uv (RELEASING.md, "Raising the uv version").
+      - dependency-name: astral-sh/uv
+
+  # Keeps the full-SHA pins in .github/workflows current and updates the version comment too.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

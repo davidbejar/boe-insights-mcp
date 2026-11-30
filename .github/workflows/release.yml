@@ -1,13 +1,19 @@
-# Releases boe-insights-mcp: PyPI package, container image, GitHub release and docs site.
+# Releases boe-insights-mcp: PyPI package, container image, GitHub release, docs site and MCP
+# Registry listing.
 #
 # The only trigger is pushing a tag that matches v* (for example v0.1.0 or v0.1.0rc1). The tag
 # must equal the version in pyproject.toml with a leading "v"; the build job fails otherwise, so
-# nothing is published from a mismatched tag. See RELEASING.md for the full procedure and the
+# nothing is published from a mismatched tag; it also fails if server.json (the MCP Registry
+# manifest) carries a different version. See RELEASING.md for the full procedure and the
 # one-time setup (PyPI trusted publisher, protected `pypi` environment, GHCR visibility).
 #
 # Job order: build -> pypi (waits for a reviewer to approve the `pypi` environment) -> image,
-# github-release and site, which run in parallel. A failure after pypi leaves the package
-# published: PyPI versions can never be reused, so the fix is a new version (RELEASING.md).
+# github-release and site, which run in parallel -> registry (final releases only; it waits for
+# pypi AND image, so the MCP Registry never lists a version whose package or image is missing).
+# The image is built from the wheel the build job produced, the same file pypi uploads, and gets
+# a build provenance attestation and an SBOM. A failure after pypi leaves the package published:
+# PyPI versions can never be reused, so a bug in the published package or image needs a new
+# version; a failed registry job can be re-run or done by hand (RELEASING.md).
 #
 # Every action is pinned to a full commit SHA, GitHub-owned ones included; the version is in the
 # trailing comment. This is the release path, so a moved tag must not be able to change what runs.
@@ -41,9 +47,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # uv is pinned to 0.13.9, the newest version whose SHA-256 is bundled in this setup-uv
+      # release; require-checksums makes the action refuse a download it cannot verify. When
+      # raising the version, first check that the action's known-checksums.json has that version.
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.13.9"
+          require-checksums: true
           enable-cache: false
 
       # Releases come from reviewed code only: a tag on a feature-branch commit (or a commit
@@ -100,11 +111,37 @@ jobs:
               out.write(f"prerelease={'true' if prerelease else 'false'}\n")
           PY
 
+      # Checked here, before anything is published, because the MCP Registry refuses to change a
+      # version entry once it exists: a wrong server.json found only in the last job would burn
+      # the version. The registry job repeats this cheap check on its own checkout. jq -e exits
+      # non-zero unless the expression is true; it requires at least one package so that an empty
+      # list cannot pass, and every package version must match, not just the first.
+      - name: Check server.json against the release version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if ! jq -e --arg v "$VERSION" '.version == $v and (.packages | length > 0) and all(.packages[]; .version == $v)' server.json >/dev/null; then
+            echo "::error::server.json version and every packages[].version must equal $VERSION"
+            exit 1
+          fi
+
       - name: Build sdist and wheel
         run: uv build
 
       - name: Check package metadata
         run: uvx twine check --strict dist/*
+
+      # The wheel's METADATA is the exact text PyPI will serve as the description, and the MCP
+      # Registry's ownership check reads the marker from it. Catch a missing marker here, before
+      # anything is published: PyPI versions cannot be reused. The name comes from server.json so
+      # it is written once.
+      - name: Check the wheel carries the registry ownership marker
+        run: |
+          name=$(jq -r .name server.json)
+          if ! unzip -p dist/*.whl '*/METADATA' | grep -qF -- "mcp-name: $name"; then
+            echo "::error::The wheel's METADATA has no 'mcp-name: $name' line (check README.md)"
+            exit 1
+          fi
 
       # A fresh virtual environment outside the project, so the test sees only what the wheel
       # declares (a missing dependency or data file shows up here, not on PyPI).
@@ -149,12 +186,25 @@ jobs:
     permissions:
       contents: read
       packages: write # push to ghcr.io with GITHUB_TOKEN
+      id-token: write # actions/attest requests a Sigstore signing certificate via OIDC
+      attestations: write # actions/attest stores the attestation
+      # No artifact-metadata: write: actions/attest skips the storage record for repositories not
+      # owned by an organisation, and this one is user-owned.
 
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # The wheel from the build job, i.e. the very file the pypi job uploads. The Containerfile
+      # installs it (WHEEL_STAGE=release-wheel below) instead of building from source, so the
+      # image runs exactly what `pip install` gets. The ignore files let only dist/*.whl through.
+      - name: Download distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
 
       # QEMU lets the amd64 runner build the arm64 image.
       - name: Set up QEMU
@@ -191,17 +241,34 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Build and push
+        id: build-push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: Containerfile
           platforms: linux/amd64,linux/arm64
+          build-args: WHEEL_STAGE=release-wheel
           push: true
           tags: ${{ steps.tags.outputs.tags }}
+          # Build provenance (how and from what the image was built) and an SBOM, both stored in
+          # the registry next to the image. The SBOM generator is pinned by digest (1.13.0): the
+          # default is a moving tag. Dependabot cannot update this line, so refresh it by hand.
+          provenance: mode=max
+          sbom: generator=docker/buildkit-syft-scanner:1.13.0@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.version=${{ needs.build.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}
+
+      # A signed attestation tied to this workflow run, stored in GHCR beside the image. The
+      # subject is the digest of the image index, so it covers both architectures. Check it with
+      # `gh attestation verify` (RELEASING.md).
+      - name: Attest image provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/davidbejar/boe-insights-mcp
+          subject-digest: ${{ steps.build-push.outputs.digest }}
+          push-to-registry: true
 
   github-release:
     name: Create GitHub release
@@ -244,3 +311,89 @@ jobs:
       contents: read
       pages: write
       id-token: write
+
+  registry:
+    name: Publish to the MCP Registry
+    # Final releases only, like the site job. Waits for pypi and image: the registry entry points at
+    # the PyPI package, and a listing without a working package or image would be a broken entry.
+    if: needs.build.outputs.prerelease == 'false'
+    needs: [build, pypi, image]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # `mcp-publisher login github-oidc` proves the repository owner via OIDC
+      contents: read
+    env:
+      # Pinned on purpose, never the mutable releases/latest URL. To upgrade, change the tag,
+      # check that the release still ships mcp-publisher_linux_amd64.tar.gz and its .sigstore.json
+      # bundle, and read https://modelcontextprotocol.io/registry/github-actions again.
+      MCP_PUBLISHER_VERSION: v1.8.21
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Same check as in the build job, repeated on this job's own checkout. It costs nothing, and
+      # it means this job stays safe even if the build job's check is ever changed or removed.
+      - name: Check server.json against the release version
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          if ! jq -e --arg v "$VERSION" '.version == $v and (.packages | length > 0) and all(.packages[]; .version == $v)' server.json >/dev/null; then
+            echo "::error::server.json version and every packages[].version must equal $VERSION"
+            exit 1
+          fi
+
+      # The installer puts cosign on PATH; it is used only to verify the download below.
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      # The release asset is verified against the Sigstore bundle published with it: the
+      # certificate identity is the registry project's release workflow at exactly this tag, so a
+      # tampered or re-uploaded binary fails here. Only after that is the archive extracted.
+      - name: Download and verify mcp-publisher
+        run: |
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      # The registry fetches https://pypi.org/pypi/<package>/<version>/json once and does not
+      # retry, and PyPI's description can lag behind the upload. Wait until it serves the marker.
+      # A different CDN edge may still lag when the registry asks; if so, re-running this job is
+      # safe. The version arrives through the environment, never interpolated into the script.
+      - name: Wait until PyPI serves this version
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          name=$(jq -r .name server.json)
+          url="https://pypi.org/pypi/boe-insights-mcp/$VERSION/json"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error "$url" \
+                | jq -e --arg m "mcp-name: $name" '.info.description | contains($m)' >/dev/null; then
+              echo "PyPI serves $VERSION with the marker (attempt $attempt)"
+              exit 0
+            fi
+            echo "Attempt $attempt of 30: not served yet, waiting 20 s"
+            sleep 20
+          done
+          echo "::error::PyPI did not serve boe-insights-mcp $VERSION with 'mcp-name: $name' within 10 minutes"
+          exit 1
+
+      # Schema check first, so a malformed server.json stops before the login and the publish.
+      - name: Validate server.json
+        run: ./mcp-publisher validate
+
+      - name: Log in to the MCP Registry
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish to the MCP Registry
+        run: ./mcp-publisher publish

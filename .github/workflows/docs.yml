@@ -44,9 +44,12 @@ jobs:
 
       # No cache: this workflow is on the release path (release.yml calls it), so nothing restored
       # from a cache may reach the published site.
+      # uv is pinned and its checksum required; see the note on setup-uv in release.yml.
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.13.9"
+          require-checksums: true
           enable-cache: false
 
       # Same install and build as the docs job in ci.yml: the project plus the docs group only.

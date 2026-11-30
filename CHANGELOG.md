@@ -4,6 +4,25 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [PEP 440](https://peps.python.org/pep-0440/).
 
+## [0.1.1rc1] - 2026-11-30
+
+No changes to the tools.
+
+### Added
+
+- Listing in the official MCP Registry: `server.json`, the ownership marker in the README, and a
+  release step that publishes the listing after PyPI and the image.
+- Signed build provenance and a software bill of materials for the container image.
+- The image carries the `io.modelcontextprotocol.server.name` label.
+- Pull requests now build the container image and smoke-test it.
+
+### Changed
+
+- The container image is now built from the same wheel that is published to PyPI.
+- Base images are pinned by digest and the uv version is fixed in the workflows.
+- Dependabot keeps the pinned actions and base images up to date.
+- The package status is now Beta.
+
 ## [0.1.0] - 2026-11-26
 
 First final release (not a pre-release). It is the same code as `0.1.0rc1`, apart from the documentation, which now
@@ -32,5 +51,6 @@ version tag) and publishes the documentation site, which a pre-release leaves as
 Pre-release that published the package name on PyPI and exercised the release pipeline. It has the
 same code as `0.1.0`.
 
+[0.1.1rc1]: https://github.com/davidbejar/boe-insights-mcp/releases/tag/v0.1.1rc1
 [0.1.0]: https://github.com/davidbejar/boe-insights-mcp/releases/tag/v0.1.0
 [0.1.0rc1]: https://github.com/davidbejar/boe-insights-mcp/releases/tag/v0.1.0rc1
