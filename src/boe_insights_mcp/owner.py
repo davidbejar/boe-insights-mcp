@@ -15,7 +15,7 @@ from fastmcp.server.dependencies import get_access_token, get_http_request
 
 from boe_insights_mcp.access import is_subject
 
-__all__ = ["LOCAL_OWNER", "NotSignedInError", "current_owner"]
+__all__ = ["LOCAL_OWNER", "NotSignedInError", "current_owner", "in_http_request"]
 
 LOCAL_OWNER = "local"
 """Owner of everything when the server runs without authentication."""
@@ -25,8 +25,11 @@ class NotSignedInError(PermissionError):
     """The request carries no usable identity; ``guard`` turns it into a curated message."""
 
 
-def _in_http_request() -> bool:
-    """Whether the code is running inside an HTTP request to this server."""
+def in_http_request() -> bool:
+    """Whether the code is running inside an HTTP request to this server.
+
+    Also used by ``server`` to keep ``store_settings`` local whatever the server was built as.
+    """
     # ``get_http_request`` raises ``RuntimeError`` when there is no active HTTP request: over
     # stdio and with the in-memory test client neither of its two sources is set
     # (fastmcp/server/dependencies.py:588-606; the context variable is bound by
@@ -53,7 +56,7 @@ def current_owner(*, remote: bool = False) -> str:
     the renameable login, names the owner; anything else could collide with another user's data
     or be mistaken for it in logs and files. The message never repeats the subject.
     """
-    if not remote and not _in_http_request():
+    if not remote and not in_http_request():
         return LOCAL_OWNER
     token = get_access_token()
     if token is None:

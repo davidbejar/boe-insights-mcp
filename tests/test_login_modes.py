@@ -907,7 +907,8 @@ async def test_a_built_stdio_server_is_local_with_everything(
     built = server._build(build_settings(tmp_path, transport="stdio"))
 
     async with Client(built) as client:
-        assert await visible(client) == EVERYTHING
+        # Built from settings, it also owns its store, so the store switch is there too.
+        assert await visible(client) == {**EVERYTHING, "tools": TOOL_NAMES | {"store_settings"}}
 
 
 # --- A server built without settings but served over HTTP ---------------------------------------

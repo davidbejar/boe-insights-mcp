@@ -667,7 +667,9 @@ async def test_an_unusable_store_file_disables_only_the_saved_search_tools(
     )
     try:
         async with Client(create_server(settings=settings)) as client:
-            assert len(await client.list_tools()) == 23
+            # 18 general tools, 5 saved-search tools, and store_settings (a local server
+            # that builds its own store).
+            assert len(await client.list_tools()) == 24
             # The other tools work.
             day = await call(client, "get_daily_summary", date="2026-11-20")
             assert day["provenance"]["attribution"].startswith("Basado en datos")

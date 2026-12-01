@@ -66,7 +66,7 @@ source_hash = "3ffd31115dea"
 
 [tools.most_amended_laws]
 summary = "Ordena las normas de un conjunto filtrado según cuántas normas posteriores las han modificado. Examina un número limitado de normas por llamada, así que hay que repetirla mientras el resultado no esté completo."
-source_hash = "b2db041642c9"
+source_hash = "a022b1117afb"
 
 [tools.get_daily_summary]
 summary = "Devuelve todo lo que el BOE publicó un día (disposiciones, nombramientos, subvenciones y anuncios) por sección y departamento. Abarca todo el diario oficial desde el 1 de septiembre de 1960, no solo la legislación consolidada; sin fecha, da el último número."
@@ -82,7 +82,7 @@ source_hash = "7ae7294db201"
 
 [tools.explore_amendment_chain]
 summary = "Sigue las modificaciones entre normas hasta tres niveles: las normas que modificaron una norma y las que modificaron a estas, o las que una norma modificó. Una norma a dos niveles modificó la intermedia, no necesariamente las partes que afectan a la de partida. Examina un número limitado de normas por llamada; si el resultado no está completo, hay que repetirla."
-source_hash = "5ba2dd4a7217"
+source_hash = "2c789455b8eb"
 
 [tools.save_search]
 summary = "Guarda una búsqueda para volver a consultarla: publicaciones del BOE por palabras del título, sección o departamento, o una norma concreta cuyas modificaciones y resoluciones judiciales se quieren seguir. No envía nada por sí sola; las novedades se ven con `check_saved_searches`."
@@ -103,6 +103,10 @@ source_hash = "0ddf60cfcb05"
 [tools.delete_saved_search]
 summary = "Elimina una búsqueda guardada. No se puede deshacer."
 source_hash = "c625dcb1830f"
+
+[tools.store_settings]
+summary = "Muestra el almacén local en el que el servidor conserva entre sesiones los datos descargados del BOE (el catálogo y los datos de modificaciones), o lo activa o desactiva. Desactivarlo no borra nada. La elección se recuerda para los siguientes arranques, salvo que `BOE_INSIGHTS_STORE` la fije."
+source_hash = "77d2c32bfb93"
 
 # --- Recursos -----------------------------------------------------------------------------------
 

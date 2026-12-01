@@ -17,7 +17,7 @@ cd boe-insights-mcp
 uv sync
 ```
 
-`uv sync` crea un entorno virtual en `.venv` e instala las dependencias fijadas, incluidas las herramientas de pruebas y de lint (el grupo `dev`). `uv sync --all-groups` instala además las herramientas que generan el sitio de documentación.
+`uv sync` crea un entorno virtual en `.venv` e instala las dependencias fijadas, incluidas las herramientas de pruebas y de lint (el grupo `dev`). `uv sync --all-groups` instala además las herramientas que generan el sitio de documentación. El grupo `dev` incluye `duckdb` para que las pruebas puedan ejercitar el almacén local opcional; eso también significa que un servidor ejecutado desde tu copia tiene el [almacén](../operating.md#el-almacén-local-opcional) activado por defecto. Define `BOE_INSIGHTS_STORE=off` para ejecutarlo sin él.
 
 ## Ejecutarlo
 

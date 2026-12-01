@@ -59,6 +59,8 @@ BOE_INSIGHTS_DATA_DIR=$HOME/boe-data uvx boe-insights-mcp
 | `BOE_INSIGHTS_CACHE` | `disk` | `disk` keeps the response cache between runs. `memory` keeps it only while the server runs. |
 | `BOE_INSIGHTS_CACHE_DIR` | your platform's cache folder | Where the disk cache lives. Safe to delete. |
 | `BOE_INSIGHTS_DATA_DIR` | your platform's user data folder | Where saved searches live (`saved_searches.sqlite3`). Not safe to delete: it holds your data. |
+| `BOE_INSIGHTS_STORE` | unset | `on` or `off` for the [optional local store](#optional-the-local-store). Set, it wins over the choice the `store_settings` tool remembers; unset, the remembered choice applies, else the store is on when the `duckdb` extra is installed. |
+| `BOE_INSIGHTS_STORE_DIR` | a `boe-insights-mcp-store` folder in your platform's user data folder | Where the store's file (`store.duckdb`) lives. Safe to delete. Give a full path: `~` is not expanded. |
 | `BOE_INSIGHTS_MIN_INTERVAL` | `1.0` | Minimum seconds between requests to boe.es. |
 | `BOE_INSIGHTS_MAX_CONCURRENCY` | `2` | Maximum simultaneous requests to boe.es. |
 
@@ -67,6 +69,22 @@ Unset or empty variables keep their default. An invalid value stops the server a
 With `BOE_INSIGHTS_CACHE=memory` and no `BOE_INSIGHTS_DATA_DIR`, saved searches are kept in memory too and are lost when the server stops.
 
 The HTTP settings are described in [Run over HTTP](http.md). Over stdio they have no effect, but they are still checked: an invalid value, a partial GitHub login, or an allow-list without GitHub login stops the server at start-up.
+
+## Optional: the local store
+
+The server can keep the data it downloads in a local DuckDB file between sessions, so that `most_amended_laws` and `explore_amendment_chain` need fewer repeated calls. This needs the optional `duckdb` extra:
+
+```bash
+uvx --from "boe-insights-mcp[duckdb]" boe-insights-mcp
+```
+
+In a client configuration, use `"command": "uvx"` and these arguments:
+
+```json
+["--from", "boe-insights-mcp[duckdb]", "boe-insights-mcp"]
+```
+
+With the extra installed the store is on by default. Switch it off with `BOE_INSIGHTS_STORE=off`, or ask the assistant to use the `store_settings` tool. Without the extra nothing changes. What the store holds, how fresh it is and how to inspect or reset it: [The optional local store](../operating.md#the-optional-local-store).
 
 ## See also
 

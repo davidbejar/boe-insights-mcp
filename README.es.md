@@ -18,7 +18,7 @@
 
 Servidor [MCP](https://modelcontextprotocol.io) (Model Context Protocol) que ofrece a asistentes de IA como Claude herramientas analíticas sobre los datos abiertos del BOE (Boletín Oficial del Estado). En lugar de una herramienta por cada endpoint de la API, las herramientas se diseñan en torno a las preguntas que la gente se hace de verdad: "¿sigue vigente esta ley?", "¿qué ha cambiado en este artículo?", "¿cómo ha evolucionado la legislación sobre X?".
 
-**Estado:** publicado y utilizable, pero aún por debajo de la 1.0: las herramientas y sus resultados pueden cambiar entre versiones menores hasta entonces. Hoy hay veintitrés herramientas disponibles (localizar una norma, buscar, consultar su situación de vigencia y buscar códigos; historial y cadenas de modificaciones; leer, comparar y consultar el historial de cada artículo; cotejar citas con el texto; el índice de una norma; análisis de tendencias sobre toda la colección consolidada; el diario oficial día a día; y búsquedas guardadas), además de cinco [recursos](#recursos-y-prompts) y ocho prompts (cuatro, cada uno en inglés y en español); todo lo demás está en la [hoja de ruta](#hoja-de-ruta). La versión 0.1.1 está en PyPI: se ejecuta con `uvx boe-insights-mcp`, mira el [inicio rápido](#inicio-rápido).
+**Estado:** publicado y utilizable, pero aún por debajo de la 1.0: las herramientas y sus resultados pueden cambiar entre versiones menores hasta entonces. Si ejecutas el servidor en tu propio equipo, hoy hay veinticuatro herramientas disponibles (localizar una norma, buscar, consultar su situación de vigencia y buscar códigos; historial y cadenas de modificaciones; leer, comparar y consultar el historial de cada artículo; cotejar citas con el texto; el índice de una norma; análisis de tendencias sobre toda la colección consolidada; el diario oficial día a día; búsquedas guardadas; y un interruptor del [almacén local](#el-almacén-local-opcional) opcional), además de cinco [recursos](#recursos-y-prompts) y ocho prompts (cuatro, cada uno en inglés y en español). Un servidor compartido por HTTP ofrece 23 herramientas con inicio de sesión con GitHub y 18 sin él: el interruptor del almacén no se ofrece nunca por HTTP, y las herramientas de búsquedas guardadas necesitan el inicio de sesión. Todo lo demás está en la [hoja de ruta](#hoja-de-ruta). La versión 0.1.1 está en PyPI: se ejecuta con `uvx boe-insights-mcp`, mira el [inicio rápido](#inicio-rápido).
 
 ## Qué puedes preguntar
 
@@ -246,7 +246,7 @@ Estas dos herramientas cubren todo lo que imprime el BOE (nombramientos, subvenc
 | `get_daily_summary` | ¿Qué publicó el BOE este día? | `date` (por defecto, el último número), `section`, `department_code`, `words`, `offset`, `limit` (1-100) |
 | `scan_gazette` | ¿Qué elementos de los últimos días tienen estas palabras en el título? | `words`, `section`, `department_code`, `from_date` (por defecto, 6 días antes de `to_date`), `to_date` (por defecto, hoy), `offset`, `limit` (1-100); como máximo 31 días |
 
-Las dieciocho primeras herramientas son de solo lectura; las cinco [herramientas de búsquedas guardadas](#cómo-funcionan-las-búsquedas-guardadas) son las únicas que cambian algo, y solo en el almacén del propio servidor, nunca en el BOE. `resolve_reference` devuelve `resolved`, `ambiguous` (con candidatas y una pista) o `not_found`. `search_legislation` pagina con `next_offset`, porque la API no ofrece el número total de resultados. `find_codes` devuelve los pares `{code, text}` que coinciden.
+Las dieciocho primeras herramientas son de solo lectura. Las cinco [herramientas de búsquedas guardadas](#cómo-funcionan-las-búsquedas-guardadas) sí cambian algo, y solo en el almacén del propio servidor, nunca en el BOE; `store_settings` no cambia nada salvo que le pases `switch`, y entonces solo el ajuste del [almacén local opcional](#el-almacén-local-opcional). `resolve_reference` devuelve `resolved`, `ambiguous` (con candidatas y una pista) o `not_found`. `search_legislation` pagina con `next_offset`, porque la API no ofrece el número total de resultados. `find_codes` devuelve los pares `{code, text}` que coinciden.
 
 **Situación de vigencia de la norma.** `get_law_overview` devuelve un `status` (`in_force`, `partially_repealed`, `repealed`, `annulled`, `validity_exhausted` o `not_yet_in_force`) con una nota explicativa en inglés, la nota inicial del BOE si el texto la tiene, y recuentos y muestras de las normas que modifican la norma consultada o que esta modifica. El `status` se deriva de los indicadores del BOE y de las referencias de modificación, por lo que es una indicación, no una determinación jurídica. La derogación total también se detecta a partir de la nota inicial del texto consolidado ("Norma derogada..."), porque algunas normas derogadas por completo solo llevan esa nota y no el indicador de los metadatos. `repealed_on` es la fecha que da el BOE para la derogación de la norma completa. Cuando los metadatos dan una fecha de derogación posterior a la de la nota, como en la Ley 30/1992 (la nota dice 2016-10-02, los metadatos 2021-04-02, y la nota explica que algunas disposiciones siguieron en vigor hasta entonces), la fecha anterior va en `repealed_on`, la posterior en `repeal_completed_on` una vez pasada, y la nota de estado cita las dos y de dónde sale cada una. Solo se dan dos fechas cuando el indicador de los metadatos está activado y la nota indica la fecha expresamente ("con efectos de ..." o "con efectos desde el ...").
 
@@ -262,7 +262,7 @@ Las dieciocho primeras herramientas son de solo lectura; las cinco [herramientas
 | `top_departments` | ¿Qué departamentos o comunidades autónomas han dictado más normas sobre X? | los mismos filtros, más `limit` |
 | `compare_topics` | ¿Cómo se comparan entre sí de 2 a 5 temas a lo largo del tiempo? | `topics` (cada uno con `name` y `title`, `text` o `subject_code`), `rank`, `scope`, `department_code`, `from_date`, `to_date`, `period`, `date_basis` |
 | `explain_spike` | ¿Por qué este periodo tiene un número inusual de normas? | los mismos filtros, más `period_key` (`2020`, `2020-Q2` o `2020-03`), `period`, `baseline_periods`, `max_laws` |
-| `most_amended_laws` | ¿Qué normas sobre X han sido modificadas más veces por normas posteriores? | los mismos filtros, más `limit`, `max_laws` (normas examinadas por llamada) |
+| `most_amended_laws` | ¿Qué normas sobre X han sido modificadas más veces por normas posteriores? | los mismos filtros, más `limit`, `max_laws` (normas pedidas al BOE por llamada) |
 
 Las herramientas de tendencias cuentan sobre una copia local de toda la colección consolidada (véase [Cómo funciona](#cómo-funciona)); la primera tarda unos treinta segundos. `from_date` es por defecto el 1 de enero del año 19 años anterior a `to_date` (`most_amended_laws` no tiene límite inferior por defecto) y `to_date` hoy. Se rechaza un resultado de más de 1.500 puntos (series por periodos) con el consejo de usar un periodo más amplio, un intervalo más corto o menos grupos. `date_basis` es `published` (publicación en el BOE, por defecto) o `enacted`. `most_amended_laws` consulta los datos de modificaciones de una norma por petición, así que cada llamada examina como máximo `max_laws` normas: mientras `complete` sea false, repite la llamada con los mismos argumentos para continuar desde la caché.
 
@@ -336,6 +336,12 @@ Cada resultado incluye un bloque `provenance`. Salida abreviada de `compare_arti
 | `edit_saved_search` | Cambiar el nombre de una búsqueda guardada o los filtros de una búsqueda del diario. | `name`, `new_name`, `words`, `section`, `department_code` (una cadena vacía quita el filtro) |
 | `delete_saved_search` | Dejar de seguir esto. | `name` |
 
+### Almacén local (solo en modo local)
+
+| Herramienta | Pregunta a la que responde | Parámetros principales |
+|---|---|---|
+| `store_settings` | ¿Está activado el almacén local opcional, qué contiene y (si se pide) activarlo o desactivarlo. | `switch` (`on` u `off`; omítelo para solo consultar) |
+
 ## Cómo funcionan las búsquedas guardadas
 
 Una búsqueda guardada es una búsqueda almacenada por el servidor (en tu equipo cuando lo ejecutas tú) más un marcador de hasta dónde se revisó por última vez. Sirve para preguntar, una semana después, "¿hay algo nuevo?" sin repetir los filtros y sin ver dos veces lo mismo.
@@ -361,7 +367,7 @@ Guardar una búsqueda del diario lee el número de hoy una vez y recuerda lo que
 
 En un servidor compartido por HTTP con inicio de sesión con GitHub, el archivo está en la máquina del servidor y cada búsqueda pertenece a la cuenta que la guardó (se almacena como `github:<id>`; en local, el propietario es `local`): nadie más puede verla, revisarla, editarla ni borrarla, y el límite de 20 búsquedas se aplica por cuenta. Sin inicio de sesión, un servidor abierto por HTTP no ofrece búsquedas guardadas.
 
-**Son las únicas herramientas que cambian algo**, y solo en ese archivo. `edit_saved_search` y `delete_saved_search` están marcadas como destructivas, así que algunas aplicaciones piden confirmación antes de ejecutarlas; una búsqueda borrada no se puede recuperar. `check_saved_searches` también cambia algo (anota lo que ha mostrado), salvo que pases `since`.
+**Salvo `store_settings`, son las únicas herramientas que cambian algo**, y solo en ese archivo. `edit_saved_search` y `delete_saved_search` están marcadas como destructivas, así que algunas aplicaciones piden confirmación antes de ejecutarlas; una búsqueda borrada no se puede recuperar. `check_saved_searches` también cambia algo (anota lo que ha mostrado), salvo que pases `since`.
 
 Frases habituales y qué ocurre:
 
@@ -376,6 +382,16 @@ Frases habituales y qué ocurre:
 | "Cambia el nombre de la búsqueda de vivienda a ayudas" | `edit_saved_search` con `new_name`. |
 | "A partir de ahora, solo la sección 3" | `edit_saved_search` con `section`. |
 | "Deja de seguir lo de vivienda" | `delete_saved_search`. |
+
+## El almacén local opcional
+
+Sin él, lo que el servidor descarga solo se conserva en la caché de respuestas, que caduca. El almacén opcional guarda en cambio los datos descargados entre sesiones, en un archivo local de [DuckDB](https://duckdb.org): el catálogo de normas como una tabla y los datos de modificaciones de cada norma. Así, `most_amended_laws` y `explore_amendment_chain` terminan con menos llamadas repetidas, porque una norma que ya está guardada no necesita ninguna petición al BOE. Nunca cambia un resultado. Es una caché: borrar su carpeta no hace perder nada salvo tiempo. Convive con la caché de respuestas y con el archivo de búsquedas guardadas, y no sustituye a ninguno de los dos.
+
+**Instalación.** El almacén necesita el extra opcional `duckdb`: `pip install "boe-insights-mcp[duckdb]"`, o ejecuta el servidor con `uvx --from "boe-insights-mcp[duckdb]" boe-insights-mcp` (en Claude Code: `claude mcp add boe-insights -- uvx --from "boe-insights-mcp[duckdb]" boe-insights-mcp`). Con el extra instalado, el almacén está activado por defecto; sin él, el servidor funciona como siempre.
+
+**Cómo activarlo o desactivarlo.** Define `BOE_INSIGHTS_STORE` como `on` u `off`, o usa la herramienta `store_settings`, que existe solo cuando el servidor se ejecuta en tu equipo (stdio) y no por HTTP. Sin `switch`, indica si el almacén está activado y por qué, dónde está su archivo, qué contiene y cuántas operaciones ha omitido; con `switch="on"` u `"off"` cambia el almacén al instante y recuerda la elección para los próximos arranques, en `store-choice.json`, dentro de la carpeta del almacén. Desactivarlo no borra nada. Los procesos del servidor que ya estén en marcha conservan su ajuste hasta que se reinicien. El orden es este: manda `BOE_INSIGHTS_STORE` si está definida, después la elección recordada y, por último, activado si el extra está instalado. `BOE_INSIGHTS_STORE=on` sin el extra no detiene el servidor: arranca sin almacén y escribe una advertencia en el log.
+
+**Dónde está.** En `store.duckdb`, dentro de una carpeta propia, `boe-insights-mcp-store`, en el directorio de datos de tu usuario (en macOS `~/Library/Application Support/boe-insights-mcp-store/`, en Linux `~/.local/share/boe-insights-mcp-store/`), o en `BOE_INSIGHTS_STORE_DIR` ([Configuración](#configuración)). Una norma guardada se reutiliza mientras no cambie su fecha de última actualización en el catálogo; las [notas de operación](https://davidbejar.github.io/boe-insights-mcp/es/operating/#el-almacén-local-opcional) explican qué implica eso para la actualidad de los datos, cómo comparten el archivo varios servidores y cómo inspeccionarlo o restablecerlo.
 
 ## Recursos y prompts
 
@@ -446,6 +462,8 @@ Variables de entorno opcionales. Las variables sin definir o vacías conservan s
 | `BOE_INSIGHTS_CACHE` | `disk` | Tipo de caché: `disk` (persistente) o `memory` (solo durante el proceso). |
 | `BOE_INSIGHTS_CACHE_DIR` | directorio de caché de la plataforma | Dónde se guarda la caché en disco. |
 | `BOE_INSIGHTS_DATA_DIR` | directorio de datos de usuario de la plataforma | Dónde se guardan las búsquedas guardadas (`saved_searches.sqlite3`); está separado de la caché a propósito, porque la caché se puede borrar y tus búsquedas guardadas no deberían perderse. |
+| `BOE_INSIGHTS_STORE` | sin definir | `on` u `off` para el [almacén local opcional](#el-almacén-local-opcional). Si está definida, manda sobre la elección que recuerda `store_settings`; si no, se aplica la elección recordada y, a falta de ella, el almacén está activado cuando el extra `duckdb` está instalado. |
+| `BOE_INSIGHTS_STORE_DIR` | `boe-insights-mcp-store` en el directorio de datos de usuario de la plataforma | Dónde están el archivo del almacén (`store.duckdb`) y la elección recordada; está separado de la caché y de las búsquedas guardadas. Indica una ruta completa: `~` no se expande. |
 | `BOE_INSIGHTS_MIN_INTERVAL` | `1.0` | Segundos mínimos entre peticiones a boe.es (número >= 0). |
 | `BOE_INSIGHTS_MAX_CONCURRENCY` | `2` | Máximo de peticiones simultáneas a boe.es (entero >= 1). |
 
@@ -495,6 +513,7 @@ Las herramientas de artículos añaden tres piezas: un analizador del XML de los
 
 - **Las tendencias se calculan sobre una copia local.** La API no tiene un endpoint de agregados, así que `catalogue.py` descarga toda la colección (unas 12.500 normas) en 3 peticiones, la conserva un día y cuenta en local. `most_amended_laws` es la excepción: necesita los datos de modificaciones de cada norma, que cuestan una petición por norma, de ahí el presupuesto `max_laws` por llamada.
 - **Caché primero.** Las respuestas se guardan en caché (las búsquedas 30 minutos; los metadatos de cada norma, su análisis de modificaciones y el índice del texto, 6 horas; el texto de los artículos, 6 horas, o 30 días cuando se conoce la fecha de actualización del índice), de modo que las preguntas repetidas no llegan al BOE.
+- **Un almacén local opcional.** Con el extra `duckdb`, el catálogo y los datos de modificaciones de cada norma se guardan además en un archivo local entre sesiones, de modo que las llamadas repetidas a `most_amended_laws` y `explore_amendment_chain` llegan menos veces al BOE (consulta [El almacén local opcional](#el-almacén-local-opcional)).
 - **Los artículos se localizan por su título.** Los identificadores de bloque del BOE son opacos (el artículo 46 bis de la Ley 40/2015 es `a4-2`), así que el servidor lee el índice del texto de la norma y compara la denominación con los títulos de los bloques en lugar de construir un identificador.
 - **Las versiones se seleccionan por su fecha de inicio.** Cada versión de un artículo empieza en su fecha de entrada en vigor (la de publicación si falta), y el texto vigente en una fecha es la última versión que empezó en esa fecha o antes.
 - **Los artículos largos se devuelven por partes.** `read_article` devuelve como máximo `max_chars` caracteres, con `truncated` y `next_offset` para pedir el resto; `compare_article_versions` y `get_article_history` limitan su salida y lo indican con `changes_truncated`, `unified_truncated` y `truncated`.
@@ -526,6 +545,9 @@ Basado en datos de la Agencia Estatal Boletín Oficial del Estado ([www.boe.es](
 - [x] 7. Versión 0.1.0: publicación en PyPI, con la imagen de contenedor y el sitio de documentación
 - [x] Versión 0.1.1: inclusión en el MCP Registry
 - [x] Batería de evaluación
+- [x] Almacén DuckDB opcional, incremento 1 de 3: el extra `duckdb`, la herramienta `store_settings`, el catálogo como tabla y los datos de modificaciones de cada norma, usados por `most_amended_laws` y `explore_amendment_chain`
+- [ ] Almacén DuckDB opcional, incremento 2 de 3: historial del diario oficial
+- [ ] Almacén DuckDB opcional, incremento 3 de 3: nuevas herramientas de análisis sobre los datos guardados
 - [ ] Pasar el sitio de documentación de Material for MkDocs a Zensical antes del fin de vida de Material, en mayo de 2027
 
 ## Desarrollo

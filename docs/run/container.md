@@ -72,6 +72,8 @@ The image keeps all its state under `/data`, the only place it writes:
 | `/data/cache` | The response cache. Safe to delete. | `BOE_INSIGHTS_CACHE_DIR` |
 | `/data/fastmcp` | With GitHub login, the server's sign-in records (registered clients and tokens, stored encrypted). Without login it stays empty. | `FASTMCP_HOME` |
 
+The image does not include the optional `duckdb` extra, so the [local store](../operating.md#the-optional-local-store) is off in a container and nothing is written for it. An operator who wants it builds their own image: add `--extra duckdb` to the `uv sync` line of the build stage of the `Containerfile`, and set `BOE_INSIGHTS_STORE_DIR=/data/store` so the file lives on the volume (the default folder is in a home directory the image does not have). That change was checked with Podman on macOS arm64 on 2026-12-01: the image built, the store wrote its file in `/data/store` on the volume with the lock-down flags above, and the unchanged image could not import `duckdb`. The HTTP server of the changed image was not started.
+
 The server runs as user and group `10001`, not root. A named volume inherits the right owner the first time it is used. If you use a bind mount instead, the folder must be writable by `10001`:
 
 ```bash

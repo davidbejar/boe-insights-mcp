@@ -25,6 +25,7 @@ from fastmcp import Client
 from mcp_types import TextContent
 
 from boe_insights_mcp.server import create_server
+from boe_insights_mcp.store import NullStore
 from evals.prices import PriceTable, estimate_cost, load_prices
 from evals.prompt import ARMS_DIR, ArmError, build_system_text, resolve_arm_text
 from evals.questions import Question
@@ -155,9 +156,11 @@ def open_replay_session(cassette_dir: Path = DEFAULT_CASSETTE_DIR) -> SessionFac
         transport = ReplayTransport(cassette_dir)
         instant = frozen_instant(transport.recorded_on)
         with nullcontext() if instant is None else frozen_clock(instant):
+            # ``NullStore`` explicitly, not only by the injected-client default: a replay must
+            # never read or write the user's on-disk store, whose answers are not in the cassette.
             async with (
                 build_replay_client(cassette_dir, transport=transport) as boe,
-                Client(create_server(client=boe)) as mcp,
+                Client(create_server(client=boe, data_store=NullStore())) as mcp,
             ):
                 # The era-neutral properties: ``initialize_result`` is None on a modern connection.
                 info = mcp.server_info

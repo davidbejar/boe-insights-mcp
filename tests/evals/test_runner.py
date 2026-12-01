@@ -20,6 +20,7 @@ from fastmcp import Client
 from mcp_types import TextContent
 
 from boe_insights_mcp.server import create_server
+from boe_insights_mcp.store import NullStore
 from evals.graders import grade
 from evals.prompt import FRAME, build_system_text
 from evals.replay import build_replay_client
@@ -89,6 +90,19 @@ async def server_facts(cassette: Path) -> tuple[str | None, list[Any]]:
         Client(create_server(client=boe)) as mcp,
     ):
         return mcp.instructions, await mcp.list_tools()
+
+
+async def test_the_eval_server_offers_no_store_settings_tool_and_does_not_name_it(
+    cassette: Path,
+) -> None:
+    # The tool would change every eval prompt and let a run write the user's store preference.
+    async with open_replay_session(cassette)() as session:
+        names = {tool.name for tool in await session.server.list_tools()}
+        instructions = session.instructions or ""
+
+    assert "store_settings" not in names
+    assert "store_settings" not in instructions
+    assert "most_amended_laws" in names
 
 
 async def test_a_two_step_tool_conversation_ends_graded_correct(cassette: Path) -> None:
@@ -708,6 +722,27 @@ async def test_a_saved_search_of_one_question_is_absent_in_the_next(cassette: Pa
     assert one.tool_calls[0].is_error is False, one.tool_calls[0].result_text
     assert "mine" in one.tool_calls[1].result_text
     assert "mine" not in two.tool_calls[0].result_text
+
+
+async def test_a_replay_session_never_uses_the_on_disk_store(
+    cassette: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The store's answers are not in the cassette, and a replay must not read or write the
+    # user's store, so the session's server is built with the store off.
+    import evals.runner
+
+    stores: list[Any] = []
+
+    def spy(**kwargs: Any) -> Any:
+        stores.append(kwargs.get("data_store"))
+        return create_server(**kwargs)
+
+    monkeypatch.setattr(evals.runner, "create_server", spy)
+
+    async with open_replay_session(cassette)():
+        pass
+
+    assert len(stores) == 1 and isinstance(stores[0], NullStore)
 
 
 # The suite.

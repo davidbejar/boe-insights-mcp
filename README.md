@@ -18,7 +18,7 @@
 
 An [MCP](https://modelcontextprotocol.io) (Model Context Protocol) server that gives AI assistants such as Claude analytical tools over the open data of Spain's BOE (Boletín Oficial del Estado). Instead of one tool per API endpoint, the tools are shaped around the questions people actually ask: "is this law still in force?", "what changed in this article?", "how has legislation on X evolved?".
 
-**Status:** released and usable, but still below 1.0: the tools and their outputs may change between minor versions until then. Twenty-three tools are available today (law lookup, search, status overview and code lookup; amendment history and amendment chains; reading, comparing and tracing the history of single articles; checking citations against the text; a law's table of contents; trend analytics over the whole consolidated collection; the BOE's daily gazette; and saved searches), plus five [resources](#resources-and-prompts) and eight prompts (four, each in English and Spanish); everything else is on the [roadmap](#roadmap). Version 0.1.1 is on PyPI: run it with `uvx boe-insights-mcp`, see the [quick start](#quick-start).
+**Status:** released and usable, but still below 1.0: the tools and their outputs may change between minor versions until then. Twenty-four tools are available today when you run the server on your own machine (law lookup, search, status overview and code lookup; amendment history and amendment chains; reading, comparing and tracing the history of single articles; checking citations against the text; a law's table of contents; trend analytics over the whole consolidated collection; the BOE's daily gazette; saved searches; and a switch for the optional [local store](#the-optional-local-store)), plus five [resources](#resources-and-prompts) and eight prompts (four, each in English and Spanish). A server shared over HTTP offers 23 tools with GitHub sign-in and 18 without it: the store switch is never offered there, and the saved-search tools need the sign-in. Everything else is on the [roadmap](#roadmap). Version 0.1.1 is on PyPI: run it with `uvx boe-insights-mcp`, see the [quick start](#quick-start).
 
 ## What you can ask
 
@@ -246,7 +246,7 @@ These two tools cover everything the BOE prints (appointments, grants, announcem
 | `get_daily_summary` | What did the BOE publish on this day? | `date` (default: the latest issue), `section`, `department_code`, `words`, `offset`, `limit` (1-100) |
 | `scan_gazette` | Which items in the last days have these words in the title? | `words`, `section`, `department_code`, `from_date` (default: 6 days before `to_date`), `to_date` (default: today), `offset`, `limit` (1-100); at most 31 days |
 
-The first eighteen tools are read-only; the five [saved-search tools](#how-saved-searches-work) are the only ones that change anything, and only in the server's own store, never at the BOE. `resolve_reference` returns `resolved`, `ambiguous` (with candidates and a hint) or `not_found`. `search_legislation` pages with `next_offset`, because the API gives no total count. `find_codes` returns the matching `{code, text}` pairs.
+The first eighteen tools are read-only. The five [saved-search tools](#how-saved-searches-work) change something, and only in the server's own store, never at the BOE; `store_settings` changes nothing unless you pass `switch`, and then only the setting of the [optional local store](#the-optional-local-store). `resolve_reference` returns `resolved`, `ambiguous` (with candidates and a hint) or `not_found`. `search_legislation` pages with `next_offset`, because the API gives no total count. `find_codes` returns the matching `{code, text}` pairs.
 
 **Law status.** `get_law_overview` returns a `status` (`in_force`, `partially_repealed`, `repealed`, `annulled`, `validity_exhausted` or `not_yet_in_force`) with a plain-English note, the BOE's initial note when the text has one, and counts and samples of the norms that amend the law or that it amends. The status is derived from the BOE flags and the amendment references, so it is an indication, not a legal determination. A whole repeal is also detected from the opening note of the consolidated text ("Norma derogada..."), because some wholly repealed laws carry only that note and not the metadata flag. `repealed_on` is the BOE's repeal date for the whole law. When the metadata give a later repeal date than the note, as for Ley 30/1992 (the note says 2016-10-02, the metadata 2021-04-02, and the note says some provisions stayed in force until then), the earlier date is `repealed_on`, the later one is `repeal_completed_on` once it has passed, and the status note names both and where each comes from. Two dates are reported only when the metadata flag is set and the note states its date in words ("con efectos de ..." or "con efectos desde el ...").
 
@@ -262,7 +262,7 @@ The first eighteen tools are read-only; the five [saved-search tools](#how-saved
 | `top_departments` | Which departments or autonomous communities have issued the most laws on X? | the same filters, plus `limit` |
 | `compare_topics` | How do 2 to 5 topics compare over time? | `topics` (each with `name` and `title`, `text` or `subject_code`), `rank`, `scope`, `department_code`, `from_date`, `to_date`, `period`, `date_basis` |
 | `explain_spike` | Why does this period have unusually many laws? | the same filters, plus `period_key` (`2020`, `2020-Q2` or `2020-03`), `period`, `baseline_periods`, `max_laws` |
-| `most_amended_laws` | Which laws on X have been amended most by later laws? | the same filters, plus `limit`, `max_laws` (laws examined per call) |
+| `most_amended_laws` | Which laws on X have been amended most by later laws? | the same filters, plus `limit`, `max_laws` (laws fetched from the BOE per call) |
 
 The trend tools count over a local snapshot of the whole consolidated collection (see [How it works](#how-it-works)); the first one takes about half a minute. `from_date` defaults to 1 January of the year 19 years before `to_date` (`most_amended_laws` has no default lower bound) and `to_date` to today. A result of more than 1,500 points (series times periods) is refused with advice to use a coarser period, a shorter range or fewer groups. `date_basis` is `published` (BOE publication, the default) or `enacted`. `most_amended_laws` reads one law's amendment data per request, so each call examines at most `max_laws` laws: while `complete` is false, call again with the same arguments to continue from the cache.
 
@@ -336,6 +336,12 @@ Every result carries a `provenance` block. Trimmed output of `compare_article_ve
 | `edit_saved_search` | Rename a saved search or change its gazette filters. | `name`, `new_name`, `words`, `section`, `department_code` (empty string removes a filter) |
 | `delete_saved_search` | Stop following this. | `name` |
 
+### Local store (local mode only)
+
+| Tool | Question it answers | Key parameters |
+|---|---|---|
+| `store_settings` | Is the optional local store on, what does it hold, and (when asked) switch it on or off. | `switch` (`on` or `off`; omit to only report) |
+
 ## How saved searches work
 
 A saved search is a search kept by the server (on your machine when you run it yourself) plus a bookmark of how far it was last checked. It exists so that you can ask, a week later, "anything new?" without repeating the filters and without seeing the same items twice.
@@ -361,7 +367,7 @@ Saving a gazette search reads today's issue once and remembers what it already h
 
 On a server shared over HTTP with GitHub sign-in, the file lives on the server's host and each search belongs to the account that saved it (stored as `github:<id>`; run locally, the owner is `local`): nobody else can see, check, edit or delete it, and the 20-search limit applies per account. Without sign-in, a server open over HTTP does not offer saved searches at all.
 
-**These are the only tools that change anything**, and only in that file. `edit_saved_search` and `delete_saved_search` are marked as destructive, so some apps ask you to confirm before running them; a deleted search cannot be recovered. `check_saved_searches` also changes something (it records what it showed), unless you pass `since`.
+**Apart from `store_settings`, these are the only tools that change anything**, and only in that file. `edit_saved_search` and `delete_saved_search` are marked as destructive, so some apps ask you to confirm before running them; a deleted search cannot be recovered. `check_saved_searches` also changes something (it records what it showed), unless you pass `since`.
 
 Everyday phrases and what happens:
 
@@ -376,6 +382,16 @@ Everyday phrases and what happens:
 | "Rename the housing search to grants" | `edit_saved_search` with `new_name`. |
 | "Only section 3 from now on" | `edit_saved_search` with `section`. |
 | "Stop following housing" | `delete_saved_search`. |
+
+## The optional local store
+
+Without it, what the server downloads is kept only in the response cache, which expires. The optional store keeps the downloaded data between sessions in a local [DuckDB](https://duckdb.org) file instead: the catalogue of laws as a table, and each law's amendment data. `most_amended_laws` and `explore_amendment_chain` then finish in fewer repeated calls, because a law that is already stored needs no request to the BOE. It never changes a result. It is a cache: deleting its folder loses nothing but time. It sits beside the response cache and the saved-searches file and replaces neither.
+
+**Install.** The store needs the optional `duckdb` extra: `pip install "boe-insights-mcp[duckdb]"`, or run the server with `uvx --from "boe-insights-mcp[duckdb]" boe-insights-mcp` (in Claude Code: `claude mcp add boe-insights -- uvx --from "boe-insights-mcp[duckdb]" boe-insights-mcp`). With the extra installed the store is on by default; without it, the server works as before.
+
+**Switch it.** Set `BOE_INSIGHTS_STORE` to `on` or `off`, or use the `store_settings` tool, which exists only when the server runs on your machine (stdio) and not over HTTP. Without `switch`, it reports whether the store is on and why, where its file is, what it holds and how many operations it skipped; with `switch="on"` or `"off"` it switches the store at once and remembers the choice for later starts, in `store-choice.json` in the store's folder. Switching off deletes nothing. Server processes that are already running keep their setting until they restart. The order is: an explicit `BOE_INSIGHTS_STORE` wins, then the remembered choice, then on when the extra is installed. `BOE_INSIGHTS_STORE=on` without the extra does not stop the server: it runs without the store and logs a warning.
+
+**Where it lives.** In `store.duckdb` inside a folder of its own, `boe-insights-mcp-store`, in your user data directory (on macOS `~/Library/Application Support/boe-insights-mcp-store/`, on Linux `~/.local/share/boe-insights-mcp-store/`), or in `BOE_INSIGHTS_STORE_DIR` ([Configuration](#configuration)). A stored law is reused while its last-update date in the catalogue is unchanged; the [operating notes](https://davidbejar.github.io/boe-insights-mcp/operating/#the-optional-local-store) say what that means for freshness, how several servers share the file and how to inspect or reset it.
 
 ## Resources and prompts
 
@@ -446,6 +462,8 @@ Optional environment variables; unset or empty variables keep their defaults, an
 | `BOE_INSIGHTS_CACHE` | `disk` | Cache backend: `disk` (persistent) or `memory` (per process). |
 | `BOE_INSIGHTS_CACHE_DIR` | platform cache directory | Where the disk cache lives. |
 | `BOE_INSIGHTS_DATA_DIR` | platform user data directory | Where saved searches live (`saved_searches.sqlite3`); kept apart from the cache on purpose, because the cache can be deleted and your saved searches should not be. |
+| `BOE_INSIGHTS_STORE` | unset | `on` or `off` for the [optional local store](#the-optional-local-store). When set it wins over the choice `store_settings` remembers; unset, the remembered choice applies, else the store is on when the `duckdb` extra is installed. |
+| `BOE_INSIGHTS_STORE_DIR` | `boe-insights-mcp-store` in the platform user data directory | Where the store's file (`store.duckdb`) and the remembered choice live; kept apart from the cache and from saved searches. Give a full path: `~` is not expanded. |
 | `BOE_INSIGHTS_MIN_INTERVAL` | `1.0` | Minimum seconds between requests to boe.es (number >= 0). |
 | `BOE_INSIGHTS_MAX_CONCURRENCY` | `2` | Maximum simultaneous requests to boe.es (integer >= 1). |
 
@@ -494,6 +512,7 @@ The article tools add three pieces: an XML parser for the BOE's text blocks (`te
 
 - **Trends run on a local snapshot.** The API has no aggregate endpoint, so `catalogue.py` downloads the whole collection (about 12,500 laws) in 3 requests, keeps it for a day and counts locally. `most_amended_laws` is the exception: it needs each law's amendment data, which costs one request per law, hence the `max_laws` budget per call.
 - **Cache-first.** Responses are cached (searches for 30 minutes; law metadata, amendment analysis and the text index for 6 hours; article text for 6 hours, or 30 days when the index's update date is known), so repeated questions do not reach the BOE.
+- **An optional local store.** With the `duckdb` extra the catalogue and each law's amendment data are also kept in a local file between sessions, so repeated `most_amended_laws` and `explore_amendment_chain` calls reach the BOE less often (see [The optional local store](#the-optional-local-store)).
 - **Articles are found by title.** The BOE's block ids are opaque (article 46 bis of Ley 40/2015 is `a4-2`), so the server reads the law's text index and matches the wording against the block titles instead of building an id.
 - **Versions are selected by start date.** Each version of an article starts on its effective date (the publication date when that is missing), and the text in force on a date is the latest version that started on or before it.
 - **Long articles come in pages.** `read_article` returns at most `max_chars` characters, with `truncated` and `next_offset` to fetch the rest; `compare_article_versions` and `get_article_history` cap their output and say so with `changes_truncated`, `unified_truncated` and `truncated`.
@@ -525,6 +544,9 @@ Basado en datos de la Agencia Estatal Boletín Oficial del Estado ([www.boe.es](
 - [x] 7. Release 0.1.0: publication on PyPI, with the container image and the documentation site
 - [x] Release 0.1.1: listing in the MCP Registry
 - [x] Evaluation suite
+- [x] Optional DuckDB store, increment 1 of 3: the `duckdb` extra, the `store_settings` tool, the catalogue as a table and each law's amendment data, used by `most_amended_laws` and `explore_amendment_chain`
+- [ ] Optional DuckDB store, increment 2 of 3: gazette history
+- [ ] Optional DuckDB store, increment 3 of 3: new analytical tools over the stored data
 - [ ] Move the documentation site from Material for MkDocs to Zensical before Material's end of life in May 2027
 
 ## Development

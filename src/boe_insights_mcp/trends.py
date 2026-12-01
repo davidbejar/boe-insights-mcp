@@ -5,7 +5,8 @@ Every number comes from :mod:`boe_insights_mcp.analytics`; this module only deci
 go in (the filters), which dates apply (the range and its default), and how the result is
 presented (coverage, caveats, provenance, compact points). The laws come from the
 :class:`~boe_insights_mcp.catalogue.CatalogueStore`; ``most_amended_laws`` also needs the
-client, because amendments are not part of a search hit and cost one request per law.
+client, because amendments are not part of a search hit and cost one request per law, and reads
+and fills the optional on-disk store through ``storework.AnalysisLookup``.
 
 Layering: ``server`` calls these functions (one per tool) -> ``catalogue`` / ``client`` for
 data -> ``analytics`` for counting -> ``schemas`` for the results. Like the other use-case
@@ -53,6 +54,7 @@ from boe_insights_mcp.schemas import (
     TopicSpec,
     TopicTrend,
 )
+from boe_insights_mcp.storework import STORE_READ_CHUNK, AnalysisLookup, StoreHolder
 
 __all__ = [
     "ANALYSIS_TIME_LIMIT",
@@ -935,10 +937,12 @@ async def most_amended_laws(
     today: date | None = None,
     clock: Callable[[], float] = time.monotonic,
     time_limit: float = ANALYSIS_TIME_LIMIT,
+    data_store: StoreHolder | None = None,
 ) -> MostAmendedLawsResult:
     """Rank the matching laws by how many later laws amended them.
 
-    Examines at most ``max_laws`` laws that are not yet cached, oldest first, within
+    Examines laws oldest first. At most ``max_laws`` of them may need a BOE request (those
+    neither in the HTTP cache nor in ``data_store`` under their current stamp), all within
     ``time_limit`` seconds counted from the start of the call (the loop stops 5 seconds
     earlier); calling again continues, because the analyses are cached. Without ``from_date``
     there is no lower bound, unlike the other trend tools. Raises
@@ -982,16 +986,33 @@ async def most_amended_laws(
     # the order is the same on every call, which is what lets a repeated call continue.
     candidates = sorted(in_range, key=lambda law: (law.published_on or date.max, law.identifier))
 
+    # Built after the catalogue is in place: its stamps decide what the store may give and take.
+    lookup = AnalysisLookup(client, data_store, p.catalogue, fetched_at=p.moment)
     ranked: list[AmendedLaw] = []
     examined = failed = fresh = 0
-    for law in candidates:
+    for index, law in enumerate(candidates):
+        if lookup.reads and index % STORE_READ_CHUNK == 0 and clock() < deadline:
+            # The store is read a chunk of candidates at a time, just before the loop reaches
+            # them: one open per chunk rather than per law, and a call that stops early has not
+            # read far ahead. Past the deadline no new read starts, and a read is cut at the
+            # time left (the store's own bound can reach 5.5 s, more than ``_TIME_MARGIN``), so
+            # the time limit still bounds the call; a read cut short finds nothing.
+            await lookup.look_up(
+                (c.identifier for c in candidates[index : index + STORE_READ_CHUNK]),
+                timeout=max(0.0, deadline - clock()),
+            )
         cached = await client.has_cached_analysis(law.identifier)
-        # A cached analysis costs nothing, so it never counts against the budget; the first
-        # uncached law beyond the budget ends the loop (later ones would wait for the next call).
-        if not cached and (fresh >= max_laws or clock() >= deadline):
+        # The HTTP cache is asked first, as before the store existed, so a law it holds is
+        # examined exactly as without a store; the store only stands in for a BOE request.
+        kept = None if cached else lookup.stored(law.identifier)
+        # Only a BOE request counts against the budget (the maintainer's decision: ``max_laws``
+        # counts laws that need one); a cached or stored analysis costs nothing. The first law
+        # beyond the budget ends the loop (later ones would wait for the next call).
+        requested = not cached and kept is None
+        if requested and (fresh >= max_laws or clock() >= deadline):
             break
         try:
-            analysis = await client.get_law_analysis(law.identifier)
+            analysis = kept if kept is not None else await lookup.fetch(law.identifier)
         except BoeError:
             # Any BOE failure, retryable or not, skips just this law: a permanently malformed
             # analysis of one law must not sink the ranking of the others. It is counted in
@@ -1000,11 +1021,11 @@ async def most_amended_laws(
             # spends no budget); a retryable one is tried again. Programming errors are not
             # ``BoeError`` and still propagate.
             failed += 1
-            if not cached:
+            if requested:
                 fresh += 1
         else:
             examined += 1
-            if not cached:
+            if requested:
                 fresh += 1
             kinds = _amendments_of(analysis)
             if kinds:

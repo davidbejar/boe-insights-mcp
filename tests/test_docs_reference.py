@@ -418,13 +418,13 @@ def shared_collection(monkeypatch: pytest.MonkeyPatch, server_components: list[C
     monkeypatch.setattr(reference, "collect_components", lambda: server_components)
 
 
-def test_the_full_server_has_23_tools_5_resources_and_8_prompts(
+def test_the_full_server_has_24_tools_5_resources_and_8_prompts(
     real_components: list[Component],
 ) -> None:
     kinds = [c.kind for c in real_components]
-    assert (kinds.count("tools"), kinds.count("resources"), kinds.count("prompts")) == (23, 5, 8)
-    assert len(real_components) == 36
-    assert len({c.key for c in real_components}) == 36
+    assert (kinds.count("tools"), kinds.count("resources"), kinds.count("prompts")) == (24, 5, 8)
+    assert len(real_components) == 37
+    assert len({c.key for c in real_components}) == 37
 
 
 def test_the_resources_split_into_one_static_and_four_templates(
@@ -448,13 +448,27 @@ def test_the_saved_search_group_is_exactly_the_five_saved_search_tools(
     assert "Other tools" not in page  # every real tool has a group
 
 
+def test_store_settings_has_its_own_group_marked_local_only(
+    real_components: list[Component],
+) -> None:
+    cases: tuple[tuple[reference.Language, str, str], ...] = (
+        ("en", "The local store", "only when the server runs locally"),
+        ("es", "El almacén local", "solo cuando el servidor se ejecuta en local"),
+    )
+    for language, heading, words in cases:
+        page = reference.render_pages(language, components=real_components)["tools"]
+        group = section(page, heading)
+        assert re.findall(r"^### `(\w+)`", group, re.M) == ["store_settings"]
+        assert words in group
+
+
 def test_every_real_component_has_a_fresh_spanish_summary(
     real_components: list[Component],
 ) -> None:
     assert reference.check_summaries(real_components, reference.load_summaries()) == []
 
 
-def test_the_real_pages_cover_all_36_entries_in_both_languages(
+def test_the_real_pages_cover_all_37_entries_in_both_languages(
     real_components: list[Component],
 ) -> None:
     for language in ("en", "es"):
