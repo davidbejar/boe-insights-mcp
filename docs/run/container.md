@@ -7,7 +7,7 @@ The container image runs the server over HTTP. It is built from the `Containerfi
 The image is public on GitHub Container Registry for linux/amd64 and linux/arm64. You do not need to sign in to pull it:
 
 ```bash
-podman pull ghcr.io/davidbejar/boe-insights-mcp:0.1.1
+podman pull ghcr.io/davidbejar/boe-insights-mcp:0.2.0
 ```
 
 The tags `0.1` and `latest` also exist. `0.1` follows the latest 0.1.x release and `latest` follows the newest release. Use the exact version tag, as in this page, so an update never surprises you.
@@ -31,7 +31,7 @@ The `podman run` commands on this page use the published image. If you built the
 ```bash
 podman run --rm --name boe-insights -p 127.0.0.1:8000:8000 \
     --read-only --tmpfs /tmp --cap-drop=all --security-opt no-new-privileges \
-    -v boe-insights-data:/data ghcr.io/davidbejar/boe-insights-mcp:0.1.1
+    -v boe-insights-data:/data ghcr.io/davidbejar/boe-insights-mcp:0.2.0
 ```
 
 What each part does:
@@ -78,7 +78,7 @@ The server runs as user and group `10001`, not root. A named volume inherits the
 
 ```bash
 mkdir -p "$PWD/boe-data" && podman unshare chown 10001:10001 "$PWD/boe-data"
-podman run --rm --name boe-insights -p 127.0.0.1:8000:8000 -v "$PWD/boe-data":/data ghcr.io/davidbejar/boe-insights-mcp:0.1.1
+podman run --rm --name boe-insights -p 127.0.0.1:8000:8000 -v "$PWD/boe-data":/data ghcr.io/davidbejar/boe-insights-mcp:0.2.0
 ```
 
 Give the bind mount an absolute host path, as `"$PWD/boe-data"` does: some Docker versions refuse a relative one. `podman unshare` is for rootless Podman. With Docker or rootful Podman, use `sudo chown 10001:10001 "$PWD/boe-data"`. The bind-mount commands were not run for this page.
@@ -103,7 +103,7 @@ If you change `BOE_INSIGHTS_PORT`, change the right side of `-p` to match. The h
 Put secrets (the GitHub client secret and the signing key) in an environment file rather than on the command line, so they do not appear in your shell history or in `ps`:
 
 ```bash
-podman run --rm --name boe-insights -p 127.0.0.1:8000:8000 --env-file boe.env -v boe-insights-data:/data ghcr.io/davidbejar/boe-insights-mcp:0.1.1
+podman run --rm --name boe-insights -p 127.0.0.1:8000:8000 --env-file boe.env -v boe-insights-data:/data ghcr.io/davidbejar/boe-insights-mcp:0.2.0
 ```
 
 Keep that file private (`chmod 600 boe.env`).

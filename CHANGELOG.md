@@ -6,6 +6,8 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
 ### Added
 
 - An optional local store, in a DuckDB file, that keeps the catalogue (as a table) and each law's
@@ -92,6 +94,7 @@ version tag) and publishes the documentation site, which a pre-release leaves as
 Pre-release that published the package name on PyPI and exercised the release pipeline. It has the
 same code as `0.1.0`.
 
+[0.2.0]: https://github.com/davidbejar/boe-insights-mcp/releases/tag/v0.2.0
 [0.1.1]: https://github.com/davidbejar/boe-insights-mcp/releases/tag/v0.1.1
 [0.1.1rc1]: https://github.com/davidbejar/boe-insights-mcp/releases/tag/v0.1.1rc1
 [0.1.0]: https://github.com/davidbejar/boe-insights-mcp/releases/tag/v0.1.0
