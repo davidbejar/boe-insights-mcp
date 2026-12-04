@@ -408,7 +408,9 @@ def test_a_server_built_without_arguments_rejects_a_bad_variable_when_built(
     assert str(built.value) == str(from_env.value) == expected
 
 
-@pytest.mark.parametrize("transport", ["HTTP", "sse", "streamable-http", "Stdio", "", None])
+@pytest.mark.parametrize(
+    "transport", ["HTTP", "Http", " http ", "sse", "streamable-http", "Stdio", "", None]
+)
 async def test_any_transport_but_exactly_stdio_counts_as_remote(
     store_dir: Path, transport: object
 ) -> None:

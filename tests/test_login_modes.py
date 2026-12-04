@@ -839,7 +839,7 @@ def carrying(settings: Settings, transport: object) -> Settings:
 
     The constructor normalises the transport or raises, so no supported route gives such an
     object; these tests are about the second layer, the checks that must fail closed if one
-    turns up anyway (unpickled, copied from an older object, set like this).
+    turns up anyway (unpickled, which does not run ``__post_init__``, or set like this).
     """
     object.__setattr__(settings, "transport", transport)
     return settings

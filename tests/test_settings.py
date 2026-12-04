@@ -385,8 +385,8 @@ def test_integer_variable_errors_read_exactly(variable: str, value: str, message
 # --- The transport of a Settings built directly ---------------------------------------------------
 #
 # ``from_env`` and ``--transport`` always normalised the value; these tests are about Python code
-# that calls ``Settings(...)`` itself. A value in another case used to be kept as written, and the
-# launcher then served HTTP while the sign-in check, which compared with "http", saw no HTTP.
+# that calls ``Settings(...)`` itself. A value in another case used to be kept as written, so the
+# server's internal factory, which compared with "http", saw no HTTP and left sign-in out.
 
 
 @pytest.mark.parametrize(
