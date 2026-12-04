@@ -350,7 +350,7 @@ def _data_store(ctx: Context) -> StoreHolder:
 def _store_switch(ctx: Context) -> StoreSwitch:
     """Return the store switch of a local server; raises ``ToolError`` anywhere else."""
     # The tool is not registered over HTTP at all (``_Mode.store_settings``). But a server built
-    # as local can still be served over HTTP (``fastmcp run module:create_server`` with an HTTP
+    # as local can still be served over HTTP (``fastmcp run file.py:create_server`` with an HTTP
     # transport), so, as for the saved-search owner (``owner.current_owner``), the transport of
     # the request itself has the last word. It also refuses on a server that does not own its
     # store. Either way it refuses before reading or writing anything.
@@ -1391,9 +1391,10 @@ class _Mode:
         cls, settings: Settings | None, auth: AuthProvider | None, *, builds_store: bool = False
     ) -> _Mode:
         """The mode of a server with these settings and authentication provider."""
-        # Anything but exactly "stdio" is remote: fail closed. ``Settings.from_env`` only ever
-        # gives "stdio" or "http", but a ``Settings`` built directly ("HTTP", "sse",
-        # "streamable-http", a typo) must not count as the person at their own terminal.
+        # Anything but exactly "stdio" is remote: fail closed. ``Settings`` only ever holds
+        # "stdio" or "http" (it normalises or refuses at construction), but an object made to
+        # carry something else ("HTTP", "sse", a typo) must not count as the person at their
+        # own terminal.
         remote = settings is not None and settings.transport != "stdio"
         # An authentication provider means nothing over stdio, which has no HTTP layer.
         return cls(remote=remote, signed_in=remote and auth is not None, builds_store=builds_store)
@@ -1421,7 +1422,7 @@ class _HideLocalOnlyToolsOverHttp(Middleware):
     """Leave the local-only tools out of ``tools/list`` answered inside an HTTP request."""
 
     # Only for a server built as local (``_Mode.store_settings``) that is served over HTTP by
-    # some other route than ``main`` (``fastmcp run module:create_server`` with an HTTP
+    # some other route than ``main`` (``fastmcp run file.py:create_server`` with an HTTP
     # transport): the launcher never builds a local server for HTTP. The mode decided at build
     # time cannot see that, so the request's own transport decides, as ``owner.current_owner``
     # does for saved searches. Hiding only lists: ``_store_switch`` refuses the call itself.
@@ -1461,6 +1462,20 @@ def create_server(
     users of ``settings.allowed_users`` may use anything. With neither ``client`` nor ``settings``
     the settings are read from the environment here, once (raising ``ValueError`` naming a bad
     variable); with a ``client`` and no ``settings`` the server is local.
+
+    Raises ``ValueError`` when the settings the server will run with, given or read here, ask for
+    HTTP (any transport but ``stdio``) and configure GitHub sign-in while ``auth`` is ``None``:
+    this function makes no provider of its own, so the result would be an open server. The
+    ``boe-insights-mcp`` command is never refused, because ``_build`` passes its provider in
+    exactly that case.
+
+    The refusal only knows the settings. A server built as local (with stdio settings, or with a
+    client and no settings) and then served over HTTP by other tooling (``fastmcp run
+    file.py:create_server --transport http`` with the sign-in variables set and no
+    ``BOE_INSIGHTS_TRANSPORT``) is not refused and has no sign-in: saved searches and
+    ``store_settings`` refuse there, because they check the request itself, but the read-only
+    tools answer anyone who can reach the port, with no per-caller call limit
+    (``CallRateLimit`` is added only to a server built as remote).
     """
     if settings is None and client is None:
         # The lifespan would read the environment anyway; reading it here, once, makes the mode
@@ -1469,6 +1484,24 @@ def create_server(
         # that believes it is local. An invalid variable now fails here, with the same message.
         settings = Settings.from_env()
     mode = _Mode.of(settings, auth, builds_store=client is None and data_store is None)
+    if settings is not None and settings.login_enabled and mode.remote and not mode.signed_in:
+        # Sign-in is configured, the server is for HTTP, and no provider was given. Only
+        # ``_build`` makes the GitHub provider, so going on would return a server with
+        # ``auth=None``: the read-only tools, and the request budget for boe.es behind them,
+        # open to anyone who can reach the port while the operator believes sign-in is on,
+        # and nothing would say so. Callers do get here (``fastmcp run file.py:create_server``
+        # with ``BOE_INSIGHTS_TRANSPORT=http``, Python code that passes such settings), so it
+        # fails closed, before anything is built.
+        # ``mode`` is asked, not the transport again: ``remote and not signed_in`` is exactly
+        # when an HTTP server below gets no ``auth``, by the same "anything but stdio" rule as
+        # ``_build``, which passes its provider in that case and so never arrives here.
+        # Without ``settings`` (an injected client) no sign-in is configured to contradict.
+        # The message repeats no value: two of the settings are secrets.
+        raise ValueError(
+            "create_server() will not build an HTTP server without sign-in while GitHub "
+            "sign-in is configured: pass a sign-in provider as auth, start the server with "
+            "the boe-insights-mcp command, or unset the GitHub sign-in variables"
+        )
     # ``mask_error_details=True``: see ``_guard``.
     server = FastMCP(
         "boe-insights",
@@ -1518,7 +1551,12 @@ def main(argv: Sequence[str] | None = None) -> None:
 def _build(settings: Settings) -> FastMCP:
     """Build the server for ``settings``, with GitHub login when HTTP and login are configured."""
     auth: AllowListedGitHubProvider | None = None
-    if settings.transport == "http" and settings.login_enabled:
+    # "Not stdio", not "is http": ``launch.run`` serves HTTP for anything but exactly "stdio"
+    # and ``_Mode.of`` counts the same as remote, so sign-in must follow the same rule. With
+    # "is http", a value that is neither would be served over HTTP without the provider: an
+    # open server with login configured. ``Settings`` refuses such values; this fails closed
+    # for an object that carries one anyway.
+    if settings.transport != "stdio" and settings.login_enabled:
         client_id, client_secret = settings.github_client_id, settings.github_client_secret
         signing_key, base_url = settings.auth_signing_key, settings.base_url
         assert client_id and client_secret and signing_key and base_url  # login_enabled

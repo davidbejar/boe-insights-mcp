@@ -365,6 +365,18 @@ async def test_a_server_built_without_arguments_follows_the_transport_in_the_env
     monkeypatch.setenv("BOE_INSIGHTS_TRANSPORT", "http")
     monkeypatch.setenv("BOE_INSIGHTS_CACHE", "memory")
     monkeypatch.setenv("BOE_INSIGHTS_STORE_DIR", str(store_dir))
+    # This is the open HTTP server. A developer's shell may export the sign-in variables to run
+    # the real one, and with them ``create_server`` refuses HTTP without a provider (see
+    # ``tests/test_login_modes.py``); the two lists go too, because alone they are an error.
+    for variable in (
+        "BOE_INSIGHTS_GITHUB_CLIENT_ID",
+        "BOE_INSIGHTS_GITHUB_CLIENT_SECRET",
+        "BOE_INSIGHTS_AUTH_SIGNING_KEY",
+        "BOE_INSIGHTS_BASE_URL",
+        "BOE_INSIGHTS_ALLOWED_USERS",
+        "BOE_INSIGHTS_ALLOWED_REDIRECT_URIS",
+    ):
+        monkeypatch.delenv(variable, raising=False)
 
     async with Client(with_switch_probe(create_server())) as client:
         names = {tool.name for tool in await client.list_tools()}
@@ -408,11 +420,17 @@ def test_a_server_built_without_arguments_rejects_a_bad_variable_when_built(
     assert str(built.value) == str(from_env.value) == expected
 
 
-@pytest.mark.parametrize("transport", ["HTTP", "sse", "streamable-http", "Stdio", ""])
+@pytest.mark.parametrize(
+    "transport", ["HTTP", "Http", " http ", "sse", "streamable-http", "Stdio", "", None]
+)
 async def test_any_transport_but_exactly_stdio_counts_as_remote(
-    store_dir: Path, transport: str
+    store_dir: Path, transport: object
 ) -> None:
-    settings = local_settings(store_dir, transport=transport)
+    settings = local_settings(store_dir)
+    # ``Settings`` normalises the transport or refuses it, so none of these can be given to it;
+    # the value is set past that check, because the mode must fail closed for an object that
+    # carries one anyway.
+    object.__setattr__(settings, "transport", transport)
 
     async with Client(create_server(settings=settings)) as client:
         names = {tool.name for tool in await client.list_tools()}

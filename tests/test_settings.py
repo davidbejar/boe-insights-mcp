@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import dataclasses
+import enum
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -377,6 +380,99 @@ def test_integer_variable_errors_read_exactly(variable: str, value: str, message
     with pytest.raises(ValueError) as caught:
         Settings.from_env({variable: value})
     assert str(caught.value) == message
+
+
+# --- The transport of a Settings built directly ---------------------------------------------------
+#
+# ``from_env`` and ``--transport`` always normalised the value; these tests are about Python code
+# that calls ``Settings(...)`` itself. A value in another case used to be kept as written, so the
+# server's internal factory, which compared with "http", saw no HTTP and left sign-in out.
+
+
+@pytest.mark.parametrize(
+    ("given", "expected"),
+    [
+        ("HTTP", "http"),
+        (" http ", "http"),
+        ("Http", "http"),
+        ("http", "http"),
+        ("STDIO", "stdio"),
+        ("\tStdio\n", "stdio"),
+        ("stdio", "stdio"),
+    ],
+)
+def test_a_transport_given_directly_is_trimmed_and_lowercased(given: Any, expected: str) -> None:
+    assert Settings(transport=given).transport == expected
+
+
+def test_the_transport_default_is_still_stdio() -> None:
+    assert Settings().transport == "stdio"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    ["sse", "streamable-http", "https", "http stdio", "", "   ", None, 1, True, b"http", ["http"]],
+    ids=repr,
+)
+def test_a_transport_that_is_not_stdio_or_http_is_refused_naming_both(bad: Any) -> None:
+    with pytest.raises(ValueError) as caught:
+        Settings(transport=bad)
+
+    assert str(caught.value) == f"transport must be 'stdio' or 'http', got {bad!r}"
+
+
+def test_a_transport_changed_with_replace_is_normalised_too() -> None:
+    # ``launch.resolve_settings`` builds its final settings with ``dataclasses.replace``.
+    settings = Settings(transport="stdio")
+
+    changed: Any = {"transport": " HTTP "}
+
+    assert dataclasses.replace(settings, **changed).transport == "http"
+    assert settings.transport == "stdio"
+
+
+def test_a_bad_transport_given_to_replace_is_refused() -> None:
+    changed: Any = {"transport": "sse"}
+
+    with pytest.raises(ValueError, match="'stdio' or 'http'"):
+        dataclasses.replace(Settings(), **changed)
+
+
+def test_a_transport_given_as_a_string_enum_member_is_stored_as_a_plain_string() -> None:
+    class Choice(enum.StrEnum):
+        """What calling code may well use for the transport: a string, but not a plain one."""
+
+        HTTP = "http"
+
+    member: Any = Choice.HTTP
+
+    assert type(Settings(transport=member).transport) is str
+
+
+def test_settings_that_differ_only_in_how_the_transport_was_written_are_equal() -> None:
+    upper: Any = "HTTP"
+
+    assert Settings(transport=upper) == Settings(transport="http")
+
+
+@pytest.mark.parametrize("value", ["stdio", "STDIO", " Stdio ", "http", "HTTP", " Http\t"])
+def test_the_transport_variable_is_accepted_in_any_case(value: str) -> None:
+    settings = Settings.from_env({"BOE_INSIGHTS_TRANSPORT": value})
+
+    assert settings.transport == value.strip().lower()
+
+
+@pytest.mark.parametrize("value", ["sse", "carrier-pigeon", "https", "   "])
+def test_a_bad_transport_variable_reads_exactly_as_before(value: str) -> None:
+    with pytest.raises(ValueError) as caught:
+        Settings.from_env({"BOE_INSIGHTS_TRANSPORT": value})
+
+    assert str(caught.value) == f"BOE_INSIGHTS_TRANSPORT must be 'stdio' or 'http', got {value!r}"
+
+
+def test_an_unset_or_empty_transport_variable_gives_the_default() -> None:
+    assert Settings.from_env({}).transport == "stdio"
+    assert Settings.from_env({"BOE_INSIGHTS_TRANSPORT": ""}).transport == "stdio"
 
 
 def test_store_choice_is_unstated_by_default() -> None:

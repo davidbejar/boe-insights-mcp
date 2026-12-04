@@ -5,6 +5,9 @@ variables and validates them, failing at startup with a message naming the bad v
 consumed by ``server`` when the lifespan creates the cache, rate limiter and client, and it
 takes its default cache directory from ``cache``. The login variables are validated here, and
 the allow-list entries with the parser of ``access``, so a mistake stops the server at startup.
+The transport is the one field checked on every construction, not only by ``from_env``:
+``launch`` and ``server`` decide from it whether the server is on the network and whether
+sign-in applies, so a ``Settings`` built directly must not carry a value they read differently.
 """
 
 from __future__ import annotations
@@ -127,7 +130,11 @@ class Settings:
     """``BOE_INSIGHTS_MAX_CONCURRENCY``: maximum simultaneous requests to boe.es."""
 
     transport: Transport = "stdio"
-    """``BOE_INSIGHTS_TRANSPORT``: ``stdio`` (default) or ``http``."""
+    """``BOE_INSIGHTS_TRANSPORT``: ``stdio`` (default) or ``http``.
+
+    Trimmed and lowercased when the object is built, however it is built; anything else raises
+    ``ValueError`` (see ``__post_init__``).
+    """
     host: str = "127.0.0.1"
     """``BOE_INSIGHTS_HOST``: the address the HTTP transport binds to."""
     port: int = 8000
@@ -168,6 +175,25 @@ class Settings:
     """``BOE_INSIGHTS_CALLS_PER_MINUTE``: calls per caller per minute over HTTP; 0 is no limit."""
     calls_burst: int = 20
     """``BOE_INSIGHTS_CALLS_BURST``: how many calls a caller may make at once before waiting."""
+
+    def __post_init__(self) -> None:
+        """Normalise ``transport`` to exactly ``stdio`` or ``http``.
+
+        Raises ``ValueError`` naming the two values for anything else, the empty string and
+        non-strings included.
+        """
+        # Here, not only in ``from_env``: the annotation is not checked at run time, so code that
+        # builds ``Settings(transport="HTTP")`` itself would otherwise keep that spelling, and
+        # whether the server is on the network and whether sign-in applies would hang on how
+        # each reader happens to compare it. ``dataclasses.replace`` runs this too, which covers
+        # ``launch.resolve_settings``.
+        transport = _normalised_transport(self.transport)
+        if transport is None:
+            raise ValueError(f"transport must be 'stdio' or 'http', got {self.transport!r}")
+        # The dataclass is frozen, so plain assignment raises ``FrozenInstanceError``, here as
+        # anywhere else; ``object.__setattr__`` is the documented way for ``__post_init__`` to
+        # set a field of a frozen instance.
+        object.__setattr__(self, "transport", transport)
 
     @property
     def login_enabled(self) -> bool:
@@ -312,14 +338,32 @@ def _max_concurrency(value: str | None, default: int) -> int:
     )
 
 
+def _normalised_transport(value: object) -> Transport | None:
+    """The transport that ``value`` names once trimmed and lowercased, or ``None`` if it names none.
+
+    The one rule for the environment variable (``_transport``) and for a ``Settings`` built
+    directly (``Settings.__post_init__``), so the two cannot drift apart. Not a string gives
+    ``None``, never an exception.
+    """
+    if not isinstance(value, str):
+        return None
+    cleaned = value.strip().lower()
+    for transport in TRANSPORTS:
+        if cleaned == transport:
+            return transport
+    return None
+
+
 def _transport(value: str | None, default: Transport) -> Transport:
     """Parse ``BOE_INSIGHTS_TRANSPORT`` (case-insensitive); unset or empty gives ``default``."""
+    # Only for the variable: an empty one means "not set", as for every other variable. An
+    # empty string given to ``Settings`` itself is refused.
     if not value:
         return default
-    for transport in TRANSPORTS:
-        if value.strip().lower() == transport:
-            return transport
-    raise ValueError(f"BOE_INSIGHTS_TRANSPORT must be 'stdio' or 'http', got {value!r}")
+    transport = _normalised_transport(value)
+    if transport is None:
+        raise ValueError(f"BOE_INSIGHTS_TRANSPORT must be 'stdio' or 'http', got {value!r}")
+    return transport
 
 
 def _port(value: str | None, default: int) -> int:

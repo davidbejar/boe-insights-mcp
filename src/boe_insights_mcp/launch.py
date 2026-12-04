@@ -178,7 +178,11 @@ def run(argv: Sequence[str], env: Mapping[str, str], factory: ServerFactory) -> 
             "until it is set"
         )
     if (
-        settings.transport == "http"
+        # "Not stdio", the same question that decides below whether HTTP is served: asking
+        # "is it http?" here would stay silent for a value that is neither, which is then
+        # served over HTTP all the same. ``Settings`` refuses such values; this is the second
+        # layer, for an object that carries one anyway.
+        settings.transport != "stdio"
         and not settings.login_enabled
         and not is_loopback(settings.host)
     ):
