@@ -834,6 +834,62 @@ def test_build_creates_no_provider_over_stdio_even_with_login_variables(
     assert built.auth is None
 
 
+def carrying(settings: Settings, transport: object) -> Settings:
+    """``settings`` made to carry ``transport`` as it is, which ``Settings`` itself refuses.
+
+    The constructor normalises the transport or raises, so no supported route gives such an
+    object; these tests are about the second layer, the checks that must fail closed if one
+    turns up anyway (unpickled, copied from an older object, set like this).
+    """
+    object.__setattr__(settings, "transport", transport)
+    return settings
+
+
+WRONG_TRANSPORTS = ["HTTP", "Http", " http ", "sse", "streamable-http", "Stdio", "", None]
+
+
+@pytest.mark.parametrize("transport", WRONG_TRANSPORTS, ids=repr)
+def test_build_signs_in_whenever_the_transport_is_not_exactly_stdio(
+    tmp_path: Path, fake_provider: FakeGitHubProvider, transport: object
+) -> None:
+    # ``launch.run`` serves HTTP for anything but exactly "stdio", so sign-in must follow the
+    # same rule: comparing with "http" here once left such a server open.
+    settings = carrying(build_settings(tmp_path), transport)
+
+    built = server._build(settings)
+
+    assert len(fake_provider.calls) == 1
+    assert built.auth is fake_provider.verifier
+
+
+async def test_a_server_built_with_a_wrong_transport_and_login_refuses_a_call_without_a_token(
+    tmp_path: Path, fake_provider: FakeGitHubProvider, keys: RSAKeyPair, router: respx.MockRouter
+) -> None:
+    settings = carrying(build_settings(tmp_path, allowed_users=("alice",)), "HTTP")
+    built = server._build(settings)
+
+    async with auth.serve(built, settings) as gateway:
+        async with gateway.raw() as http:
+            no_token = await http.post("/mcp", headers=auth.MCP_HEADERS, json=auth.INITIALIZE)
+            assert no_token.status_code == 401
+        async with gateway.session(bearer(keys, ALICE)) as alice:
+            assert await visible(alice) == EVERYTHING
+        async with gateway.session(bearer(keys, MALLORY)) as mallory:
+            assert await visible(mallory) == NOTHING
+
+
+def test_build_given_a_transport_in_another_case_signs_in(
+    tmp_path: Path, fake_provider: FakeGitHubProvider
+) -> None:
+    # The supported route: ``Settings`` normalises the value, so "HTTP" is plain "http" here.
+    settings = build_settings(tmp_path, transport="HTTP")
+
+    built = server._build(settings)
+
+    assert settings.transport == "http"
+    assert built.auth is fake_provider.verifier
+
+
 def test_build_creates_no_provider_when_login_is_off(
     tmp_path: Path, fake_provider: FakeGitHubProvider
 ) -> None:

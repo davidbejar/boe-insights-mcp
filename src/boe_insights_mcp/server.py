@@ -1391,9 +1391,10 @@ class _Mode:
         cls, settings: Settings | None, auth: AuthProvider | None, *, builds_store: bool = False
     ) -> _Mode:
         """The mode of a server with these settings and authentication provider."""
-        # Anything but exactly "stdio" is remote: fail closed. ``Settings.from_env`` only ever
-        # gives "stdio" or "http", but a ``Settings`` built directly ("HTTP", "sse",
-        # "streamable-http", a typo) must not count as the person at their own terminal.
+        # Anything but exactly "stdio" is remote: fail closed. ``Settings`` only ever holds
+        # "stdio" or "http" (it normalises or refuses at construction), but an object made to
+        # carry something else ("HTTP", "sse", a typo) must not count as the person at their
+        # own terminal.
         remote = settings is not None and settings.transport != "stdio"
         # An authentication provider means nothing over stdio, which has no HTTP layer.
         return cls(remote=remote, signed_in=remote and auth is not None, builds_store=builds_store)
@@ -1518,7 +1519,12 @@ def main(argv: Sequence[str] | None = None) -> None:
 def _build(settings: Settings) -> FastMCP:
     """Build the server for ``settings``, with GitHub login when HTTP and login are configured."""
     auth: AllowListedGitHubProvider | None = None
-    if settings.transport == "http" and settings.login_enabled:
+    # "Not stdio", not "is http": ``launch.run`` serves HTTP for anything but exactly "stdio"
+    # and ``_Mode.of`` counts the same as remote, so sign-in must follow the same rule. With
+    # "is http", a value that is neither would be served over HTTP without the provider: an
+    # open server with login configured. ``Settings`` refuses such values; this fails closed
+    # for an object that carries one anyway.
+    if settings.transport != "stdio" and settings.login_enabled:
         client_id, client_secret = settings.github_client_id, settings.github_client_secret
         signing_key, base_url = settings.auth_signing_key, settings.base_url
         assert client_id and client_secret and signing_key and base_url  # login_enabled

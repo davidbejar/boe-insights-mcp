@@ -6,6 +6,18 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `Settings` now trims and lowercases `transport` when it is built, and raises `ValueError` for a
+  value that is then not `stdio` or `http`. Until now it kept the value as given, so Python code
+  that built `Settings(transport="HTTP")` itself and handed it to the server's own factory got a
+  server served over HTTP without GitHub sign-in, even with sign-in fully configured, and without
+  the warning about an open server that other machines can reach. The sign-in check and that
+  warning now also count anything but `stdio` as HTTP, as the launcher already did when choosing
+  how to serve. Only code that builds `Settings` directly was affected: `BOE_INSIGHTS_TRANSPORT`
+  and `--transport` have always normalised the value, so servers started from the environment or
+  the command line never were.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

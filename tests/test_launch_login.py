@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 
 from boe_insights_mcp import launch
+from boe_insights_mcp.settings import Settings
 
 CLIENT_ID = "Iv1.0123456789abcdef"
 CLIENT_SECRET = "gh-client-secret-5f2c9a7e1d"
@@ -271,3 +272,88 @@ def test_signed_in_http_on_a_reachable_address_does_not_warn(
     _, warnings = run(["--transport", "http", "--host", "0.0.0.0"], env, caplog)
 
     assert warnings == []
+
+
+# --- A settings object that carries a wrong transport ---------------------------------------------
+#
+# ``Settings`` normalises the transport or refuses it, so the launcher never gets such an object
+# from ``resolve_settings``. These tests hand it one anyway: every check in ``run`` must then
+# agree with the one that decides to serve HTTP, which is "anything but exactly stdio".
+
+WRONG_TRANSPORTS = ["HTTP", "Http", " http ", "sse", "streamable-http", "Stdio", "", None]
+
+
+def run_carrying(
+    transport: object,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    **changes: Any,
+) -> tuple[_Recorder, list[logging.LogRecord]]:
+    """Run the launcher with settings forced to carry ``transport`` as it is."""
+    settings = Settings(**changes)
+    # Past the constructor's check on purpose: this is the value it would have refused.
+    object.__setattr__(settings, "transport", transport)
+    monkeypatch.setattr(launch, "resolve_settings", lambda argv, env: settings)
+    return run([], {}, caplog)
+
+
+@pytest.mark.parametrize("transport", WRONG_TRANSPORTS, ids=repr)
+def test_a_wrong_transport_is_served_over_http_and_still_warns_when_open_and_reachable(
+    transport: object, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    recorder, warnings = run_carrying(transport, monkeypatch, caplog, host="0.0.0.0")
+
+    assert [call[0] for call in recorder.calls] == ["http"]
+    [message] = _bind_warnings(warnings)
+    assert len(warnings) == 1
+    assert "0.0.0.0" in message
+
+
+@pytest.mark.parametrize("transport", WRONG_TRANSPORTS, ids=repr)
+def test_a_wrong_transport_on_loopback_is_served_over_http_without_the_warning(
+    transport: object, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    recorder, warnings = run_carrying(transport, monkeypatch, caplog)
+
+    assert [call[0] for call in recorder.calls] == ["http"]
+    assert warnings == []
+
+
+@pytest.mark.parametrize("transport", WRONG_TRANSPORTS, ids=repr)
+def test_a_wrong_transport_with_login_is_not_told_that_login_is_ignored(
+    transport: object, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    recorder, warnings = run_carrying(
+        transport,
+        monkeypatch,
+        caplog,
+        host="0.0.0.0",
+        github_client_id=CLIENT_ID,
+        github_client_secret=CLIENT_SECRET,
+        auth_signing_key=SIGNING_KEY,
+        base_url="https://boe.example.org",
+    )
+
+    # Served over HTTP with sign-in on: the stdio message would be false, and the open-binding
+    # one too. Only the empty allow-list is worth a warning.
+    assert [call[0] for call in recorder.calls] == ["http"]
+    [message] = [w.getMessage() for w in warnings]
+    assert "nobody can sign in" in message
+    assert_no_secret_in_logs(caplog)
+
+
+def test_a_transport_flag_in_another_case_reaches_the_factory_normalised(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    seen: list[Settings] = []
+    recorder = _Recorder()
+
+    def factory(settings: Settings) -> Any:
+        """Keep the settings the launcher built, then hand back the recorder to be 'run'."""
+        seen.append(settings)
+        return recorder
+
+    launch.run(["--transport", "HTTP"], {"BOE_INSIGHTS_TRANSPORT": "STDIO"}, factory)
+
+    assert [settings.transport for settings in seen] == ["http"]
+    assert [call[0] for call in recorder.calls] == ["http"]

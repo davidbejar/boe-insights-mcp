@@ -408,11 +408,15 @@ def test_a_server_built_without_arguments_rejects_a_bad_variable_when_built(
     assert str(built.value) == str(from_env.value) == expected
 
 
-@pytest.mark.parametrize("transport", ["HTTP", "sse", "streamable-http", "Stdio", ""])
+@pytest.mark.parametrize("transport", ["HTTP", "sse", "streamable-http", "Stdio", "", None])
 async def test_any_transport_but_exactly_stdio_counts_as_remote(
-    store_dir: Path, transport: str
+    store_dir: Path, transport: object
 ) -> None:
-    settings = local_settings(store_dir, transport=transport)
+    settings = local_settings(store_dir)
+    # ``Settings`` normalises the transport or refuses it, so none of these can be given to it;
+    # the value is set past that check, because the mode must fail closed for an object that
+    # carries one anyway.
+    object.__setattr__(settings, "transport", transport)
 
     async with Client(create_server(settings=settings)) as client:
         names = {tool.name for tool in await client.list_tools()}
