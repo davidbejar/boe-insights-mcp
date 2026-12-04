@@ -1066,6 +1066,15 @@ def test_create_server_refuses_http_settings_with_login_and_no_provider(tmp_path
     assert str(refused.value) == REFUSAL
 
 
+def test_create_server_refuses_them_whatever_the_allow_list_holds(tmp_path: Path) -> None:
+    # The refusal is about the missing provider, not about who may sign in: an empty list is
+    # still a configured sign-in (it lets nobody in), so it must not slip past the check.
+    with pytest.raises(ValueError) as refused:
+        create_server(settings=build_settings(tmp_path, allowed_users=()))
+
+    assert str(refused.value) == REFUSAL
+
+
 def test_create_server_refuses_them_with_an_injected_client_and_store_too(
     tmp_path: Path, boe_client: BoeClient, store: RecordingStore
 ) -> None:
@@ -1223,7 +1232,7 @@ def test_build_gives_sign_in_to_the_settings_that_create_server_alone_refuses(
     # the refusal: the two conditions must stay the same rule.
     settings = carrying(build_settings(tmp_path), transport)
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="will not build an HTTP server without sign-in"):
         create_server(settings=settings)
     built = server._build(settings)
 

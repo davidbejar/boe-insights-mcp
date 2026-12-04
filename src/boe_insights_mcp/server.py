@@ -350,7 +350,7 @@ def _data_store(ctx: Context) -> StoreHolder:
 def _store_switch(ctx: Context) -> StoreSwitch:
     """Return the store switch of a local server; raises ``ToolError`` anywhere else."""
     # The tool is not registered over HTTP at all (``_Mode.store_settings``). But a server built
-    # as local can still be served over HTTP (``fastmcp run module:create_server`` with an HTTP
+    # as local can still be served over HTTP (``fastmcp run file.py:create_server`` with an HTTP
     # transport), so, as for the saved-search owner (``owner.current_owner``), the transport of
     # the request itself has the last word. It also refuses on a server that does not own its
     # store. Either way it refuses before reading or writing anything.
@@ -1422,7 +1422,7 @@ class _HideLocalOnlyToolsOverHttp(Middleware):
     """Leave the local-only tools out of ``tools/list`` answered inside an HTTP request."""
 
     # Only for a server built as local (``_Mode.store_settings``) that is served over HTTP by
-    # some other route than ``main`` (``fastmcp run module:create_server`` with an HTTP
+    # some other route than ``main`` (``fastmcp run file.py:create_server`` with an HTTP
     # transport): the launcher never builds a local server for HTTP. The mode decided at build
     # time cannot see that, so the request's own transport decides, as ``owner.current_owner``
     # does for saved searches. Hiding only lists: ``_store_switch`` refuses the call itself.
@@ -1469,11 +1469,13 @@ def create_server(
     ``boe-insights-mcp`` command is never refused, because ``_build`` passes its provider in
     exactly that case.
 
-    The refusal only knows the settings. A server built with stdio settings and then served over
-    HTTP by other tooling (``fastmcp run module:create_server --transport http`` with the sign-in
-    variables set and no ``BOE_INSIGHTS_TRANSPORT``) is not refused and has no sign-in: saved
-    searches and ``store_settings`` refuse there, because they check the request itself, but
-    the read-only tools answer anyone who can reach the port.
+    The refusal only knows the settings. A server built as local (with stdio settings, or with a
+    client and no settings) and then served over HTTP by other tooling (``fastmcp run
+    file.py:create_server --transport http`` with the sign-in variables set and no
+    ``BOE_INSIGHTS_TRANSPORT``) is not refused and has no sign-in: saved searches and
+    ``store_settings`` refuse there, because they check the request itself, but the read-only
+    tools answer anyone who can reach the port, with no per-caller call limit
+    (``CallRateLimit`` is added only to a server built as remote).
     """
     if settings is None and client is None:
         # The lifespan would read the environment anyway; reading it here, once, makes the mode
@@ -1487,11 +1489,11 @@ def create_server(
         # ``_build`` makes the GitHub provider, so going on would return a server with
         # ``auth=None``: the read-only tools, and the request budget for boe.es behind them,
         # open to anyone who can reach the port while the operator believes sign-in is on,
-        # and nothing would say so. Callers do get here (``fastmcp run module:create_server``
+        # and nothing would say so. Callers do get here (``fastmcp run file.py:create_server``
         # with ``BOE_INSIGHTS_TRANSPORT=http``, Python code that passes such settings), so it
         # fails closed, before anything is built.
         # ``mode`` is asked, not the transport again: ``remote and not signed_in`` is exactly
-        # when the server below gets no ``auth``, by the same "anything but stdio" rule as
+        # when an HTTP server below gets no ``auth``, by the same "anything but stdio" rule as
         # ``_build``, which passes its provider in that case and so never arrives here.
         # Without ``settings`` (an injected client) no sign-in is configured to contradict.
         # The message repeats no value: two of the settings are secrets.
