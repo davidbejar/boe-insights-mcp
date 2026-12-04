@@ -18,7 +18,7 @@
 
 An [MCP](https://modelcontextprotocol.io) (Model Context Protocol) server that gives AI assistants such as Claude analytical tools over the open data of Spain's BOE (Boletín Oficial del Estado). Instead of one tool per API endpoint, the tools are shaped around the questions people actually ask: "is this law still in force?", "what changed in this article?", "how has legislation on X evolved?".
 
-**Status:** released and usable, but still below 1.0: the tools and their outputs may change between minor versions until then. Twenty-four tools are available today when you run the server on your own machine (law lookup, search, status overview and code lookup; amendment history and amendment chains; reading, comparing and tracing the history of single articles; checking citations against the text; a law's table of contents; trend analytics over the whole consolidated collection; the BOE's daily gazette; saved searches; and a switch for the optional [local store](#the-optional-local-store)), plus five [resources](#resources-and-prompts) and eight prompts (four, each in English and Spanish). A server shared over HTTP offers 23 tools with GitHub sign-in and 18 without it: the store switch is never offered there, and the saved-search tools need the sign-in. Everything else is on the [roadmap](#roadmap). Version 0.2.0 is on PyPI: run it with `uvx boe-insights-mcp`, see the [quick start](#quick-start).
+**Status:** released and usable, but still below 1.0: the tools and their outputs may change between minor versions until then. Twenty-four tools are available today when you run the server on your own machine (law lookup, search, status overview and code lookup; amendment history and amendment chains; reading, comparing and tracing the history of single articles; checking citations against the text; a law's table of contents; trend analytics over the whole consolidated collection; the BOE's daily gazette; saved searches; and a switch for the optional [local store](#the-optional-local-store)), plus five [resources](#resources-and-prompts) and eight prompts (four, each in English and Spanish). A server shared over HTTP offers 23 tools with GitHub sign-in and 18 without it: the store switch is never offered there, and the saved-search tools need the sign-in. Everything else is on the [roadmap](#roadmap). Version 0.2.1 is on PyPI: run it with `uvx boe-insights-mcp`, see the [quick start](#quick-start).
 
 ## What you can ask
 
@@ -432,7 +432,7 @@ uvx boe-insights-mcp
 
 The server is also listed in the official MCP Registry under the name `io.github.davidbejar/boe-insights-mcp`.
 
-To pin an exact version, use `uvx boe-insights-mcp@0.2.0`. To try the latest unreleased code instead, run it straight from GitHub: `uvx --from git+https://github.com/davidbejar/boe-insights-mcp boe-insights-mcp`.
+To pin an exact version, use `uvx boe-insights-mcp@0.2.1`. To try the latest unreleased code instead, run it straight from GitHub: `uvx --from git+https://github.com/davidbejar/boe-insights-mcp boe-insights-mcp`.
 
 For Claude Code, for example:
 
