@@ -1462,6 +1462,18 @@ def create_server(
     users of ``settings.allowed_users`` may use anything. With neither ``client`` nor ``settings``
     the settings are read from the environment here, once (raising ``ValueError`` naming a bad
     variable); with a ``client`` and no ``settings`` the server is local.
+
+    Raises ``ValueError`` when the settings the server will run with, given or read here, ask for
+    HTTP (any transport but ``stdio``) and configure GitHub sign-in while ``auth`` is ``None``:
+    this function makes no provider of its own, so the result would be an open server. The
+    ``boe-insights-mcp`` command is never refused, because ``_build`` passes its provider in
+    exactly that case.
+
+    The refusal only knows the settings. A server built with stdio settings and then served over
+    HTTP by other tooling (``fastmcp run module:create_server --transport http`` with the sign-in
+    variables set and no ``BOE_INSIGHTS_TRANSPORT``) is not refused and has no sign-in: saved
+    searches and ``store_settings`` refuse there, because they check the request itself, but
+    the read-only tools answer anyone who can reach the port.
     """
     if settings is None and client is None:
         # The lifespan would read the environment anyway; reading it here, once, makes the mode
@@ -1470,6 +1482,24 @@ def create_server(
         # that believes it is local. An invalid variable now fails here, with the same message.
         settings = Settings.from_env()
     mode = _Mode.of(settings, auth, builds_store=client is None and data_store is None)
+    if settings is not None and settings.login_enabled and mode.remote and not mode.signed_in:
+        # Sign-in is configured, the server is for HTTP, and no provider was given. Only
+        # ``_build`` makes the GitHub provider, so going on would return a server with
+        # ``auth=None``: the read-only tools, and the request budget for boe.es behind them,
+        # open to anyone who can reach the port while the operator believes sign-in is on,
+        # and nothing would say so. Callers do get here (``fastmcp run module:create_server``
+        # with ``BOE_INSIGHTS_TRANSPORT=http``, Python code that passes such settings), so it
+        # fails closed, before anything is built.
+        # ``mode`` is asked, not the transport again: ``remote and not signed_in`` is exactly
+        # when the server below gets no ``auth``, by the same "anything but stdio" rule as
+        # ``_build``, which passes its provider in that case and so never arrives here.
+        # Without ``settings`` (an injected client) no sign-in is configured to contradict.
+        # The message repeats no value: two of the settings are secrets.
+        raise ValueError(
+            "create_server() will not build an HTTP server without sign-in while GitHub "
+            "sign-in is configured: pass a sign-in provider as auth, start the server with "
+            "the boe-insights-mcp command, or unset the GitHub sign-in variables"
+        )
     # ``mask_error_details=True``: see ``_guard``.
     server = FastMCP(
         "boe-insights",

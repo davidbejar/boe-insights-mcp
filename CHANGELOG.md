@@ -16,6 +16,18 @@ All notable changes to this project are recorded here. The format follows
   does the launcher's warning about an open server that other machines can reach, which had the
   same comparison. Servers started with the `boe-insights-mcp` command were never affected:
   `BOE_INSIGHTS_TRANSPORT` and `--transport` have always normalised the value.
+- `create_server()` now raises `ValueError` when the settings it is given, or reads from the
+  environment, ask for HTTP and configure GitHub sign-in, and it is passed no sign-in provider
+  (`auth`). Until now it returned a server without sign-in and said nothing, so the read-only
+  tools were open to anyone who could reach it: this is the server `fastmcp run` built from
+  `create_server` with `BOE_INSIGHTS_TRANSPORT=http` and the sign-in variables set. Servers
+  started with the `boe-insights-mcp` command were never affected, because it makes the provider
+  itself. The ways out are to pass a provider as `auth`, to start the server with the
+  `boe-insights-mcp` command, or to unset the GitHub sign-in variables. The check only knows the
+  settings: a server built with `stdio` settings and then served over HTTP by other tooling
+  (`fastmcp run` with `--transport http`, the sign-in variables set and `BOE_INSIGHTS_TRANSPORT`
+  unset) still has no sign-in, and there saved searches and `store_settings` refuse but the
+  read-only tools do not.
 
 ## [0.2.0] - 2026-12-03
 

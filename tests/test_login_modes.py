@@ -1026,3 +1026,242 @@ async def test_a_provider_is_ignored_when_the_server_is_not_served_over_http(
         assert await visible(client) == EVERYTHING
         await structured(client, "save_search", name="mia", words="vivienda")
     assert store.owners_seen == {"local"}
+
+
+# --- create_server itself, over HTTP with sign-in configured -------------------------------------
+#
+# ``_build`` (the ``boe-insights-mcp`` command) makes the GitHub provider. ``create_server`` is
+# public as well and makes none: given HTTP settings with sign-in configured and no provider, it
+# used to return a server with no authentication at all, and said nothing. It now refuses.
+
+REFUSAL = (
+    "create_server() will not build an HTTP server without sign-in while GitHub sign-in is "
+    "configured: pass a sign-in provider as auth, start the server with the boe-insights-mcp "
+    "command, or unset the GitHub sign-in variables"
+)
+LOGIN_ENV = {
+    "BOE_INSIGHTS_GITHUB_CLIENT_ID": "Iv1.env-client-id",
+    "BOE_INSIGHTS_GITHUB_CLIENT_SECRET": "env-client-secret-VALUE-5678",
+    "BOE_INSIGHTS_AUTH_SIGNING_KEY": "env-signing-key-VALUE-" + "e" * 32,
+    "BOE_INSIGHTS_BASE_URL": "https://env.boe.example.org",
+    "BOE_INSIGHTS_ALLOWED_USERS": "env-allowed-user",
+}
+REMOTE_TRANSPORTS = ["http", *WRONG_TRANSPORTS]
+
+
+@pytest.fixture
+def login_in_the_environment(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+    """Sign-in fully configured in the process environment, the transport left unset."""
+    for variable, value in LOGIN_ENV.items():
+        monkeypatch.setenv(variable, value)
+    monkeypatch.setenv("BOE_INSIGHTS_CACHE", "memory")
+    monkeypatch.delenv("BOE_INSIGHTS_TRANSPORT", raising=False)
+    return LOGIN_ENV
+
+
+def test_create_server_refuses_http_settings_with_login_and_no_provider(tmp_path: Path) -> None:
+    with pytest.raises(ValueError) as refused:
+        create_server(settings=build_settings(tmp_path))
+
+    assert str(refused.value) == REFUSAL
+
+
+def test_create_server_refuses_them_with_an_injected_client_and_store_too(
+    tmp_path: Path, boe_client: BoeClient, store: RecordingStore
+) -> None:
+    with pytest.raises(ValueError) as refused:
+        create_server(client=boe_client, settings=build_settings(tmp_path), store=store)
+
+    assert str(refused.value) == REFUSAL
+
+
+def test_create_server_without_arguments_refuses_http_and_login_in_the_environment(
+    monkeypatch: pytest.MonkeyPatch, login_in_the_environment: dict[str, str]
+) -> None:
+    # What ``fastmcp run module:create_server`` does with these variables exported: the factory
+    # is called with no arguments and reads the environment itself.
+    monkeypatch.setenv("BOE_INSIGHTS_TRANSPORT", "http")
+
+    with pytest.raises(ValueError) as refused:
+        create_server()
+
+    assert str(refused.value) == REFUSAL
+
+
+@pytest.mark.parametrize("transport", WRONG_TRANSPORTS, ids=repr)
+def test_create_server_refuses_a_wrong_transport_with_login_and_no_provider(
+    tmp_path: Path, transport: object
+) -> None:
+    # Anything but exactly "stdio" is served over HTTP (``_Mode.of``), so the refusal must follow
+    # the same rule for an object that carries such a value past the constructor.
+    settings = carrying(build_settings(tmp_path), transport)
+
+    with pytest.raises(ValueError) as refused:
+        create_server(settings=settings)
+
+    assert str(refused.value) == REFUSAL
+
+
+def test_the_refusal_is_one_line_that_names_the_three_ways_out(tmp_path: Path) -> None:
+    with pytest.raises(ValueError) as refused:
+        create_server(settings=build_settings(tmp_path))
+
+    message = str(refused.value)
+    assert "\n" not in message
+    assert "\r" not in message
+    assert "pass a sign-in provider as auth" in message
+    assert "start the server with the boe-insights-mcp command" in message
+    assert "unset the GitHub sign-in variables" in message
+
+
+def test_the_refusal_repeats_no_value_of_the_settings_it_was_given(tmp_path: Path) -> None:
+    settings = build_settings(
+        tmp_path, allowed_users=("octo-allowed-user", "org:octo-allowed-org"), host="203.0.113.7"
+    )
+
+    with pytest.raises(ValueError) as refused:
+        create_server(settings=settings)
+
+    assert settings.github_client_id and settings.github_client_secret
+    assert settings.auth_signing_key and settings.base_url
+    shown = f"{refused.value} {refused.value!r} {refused.value.args!r}"
+    for value in (
+        settings.github_client_id,
+        settings.github_client_secret,
+        settings.auth_signing_key,
+        settings.base_url,
+        "boe.example.org",
+        *settings.allowed_users,
+        settings.host,
+        str(tmp_path),
+    ):
+        assert value not in shown
+
+
+def test_the_refusal_repeats_no_value_read_from_the_environment(
+    monkeypatch: pytest.MonkeyPatch, login_in_the_environment: dict[str, str]
+) -> None:
+    monkeypatch.setenv("BOE_INSIGHTS_TRANSPORT", "http")
+
+    with pytest.raises(ValueError) as refused:
+        create_server()
+
+    shown = f"{refused.value} {refused.value!r} {refused.value.args!r}"
+    for value in (*login_in_the_environment.values(), "env.boe.example.org"):
+        assert value not in shown
+
+
+@pytest.mark.parametrize("transport", REMOTE_TRANSPORTS, ids=repr)
+def test_create_server_builds_http_with_login_when_it_is_given_a_provider(
+    tmp_path: Path, keys: RSAKeyPair, transport: object
+) -> None:
+    verifier = auth.verifier_for(keys)
+
+    built = create_server(settings=carrying(build_settings(tmp_path), transport), auth=verifier)
+
+    assert built.auth is verifier
+
+
+@pytest.mark.parametrize("transport", REMOTE_TRANSPORTS, ids=repr)
+def test_create_server_still_builds_open_http_when_login_is_not_configured(
+    tmp_path: Path, transport: object
+) -> None:
+    settings = build_settings(
+        tmp_path,
+        github_client_id=None,
+        github_client_secret=None,
+        auth_signing_key=None,
+        base_url=None,
+        allowed_users=(),
+    )
+
+    built = create_server(settings=carrying(settings, transport))
+
+    assert built.auth is None
+
+
+def test_create_server_still_builds_a_stdio_server_with_login_and_no_provider(
+    tmp_path: Path,
+) -> None:
+    built = create_server(settings=build_settings(tmp_path, transport="stdio"))
+
+    assert built.auth is None
+
+
+def test_create_server_without_arguments_still_builds_stdio_with_login_in_the_environment(
+    login_in_the_environment: dict[str, str],
+) -> None:
+    # No transport variable: the settings say stdio, so there is nothing to refuse. This is also
+    # the route of the known limit below, when other tooling then serves the result over HTTP.
+    built = create_server()
+
+    assert built.auth is None
+
+
+async def test_create_server_given_a_client_and_no_settings_does_not_read_the_environment(
+    monkeypatch: pytest.MonkeyPatch,
+    login_in_the_environment: dict[str, str],
+    boe_client: BoeClient,
+    store: RecordingStore,
+) -> None:
+    # The evals and most tests build their server like this: the settings stay ``None``, so even
+    # an environment that would be refused changes nothing, and the server is local.
+    monkeypatch.setenv("BOE_INSIGHTS_TRANSPORT", "http")
+
+    built = create_server(client=boe_client, store=store)
+
+    assert built.auth is None
+    async with Client(built) as client:
+        assert await visible(client) == EVERYTHING
+
+
+@pytest.mark.parametrize("transport", REMOTE_TRANSPORTS, ids=repr)
+def test_build_gives_sign_in_to_the_settings_that_create_server_alone_refuses(
+    tmp_path: Path, fake_provider: FakeGitHubProvider, transport: object
+) -> None:
+    # The command's factory passes its provider in exactly the refused case, so it never meets
+    # the refusal: the two conditions must stay the same rule.
+    settings = carrying(build_settings(tmp_path), transport)
+
+    with pytest.raises(ValueError):
+        create_server(settings=settings)
+    built = server._build(settings)
+
+    assert len(fake_provider.calls) == 1
+    assert built.auth is fake_provider.verifier
+
+
+async def test_known_limit_a_server_built_for_stdio_with_login_is_open_for_reading_over_http(
+    tmp_path: Path,
+    boe_client: BoeClient,
+    store: RecordingStore,
+    thursday_without_an_issue: respx.Route,
+) -> None:
+    # The limit of the refusal, pinned so that it is stated truthfully: stdio settings give
+    # nothing to refuse when the server is built, and other tooling can then serve the result
+    # over HTTP (``fastmcp run module:create_server --transport http`` with the sign-in
+    # variables set and no transport variable). No token is asked for and a read-only tool
+    # sends its request to boe.es; saved searches still refuse, because they look at the
+    # request itself.
+    built = create_server(
+        client=boe_client, settings=build_settings(tmp_path, transport="stdio"), store=store
+    )
+
+    assert built.auth is None
+    async with auth.serve(built, Settings(transport="http")) as gateway:
+        async with gateway.raw() as http:
+            no_token = await http.post("/mcp", headers=auth.MCP_HEADERS, json=auth.INITIALIZE)
+            assert no_token.status_code == 200
+        async with gateway.session() as anyone:
+            listed = {tool.name for tool in await anyone.list_tools()}
+            assert listed >= OTHER_TOOLS
+            assert not thursday_without_an_issue.called
+            # The mocked gazette has no issue for that day and the tool says so; what counts is
+            # that the request to boe.es was made for a caller nobody identified.
+            answer = await anyone.call_tool("get_daily_summary", {"date": "2026-11-19"})
+            assert not answer.is_error
+            assert thursday_without_an_issue.called
+            with pytest.raises(ToolError, match="Not signed in"):
+                await anyone.call_tool("save_search", {"name": "mia", "words": "vivienda"})
+
+    assert store.owners_seen == set()
