@@ -47,7 +47,8 @@ it grades:
 
 ## How the pieces fit
 
-- `questions.json`, `questions.py`: the questions and their expected answers.
+- `questions.json`, `questions.py`: the questions (40) and their expected answers. A question
+  with `"store": "on"` runs with the optional DuckDB store on; every other one runs with it off.
 - `replay.py`, `record.py`: record BOE responses once, then replay them. The server runs in
   process over a replay client, and any request that has no recording fails and is listed in the
   transcript as `replay_misses`; the model sees that as an ordinary tool error. Every session has its own replay transport, so the misses of one
@@ -61,7 +62,16 @@ it grades:
   (see `arms/README.md`). The frame never mentions attribution, quoting or labels: those may only
   come from the arm.
 - `runner.py`: the tool loop. Every question gets a fresh server and a fresh replay client, so
-  saved searches and caches never leak between questions.
+  saved searches and caches never leak between questions. The server runs with the store off
+  (`NullStore`): it never reads or writes your own store, whose answers are not in the cassette.
+  A question with `"store": "on"` gets a DuckDB store of its own instead, in a new temporary
+  directory that is removed when the run ends (one per question and per repeat, so no question
+  sees the days another one stored; never your store directory). It starts empty, so everything
+  it holds came from the cassette. Such a question needs duckdb (in the `dev` group, which
+  `uv run` installs by default): without it `evals.run` refuses to start (exit code 1), and a
+  session that cannot get its store ends the run with an error instead of running with the store
+  off. The plan says how many questions run with the store, and `run.json` lists them
+  (`settings.store_questions`).
 - `anthropic_client.py`: the only module that imports the `anthropic` SDK.
 - `prices.json`, `prices.py`: prices per million tokens, with source and date.
 - `transcript.py`, `graders.py`, `report.py`: the records, the checks and the Markdown table.
@@ -158,7 +168,7 @@ SHA-256 over the sorted body file names of the cassette index) and `questions_fi
 Otherwise the command prints the differences and exits with code 2; `--force` compares anyway and
 prints them as a warning.
 
-With about 30 questions only large differences (roughly 25 points or more) can be detected. Name
+With 40 questions only large differences (roughly 25 points or more) can be detected. Name
 one primary metric before running; read the others as descriptive.
 
 ## Run it
@@ -170,6 +180,17 @@ one primary metric before running; read the others as descriptive.
    be listed. The index `cassette.json` is `{"recorded_on": "YYYY-MM-DD", "entries": [...]}`; the first
    recording sets the date and later recordings keep it. Body files must have the exact names
    the recorder generates (24 hex digits and `.body`); anything else in the index is refused.
+   A later recording runs under the clock of that first date, so an entry added on another day
+   fits the cassette as long as its URL does not depend on "today" (an explicit date does not);
+   each entry keeps its own `recorded_at`.
+   The recorder sends every request its calls make, even one the cassette already holds (it only
+   keeps the first answer), so record only what is missing: put the new calls in their own file,
+   check their URLs against `cassette.json` with `--check`, and set `--max-requests`.
+   `recording_plan.json` lists every call recorded so far.
+   The recorder always runs with the store off. A question with `"store": "on"` is recorded the
+   same way: the store changes where days are kept, not which URLs are asked. What only the
+   store allows, such as a scan over more than 31 days, is recorded as one `get_daily_summary`
+   call per day (or scans of at most 31 days), which ask the same URLs.
 2. Look at the plan; nothing is sent to any model:
    `uv run --group evals python -m evals.run --model claude-haiku-5-5 --dry-run`
 3. Run it. Without `--yes` the command prints the plan and the budget and refuses to start:

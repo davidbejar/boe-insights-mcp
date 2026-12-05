@@ -918,6 +918,546 @@
       "content_type": "application/xml",
       "body_file": "e0f860286ff47f85a3a646d3.body",
       "recorded_at": "2026-11-30T11:44:41.760901Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600902",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "58fcc5e902aa630b3b943a22.body",
+      "recorded_at": "2026-12-05T15:48:41.103729Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600903",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "ece3e1b41238487a73206f73.body",
+      "recorded_at": "2026-12-05T15:48:42.050006Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600904",
+      "accept": "application/xml",
+      "status": 404,
+      "content_type": "application/xml",
+      "body_file": "4f6b2d1fa4ee0299e27a48fe.body",
+      "recorded_at": "2026-12-05T15:48:42.625810Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600905",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "666531dfd489e8eec6b63fbc.body",
+      "recorded_at": "2026-12-05T15:48:43.808790Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600906",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "f646140bfd5d9e95423305bd.body",
+      "recorded_at": "2026-12-05T15:48:44.772663Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600907",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "b2f9a31d4176aa0abcbf0499.body",
+      "recorded_at": "2026-12-05T15:48:45.846888Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600908",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "4d29b1c8afcb203d91359c75.body",
+      "recorded_at": "2026-12-05T15:48:46.737232Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600909",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "d0a5cf18093e83544f9f66b3.body",
+      "recorded_at": "2026-12-05T15:48:48.048547Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600910",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "0ae4f7110e8323d2379ae25c.body",
+      "recorded_at": "2026-12-05T15:48:48.802694Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600911",
+      "accept": "application/xml",
+      "status": 404,
+      "content_type": "application/xml",
+      "body_file": "5e5297bbed21514b8f751375.body",
+      "recorded_at": "2026-12-05T15:48:49.629722Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600912",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "9fe56d6ea729c51f45e7a71b.body",
+      "recorded_at": "2026-12-05T15:48:50.854479Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600913",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "5e36f06d8668e97b908a96bc.body",
+      "recorded_at": "2026-12-05T15:48:52.037236Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600914",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "5769dbf842dfc8522512fa3f.body",
+      "recorded_at": "2026-12-05T15:48:52.824574Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600915",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "e995c636a0a74fd8b4292c97.body",
+      "recorded_at": "2026-12-05T15:48:53.805774Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600916",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "f67947cf6b56d43e14c0ebef.body",
+      "recorded_at": "2026-12-05T15:48:54.871943Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600917",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "66ebe691e3763f25c9ded99e.body",
+      "recorded_at": "2026-12-05T15:48:56.102230Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600918",
+      "accept": "application/xml",
+      "status": 404,
+      "content_type": "application/xml",
+      "body_file": "a84b3221af90db04ee21e35b.body",
+      "recorded_at": "2026-12-05T15:48:56.643321Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600919",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "502021114d1eafe7e2d04591.body",
+      "recorded_at": "2026-12-05T15:48:57.876197Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600920",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "30e1a281bd0fd1cd843a7ada.body",
+      "recorded_at": "2026-12-05T15:48:58.857834Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600921",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "68bcd0981aded922fe5d68da.body",
+      "recorded_at": "2026-12-05T15:48:59.786110Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600922",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "bdd7736ec184b197c7b26b1b.body",
+      "recorded_at": "2026-12-05T15:49:00.926320Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600923",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "47871bea6a2ee293b14797d4.body",
+      "recorded_at": "2026-12-05T15:49:01.902750Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600924",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "d42b783a2b43de55d9e03b3a.body",
+      "recorded_at": "2026-12-05T15:49:02.977344Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600925",
+      "accept": "application/xml",
+      "status": 404,
+      "content_type": "application/xml",
+      "body_file": "ca35728348db35d13ce75409.body",
+      "recorded_at": "2026-12-05T15:49:03.656851Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600926",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "8ab5fd4c6bd009778ea1e0f2.body",
+      "recorded_at": "2026-12-05T15:49:04.807132Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600927",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "6c03e8bf872ee90c30c2279d.body",
+      "recorded_at": "2026-12-05T15:49:05.902832Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600928",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "5c30589f344105af6b17a19c.body",
+      "recorded_at": "2026-12-05T15:49:06.892913Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600929",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "76002244f7c8544dbd9f3c43.body",
+      "recorded_at": "2026-12-05T15:49:07.988094Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19600930",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "0784b571ce76034a8f4a570e.body",
+      "recorded_at": "2026-12-05T15:49:09.502746Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601001",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "f5f97f4d8a320c8d1cbdb780.body",
+      "recorded_at": "2026-12-05T15:49:10.023393Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601002",
+      "accept": "application/xml",
+      "status": 404,
+      "content_type": "application/xml",
+      "body_file": "25d1c2c8cd84afcb18b9d4ce.body",
+      "recorded_at": "2026-12-05T15:49:10.918794Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601003",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "0f28a5dff019c49ca92edf9d.body",
+      "recorded_at": "2026-12-05T15:49:12.163030Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601004",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "f263e29d29c1ac8236c61eb5.body",
+      "recorded_at": "2026-12-05T15:49:13.137173Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601005",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "6cf867a2b37583321b444cfe.body",
+      "recorded_at": "2026-12-05T15:49:14.046174Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601006",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "5f0d6735bf788db83263806b.body",
+      "recorded_at": "2026-12-05T15:49:15.163200Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601007",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "c36886fbd463ea9a24532609.body",
+      "recorded_at": "2026-12-05T15:49:16.186593Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601008",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "146d8d657d3341d4ab9ec4be.body",
+      "recorded_at": "2026-12-05T15:49:17.055991Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601009",
+      "accept": "application/xml",
+      "status": 404,
+      "content_type": "application/xml",
+      "body_file": "01f4ae4c31829b9d5bdd8c6c.body",
+      "recorded_at": "2026-12-05T15:49:17.953732Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601010",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "5bd6280862d769fc99d81e73.body",
+      "recorded_at": "2026-12-05T15:49:19.667833Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601011",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "af48e31178c193dd260e0ad1.body",
+      "recorded_at": "2026-12-05T15:49:20.325383Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601012",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "79032f8c80f01c8b56438907.body",
+      "recorded_at": "2026-12-05T15:49:21.237894Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601013",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "75aa6b601bbb5d2c1b14b4b9.body",
+      "recorded_at": "2026-12-05T15:49:22.382744Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601014",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "52d63613147e1a2643fd2012.body",
+      "recorded_at": "2026-12-05T15:49:23.850549Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601015",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "cc21df0b751dfcb95046ae86.body",
+      "recorded_at": "2026-12-05T15:49:24.433200Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601016",
+      "accept": "application/xml",
+      "status": 404,
+      "content_type": "application/xml",
+      "body_file": "2c5603e36b28470233462bfe.body",
+      "recorded_at": "2026-12-05T15:49:25.282460Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601017",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "5a056dcf75869cac16bcf825.body",
+      "recorded_at": "2026-12-05T15:49:26.580942Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601018",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "96b4ba93e85ccf8878dc493b.body",
+      "recorded_at": "2026-12-05T15:49:28.143253Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601019",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "692bc46adaa2163de2864192.body",
+      "recorded_at": "2026-12-05T15:49:28.779738Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601020",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "8a9601c308717f87b5cc60a6.body",
+      "recorded_at": "2026-12-05T15:49:29.783363Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601021",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "e8b2e11d2304db7a0f69d471.body",
+      "recorded_at": "2026-12-05T15:49:30.792033Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601022",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "7fbd2b98bad8e7cc909a3d6b.body",
+      "recorded_at": "2026-12-05T15:49:31.801824Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601023",
+      "accept": "application/xml",
+      "status": 404,
+      "content_type": "application/xml",
+      "body_file": "154af87e71ca7451134212dc.body",
+      "recorded_at": "2026-12-05T15:49:32.609066Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601024",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "24c1cb2d671b97e9c615d777.body",
+      "recorded_at": "2026-12-05T15:49:33.823844Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601025",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "c9610622f8c6a112c8203413.body",
+      "recorded_at": "2026-12-05T15:49:35.395431Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601026",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "e63f97a5fc9c3bb118d32875.body",
+      "recorded_at": "2026-12-05T15:49:36.072848Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601027",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "c31490f12be84dc31829a3b2.body",
+      "recorded_at": "2026-12-05T15:49:37.122255Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601028",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "830d0e6cccc4a3ba20e50892.body",
+      "recorded_at": "2026-12-05T15:49:38.008219Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601029",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "1e1aa115bd3474027beb585b.body",
+      "recorded_at": "2026-12-05T15:49:39.426832Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601030",
+      "accept": "application/xml",
+      "status": 404,
+      "content_type": "application/xml",
+      "body_file": "134ba4acc19365de23f926ac.body",
+      "recorded_at": "2026-12-05T15:49:39.857507Z"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.boe.es/datosabiertos/api/boe/sumario/19601031",
+      "accept": "application/xml",
+      "status": 200,
+      "content_type": "application/xml",
+      "body_file": "3e2024533bb3f93cb2b00ab2.body",
+      "recorded_at": "2026-12-05T15:49:40.953804Z"
     }
   ]
 }

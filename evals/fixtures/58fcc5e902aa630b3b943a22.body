@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <sumario>
+      <metadatos>
+        <publicacion>BOE</publicacion>
+        <fecha_publicacion>19600902</fecha_publicacion>
+      </metadatos>
+      <diario numero="211">
+        <sumario_diario>
+          <identificador>BOE-S-1960-211</identificador>
+          <url_pdf szBytes="160345" szKBytes="157">https://www.boe.es/boe/dias/1960/09/02/pdfs/BOE-S-1960-211.pdf</url_pdf>
+        </sumario_diario>
+        <seccion codigo="1" nombre="I. Disposiciones generales">
+          <departamento codigo="4255" nombre="MINISTERIO DE EDUCACIÓN NACIONAL">
+            <epigrafe nombre="Formación Profesionaol Industrial">
+              <item>
+                <identificador>BOE-A-1960-12767</identificador>
+                <titulo>Orden de 6 de agosto de 1960 sobre expedición de títulos por estudios realizados en Escuelas de Maestría Industrial.</titulo>
+                <url_pdf szBytes="182343" szKBytes="178" pagina_inicial="12395" pagina_final="12395">https://www.boe.es/boe/dias/1960/09/02/pdfs/A12395-12395.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12767</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12767</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Edificios escolares">
+              <item>
+                <identificador>BOE-A-1960-12768</identificador>
+                <titulo>Orden de 22 de agosto de 1960 por la que se dictan normas sobre edificios escolares y viviendas de Maestros nacionales.</titulo>
+                <url_pdf szBytes="312349" szKBytes="305" pagina_inicial="12395" pagina_final="12396">https://www.boe.es/boe/dias/1960/09/02/pdfs/A12395-12396.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12768</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12768</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="2A" nombre="II. Autoridades y personal. - Nombramientos, situaciones e incidencias">
+          <departamento codigo="4810" nombre="MINISTERIO DE JUSTICIA">
+            <epigrafe nombre="Exedencias">
+              <item>
+                <identificador>BOE-A-1960-12759</identificador>
+                <titulo>Resolución de la Dirección General de Justicia por la que se concede la excedencia voluntaria a don Angel Segura Montiel, Auxiliar de la Justicia Municipal de tercera categoría.</titulo>
+                <url_pdf szBytes="137175" szKBytes="134" pagina_inicial="12396" pagina_final="12396">https://www.boe.es/boe/dias/1960/09/02/pdfs/A12396-12396.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12759</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12759</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-12760</identificador>
+                <titulo>Resolución de la Dirección General de Justicia por la que se concede la excedencia voluntaria a doña María del Carmen González Andrea, Auxiliar de la Justicia Municipal de tercera categoría.</titulo>
+                <url_pdf szBytes="137175" szKBytes="134" pagina_inicial="12396" pagina_final="12396">https://www.boe.es/boe/dias/1960/09/02/pdfs/A12396-12396.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12760</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12760</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="2B" nombre="II. Autoridades y personal. - Oposiciones y concursos">
+          <departamento codigo="7330" nombre="MINISTERIO DE LA GOBERNACIÓN">
+            <epigrafe nombre="Veterinarios titulares">
+              <item>
+                <identificador>BOE-A-1960-12766</identificador>
+                <titulo>Orden de 16 de agosto de 1960 por la que se resuelve provisionalmente el concurso de prelación para ocupar vacantes entre Veterinarios titulares, autorizado por Orden ministerial de 10 de noviembre de 1959 y convocado por Resolución de la Dirección General de Sanidad de 1 de marzo del corriente año.</titulo>
+                <url_pdf szBytes="581269" szKBytes="568" pagina_inicial="12396" pagina_final="12400">https://www.boe.es/boe/dias/1960/09/02/pdfs/A12396-12400.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12766</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12766</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="3" nombre="III. Otras disposiciones">
+          <departamento codigo="4810" nombre="MINISTERIO DE JUSTICIA">
+            <epigrafe nombre="Libertad condicional">
+              <item>
+                <identificador>BOE-A-1960-12758</identificador>
+                <titulo>Ordenes de 14 y 22 de julio de 1960 por las que se concede el beneficio de libertad condicional a los penados que se citan.</titulo>
+                <url_pdf szBytes="451223" szKBytes="441" pagina_inicial="12401" pagina_final="12403">https://www.boe.es/boe/dias/1960/09/02/pdfs/A12401-12403.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12758</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12758</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="6120" nombre="MINISTERIO DEL EJÉRCITO">
+            <epigrafe nombre="Adquisiciones">
+              <item>
+                <identificador>BOE-A-1960-12761</identificador>
+                <titulo>Resolución de la Junta Económica del Centro Técnico de Intendencia por la que se convoca concurso para adquirir diverso material.</titulo>
+                <url_pdf szBytes="170162" szKBytes="166" pagina_inicial="12403" pagina_final="12403">https://www.boe.es/boe/dias/1960/09/02/pdfs/A12403-12403.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12761</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12761</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Subastas">
+              <item>
+                <identificador>BOE-A-1960-12762</identificador>
+                <titulo>Resolución de la Junta de Subastas de la Fábrica Nacional de Trubia por la que se deja sin efecto la subasta que se cita.</titulo>
+                <url_pdf szBytes="165114" szKBytes="161" pagina_inicial="12404" pagina_final="12404">https://www.boe.es/boe/dias/1960/09/02/pdfs/A12404-12404.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12762</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12762</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="6190" nombre="MINISTERIO DE MARINA">
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-12763</identificador>
+                <titulo>Resolución de la Secretaría de Intendencia de la Comandancia de la Base Naval de Baleares por la que se convoca subasta para la construcción de un edificio.</titulo>
+                <url_pdf szBytes="165114" szKBytes="161" pagina_inicial="12404" pagina_final="12404">https://www.boe.es/boe/dias/1960/09/02/pdfs/A12404-12404.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12763</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12763</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5140" nombre="MINISTERIO DE HACIENDA">
+            <epigrafe nombre="Rifas">
+              <item>
+                <identificador>BOE-A-1960-12764</identificador>
+                <titulo>Resolución de la Dirección General de Tributos Especiales por la que se autoriza al reverendo padre don Francisco Méndez Pereira, como Director del Colegio de Misiones de los Padres del Espíritu Santo, de Paredes de Nava (Palencia), para celebrar una rifa de utilidad pública en combinación con el sorteo de la Lotería Nacional.</titulo>
+                <url_pdf szBytes="165114" szKBytes="161" pagina_inicial="12404" pagina_final="12404">https://www.boe.es/boe/dias/1960/09/02/pdfs/A12404-12404.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12764</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12764</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Expropiaciones">
+              <item>
+                <identificador>BOE-A-1960-12765</identificador>
+                <titulo>Resolución de la Subdelegación de Hacienda de Gijón por la que se hace pública la fecha del levantamiento del acta previa a la ocupación de una parcela de terreno propiedad de «Depósito de Comercio del Puerto del Musel, S. A.».</titulo>
+                <url_pdf szBytes="165114" szKBytes="161" pagina_inicial="12404" pagina_final="12404">https://www.boe.es/boe/dias/1960/09/02/pdfs/A12404-12404.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12765</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12765</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5210" nombre="MINISTERIO DE COMERCIO">
+            <epigrafe nombre="Importaciones">
+              <item>
+                <identificador>BOE-A-1960-12769</identificador>
+                <titulo>Resolución de la Dirección General de Comercio Exterior por la que se abre segunda convocatoria del cupo global número 24 g («perfiles de hierro y acero laminado»).</titulo>
+                <url_pdf szBytes="165114" szKBytes="161" pagina_inicial="12404" pagina_final="12404">https://www.boe.es/boe/dias/1960/09/02/pdfs/A12404-12404.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12769</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12769</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Mercado de Divisas">
+              <item>
+                <identificador>BOE-A-1960-30053</identificador>
+                <titulo>Cambios publicados.</titulo>
+                <url_pdf szBytes="165114" szKBytes="161" pagina_inicial="12404" pagina_final="12404">https://www.boe.es/boe/dias/1960/09/02/pdfs/A12404-12404.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-30053</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-30053</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="4" nombre="IV. Administración de Justicia">
+          <departamento codigo="" nombre="">
+            <item>
+              <identificador>BOE-B-1960-31211</identificador>
+              <titulo>Anuncios de Audiencias, Tribunales, Juzgados y Requisitorias</titulo>
+              <url_pdf szBytes="6541147" szKBytes="6388" pagina_inicial="12405" pagina_final="12437">https://www.boe.es/boe/dias/1960/09/02/pdfs/A12405-12437.pdf</url_pdf>
+            </item>
+          </departamento>
+        </seccion>
+        <seccion codigo="5" nombre="V. Anuncios">
+          <departamento codigo="" nombre="">
+            <item>
+              <identificador>BOE-B-1960-30211</identificador>
+              <titulo>Subastas y concursos de obras y servicios</titulo>
+              <url_pdf szBytes="308565" szKBytes="301" pagina_inicial="12437" pagina_final="12438">https://www.boe.es/boe/dias/1960/09/02/pdfs/A12437-12438.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-1960-30211</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-1960-30211</url_xml>
+            </item>
+          </departamento>
+        </seccion>
+      </diario>
+    </sumario>
+  </data>
+</response>

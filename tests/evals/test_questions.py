@@ -258,3 +258,10 @@ def test_the_store_defaults_to_off_and_a_case_may_ask_for_it(tmp_path: Path) -> 
 def test_a_store_value_other_than_on_or_off_is_rejected(tmp_path: Path, value: Any) -> None:
     with pytest.raises(QuestionFileError, match="store"):
         load_questions(_write(tmp_path, [_question(store=value)]))
+
+
+def test_the_committed_cases_that_ask_for_the_store_are_exactly_the_new_ones() -> None:
+    # Every case written before the store existed must replay with it off, as it always did.
+    on = {q.id for q in load_questions(QUESTIONS_PATH).questions if q.store == "on"}
+
+    assert on == {"gazette-albufera-1960-store", "gazette-recheck-20200314"}

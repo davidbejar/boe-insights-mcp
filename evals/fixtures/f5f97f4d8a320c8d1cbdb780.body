@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <sumario>
+      <metadatos>
+        <publicacion>BOE</publicacion>
+        <fecha_publicacion>19601001</fecha_publicacion>
+      </metadatos>
+      <diario numero="236">
+        <sumario_diario>
+          <identificador>BOE-S-1960-236</identificador>
+          <url_pdf szBytes="634407" szKBytes="620">https://www.boe.es/boe/dias/1960/10/01/pdfs/BOE-S-1960-236.pdf</url_pdf>
+        </sumario_diario>
+        <seccion codigo="1" nombre="I. Disposiciones generales">
+          <departamento codigo="7110" nombre="MINISTERIO DE ASUNTOS EXTERIORES">
+            <epigrafe nombre="Acuerdos internacionales">
+              <item>
+                <identificador>BOE-A-1960-14038</identificador>
+                <titulo>Ratificación por el Gobierno de los Países Bajos del Convenio Aduanero sobre Contenedores, firmado en Ginebra el 18 de mayo de 1956.</titulo>
+                <url_pdf szBytes="119600" szKBytes="117" pagina_inicial="13696" pagina_final="13696">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13696-13696.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14038</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14038</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14039</identificador>
+                <titulo>Ratificación por el Gobierno de los Países Bajos del Convenio Aduanero relativo a la importación Temporal de Vehiculos Comerciales de Carretera.</titulo>
+                <url_pdf szBytes="119600" szKBytes="117" pagina_inicial="13696" pagina_final="13696">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13696-13696.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14039</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14039</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="7330" nombre="MINISTERIO DE LA GOBERNACIÓN">
+            <epigrafe nombre="Industrias de la carne">
+              <item>
+                <identificador>BOE-A-1960-14046</identificador>
+                <titulo>Resolución de la Dirección General de Sanidad por la que se rectifica la Circular de fecha 2 de agosto último relativa a permisos sanitarios de funcionamiento de las industrias de la carne.</titulo>
+                <url_pdf szBytes="119600" szKBytes="117" pagina_inicial="13696" pagina_final="13696">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13696-13696.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14046</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14046</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4255" nombre="MINISTERIO DE EDUCACIÓN NACIONAL">
+            <epigrafe nombre="Mutualidad de Enseñanza Primaria">
+              <item>
+                <identificador>BOE-A-1960-14049</identificador>
+                <titulo>Orden de 15 de septiembre de 1960 por la que se aprueba el Reglamento de la Mutualidad Nacional de Enseñanza Primaria.</titulo>
+                <url_pdf szBytes="2034212" szKBytes="1987" pagina_inicial="13696" pagina_final="13710">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13696-13710.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14049</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14049</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="3110" nombre="MINISTERIO DE AGRICULTURA">
+            <epigrafe nombre="Maquinaria agrícola">
+              <item>
+                <identificador>BOE-A-1960-14058</identificador>
+                <titulo>Resolución de la Dirección General de Agricultura sobre inscripción en las Jefaturas Agronómicas de tractores agrícolas y cosechadoras en las compras a plazos.</titulo>
+                <url_pdf szBytes="153979" szKBytes="150" pagina_inicial="13710" pagina_final="13710">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13710-13710.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14058</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14058</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5210" nombre="MINISTERIO DE COMERCIO">
+            <epigrafe nombre="Uvas de Almería">
+              <item>
+                <identificador>BOE-A-1960-14059</identificador>
+                <titulo>Orden de 26 de septiembre de 1960 por la que se rectifica el capitulo tercero, «Envases», de la Orden de 6 de junio de 1960, que reguló la próxima campaña de exportación de uva de Almería, publicada en el «Boletín Oficial del Estado» número 142, de 14 de junio de 1960.</titulo>
+                <url_pdf szBytes="249248" szKBytes="243" pagina_inicial="13710" pagina_final="13711">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13710-13711.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14059</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14059</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="2A" nombre="II. Autoridades y personal. - Nombramientos, situaciones e incidencias">
+          <departamento codigo="7786" nombre="PRESIDENCIA DEL GOBIERNO">
+            <epigrafe nombre="Ascensos">
+              <item>
+                <identificador>BOE-A-1960-14035</identificador>
+                <titulo>Resolución de la Dirección General de Plazas Africanas por la que se asciende a doña María Cristina Pascual, Sanmartín a Maestra de primera del Servicio de Enseñanza de la Región Ecuatorial.</titulo>
+                <url_pdf szBytes="102499" szKBytes="100" pagina_inicial="13711" pagina_final="13711">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13711-13711.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14035</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14035</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14036</identificador>
+                <titulo>Resolución de la Dirección General de Plazas Africanas por la que se asciende a don José María García Pérez a Practicante del Servicio Sanitario de la Región Ecuatorial.</titulo>
+                <url_pdf szBytes="225017" szKBytes="220" pagina_inicial="13711" pagina_final="13712">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13711-13712.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14036</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14036</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14037</identificador>
+                <titulo>Resolución de la Dirección General de Plazas Africanas por la que se asciende a don Antonio Solís Lavado a Instructor de primera clase de la Guardia Territorial de la Región Ecuatorial.</titulo>
+                <url_pdf szBytes="129706" szKBytes="127" pagina_inicial="13712" pagina_final="13712">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13712-13712.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14037</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14037</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4810" nombre="MINISTERIO DE JUSTICIA">
+            <epigrafe nombre="Reingresos">
+              <item>
+                <identificador>BOE-A-1960-14041</identificador>
+                <titulo>Orden de 22 de septiembre de 1960 por la que se concede el reingreso al servicio activo a don Miguel Adler Noguerol, Juez Comarcal.</titulo>
+                <url_pdf szBytes="129706" szKBytes="127" pagina_inicial="13712" pagina_final="13712">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13712-13712.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14041</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14041</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Nombramientos">
+              <item>
+                <identificador>BOE-A-1960-14042</identificador>
+                <titulo>Resolución de la Dirección General de Justicia en el concurso anunciado para la provisión de vacantes entre Oficiales de la Administración de Justicia, en activo, pertenecientes a la Rama de Juzgados.</titulo>
+                <url_pdf szBytes="129706" szKBytes="127" pagina_inicial="13712" pagina_final="13712">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13712-13712.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14042</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14042</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Ascensos">
+              <item>
+                <identificador>BOE-A-1960-14043</identificador>
+                <titulo>Resolución de la Dirección General de Justicia por la que se promueve a la plaza de Oficial de cuarta categoría al Oficial de la Administración de Justicia don José María Tarrés Fúster.</titulo>
+                <url_pdf szBytes="129706" szKBytes="127" pagina_inicial="13712" pagina_final="13712">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13712-13712.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14043</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14043</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14044</identificador>
+                <titulo>Resolución de la Dirección General de Justicia por la que se promueve a las categorías que se indican a los Oficiales de la Administración de Justicia que se mencionan.</titulo>
+                <url_pdf szBytes="233286" szKBytes="228" pagina_inicial="13712" pagina_final="13713">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13712-13713.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14044</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14044</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Nombramientos">
+              <item>
+                <identificador>BOE-A-1960-14045</identificador>
+                <titulo>Resolución de la Dirección General de los Registros y del Notariado por la que en virtud de provisión de concurso ordinario se nombran para desempeñar las Notarias que se indican a los señores que se mencionan.</titulo>
+                <url_pdf szBytes="110765" szKBytes="108" pagina_inicial="13713" pagina_final="13713">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13713-13713.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14045</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14045</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="2B" nombre="II. Autoridades y personal. - Oposiciones y concursos">
+          <departamento codigo="1210" nombre="CORTES ESPAÑOLAS">
+            <epigrafe nombre="Redactores Taquígrafos del «Boletín Oficial de las Cortes Españolas»">
+              <item>
+                <identificador>BOE-A-1960-14032</identificador>
+                <titulo>Resolución de la Oficialia Mayor por la que se transcribe relación de solicitantes admitidos para que puedan tomar parte en los ejercicios de la oposición convocada en 9 de junio de 1960 «Boletín Oficial del Estado» de 14 de junio de 1960) para proveer dos plazas de redactores taquigrafos terceros de la Redacción del «Boletín Oficial de las Cortes Españolas».</titulo>
+                <url_pdf szBytes="110765" szKBytes="108" pagina_inicial="13713" pagina_final="13713">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13713-13713.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14032</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14032</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="7786" nombre="PRESIDENCIA DEL GOBIERNO">
+            <epigrafe nombre="Agrupación Temporal Militar">
+              <item>
+                <identificador>BOE-A-1960-14034</identificador>
+                <titulo>Orden de 27 de septiembre de 1960 por la que se convoca la octava prueba de aptitud, que se celebrará en Madrid durante el próximo año 1961.</titulo>
+                <url_pdf szBytes="233335" szKBytes="228" pagina_inicial="13713" pagina_final="13714">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13713-13714.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14034</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14034</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="7330" nombre="MINISTERIO DE LA GOBERNACIÓN">
+            <epigrafe nombre="Servicio Nacional de Inspección y Asesoramiento de las Corporaciones Locales">
+              <item>
+                <identificador>BOE-A-1960-14047</identificador>
+                <titulo>Corrección de erratas de la Resolución de la Dirección General de Administración Local que convocada a la práctica del ejercicio previo a los aspirantes a la obtención del diploma exigido para ingresar en el Servicio Nacional de Inspección y Asesoramiento de las Corporaciones Locales.</titulo>
+                <url_pdf szBytes="129671" szKBytes="127" pagina_inicial="13714" pagina_final="13714">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13714-13714.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14047</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14047</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4255" nombre="MINISTERIO DE EDUCACIÓN NACIONAL">
+            <epigrafe nombre="Cátedras de Universidad">
+              <item>
+                <identificador>BOE-A-1960-14050</identificador>
+                <titulo>Resolución de la Dirección General de Enseñanza Universitaria referente a los opositores a la tercera cátedra de «Derecho Penal» de la Facultad de Derecho de la Universidad de Madrid.</titulo>
+                <url_pdf szBytes="129671" szKBytes="127" pagina_inicial="13714" pagina_final="13714">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13714-13714.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14050</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14050</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14051</identificador>
+                <titulo>Resolución de la Dirección General de Enseñanza Universitaria referente a los opositores a la cátedra que se menciona de la Facultad de Ciencias de la Universidad de Santiago.</titulo>
+                <url_pdf szBytes="248615" szKBytes="243" pagina_inicial="13714" pagina_final="13715">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13714-13715.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14051</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14051</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5240" nombre="MINISTERIO DE INDUSTRIA">
+            <epigrafe nombre="Cuerpo de Ingenieros de Minas">
+              <item>
+                <identificador>BOE-A-1960-14052</identificador>
+                <titulo>Resolución de la Dirección General de Minas y Combustibles por la que se anuncia concurso para la provisión dse vacantes en el Cuerpo de Ingenieros de Minas.</titulo>
+                <url_pdf szBytes="126199" szKBytes="123" pagina_inicial="13715" pagina_final="13715">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13715-13715.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14052</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14052</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="3" nombre="III. Otras disposiciones">
+          <departamento codigo="7786" nombre="PRESIDENCIA DEL GOBIERNO">
+            <epigrafe nombre="Permisos de investigación">
+              <item>
+                <identificador>BOE-A-1960-14033</identificador>
+                <titulo>Corrección de erratas del Decreto 1608/1960, de 10 de agosto, por el que se adjudican cuatro permisos de investigación de hidrocarburos, solicitados por la «Compañía Española de Petróleo, S. A.» (CEPSA) y «Spanish Gulf Oil Company» (SPANGOC), en la zona III (Sahara).</titulo>
+                <url_pdf szBytes="265896" szKBytes="260" pagina_inicial="13715" pagina_final="13716">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13715-13716.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14033</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14033</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4810" nombre="MINISTERIO DE JUSTICIA">
+            <epigrafe nombre="Títulos del Reino">
+              <item>
+                <identificador>BOE-A-1960-14040</identificador>
+                <titulo>Decreto 1830/1960, de 1 de septiembre, por el que se hace merced de Título del Reino, con la denominación de Marqués de Suanzes, a favor de don Juan Antonio Suanzes y Fernández.</titulo>
+                <url_pdf szBytes="147089" szKBytes="144" pagina_inicial="13716" pagina_final="13716">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13716-13716.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14040</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14040</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="3220" nombre="MINISTERIO DE OBRAS PÚBLICAS">
+            <epigrafe nombre="Expropiaciones">
+              <item>
+                <identificador>BOE-A-1960-14048</identificador>
+                <titulo>Resolución de la Jefatura de Obras Públicas de la provincia de Madrid por la que se señalan lugar, fecha y hora para el levantamiento del acta previa a la ocupación de las fincas que se citan afectadas por el tramo de ensayo entre los puntos kilométricos 10.551 al 17,600 de la carretera nacional II de Madrid a Francia, por Barcelona.</titulo>
+                <url_pdf szBytes="684698" szKBytes="669" pagina_inicial="13716" pagina_final="13724">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13716-13724.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14048</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14048</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="3110" nombre="MINISTERIO DE AGRICULTURA">
+            <epigrafe nombre="Condecoraciones">
+              <item>
+                <identificador>BOE-A-1960-14053</identificador>
+                <titulo>Decreto 1831/1960, de 1 de octubre, por el que se concede la Gran Cruz de la Orden Civil del Mérito Agrícola a don José María de Soroa y Pineda.</titulo>
+                <url_pdf szBytes="86792" szKBytes="85" pagina_inicial="13724" pagina_final="13724">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13724-13724.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14053</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14053</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14054</identificador>
+                <titulo>Decreto 1832/1960, de 1 de octubre, por el que se concede la Gran Cruz de la Orden Civil del Mérito Agrícola a don Salvador Sánchez-Herrera y Calle.</titulo>
+                <url_pdf szBytes="86792" szKBytes="85" pagina_inicial="13724" pagina_final="13724">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13724-13724.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14054</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14054</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14055</identificador>
+                <titulo>Orden de 1 de octubre de 1960 por la que se concede el ingreso en la Orden Civil del Mérito Agrícola, con la categoria de Comendador Ordinario, a los señores que se indican.</titulo>
+                <url_pdf szBytes="86792" szKBytes="85" pagina_inicial="13724" pagina_final="13724">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13724-13724.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14055</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14055</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14056</identificador>
+                <titulo>Orden de 1 de octubre de 1960 por la que se concede el ingreso en la orden Civil del Mérito Agrícola, con la categoría de Comendador de Número, a los señores que se indican.</titulo>
+                <url_pdf szBytes="108356" szKBytes="106" pagina_inicial="13725" pagina_final="13725">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13725-13725.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14056</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14056</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14057</identificador>
+                <titulo>Orden de 1 de octubre de 1960 por la que se concede el ingreso en la Orden Civil del Mérito Agrícola, con la categoría de Caballero Cruz Sencilla, a los señores que se indican.</titulo>
+                <url_pdf szBytes="108356" szKBytes="106" pagina_inicial="13725" pagina_final="13725">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13725-13725.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14057</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14057</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5210" nombre="MINISTERIO DE COMERCIO">
+            <epigrafe nombre="Cupos globales">
+              <item>
+                <identificador>BOE-A-1960-14060</identificador>
+                <titulo>Resolución de la Dirección General de Comercio Exterior por la que se abre en segunda convocatoria el cupo global número 27 («Insecticidas, germincidas, herbicidas, anticriptogámicos y productos químicos de base, no liberados»).</titulo>
+                <url_pdf szBytes="108356" szKBytes="106" pagina_inicial="13725" pagina_final="13725">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13725-13725.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14060</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14060</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Mercado de Divisas">
+              <item>
+                <identificador>BOE-A-1960-30079</identificador>
+                <titulo>Cambios publicados.</titulo>
+                <url_pdf szBytes="108356" szKBytes="106" pagina_inicial="13725" pagina_final="13725">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13725-13725.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-30079</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-30079</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9525" nombre="ADMINISTRACIÓN LOCAL">
+            <epigrafe nombre="Subastas">
+              <item>
+                <identificador>BOE-A-1960-14061</identificador>
+                <titulo>Resolución de la Comunidad de Villa y Tierra de Pedraza por la que se anuncia subasta para enajenar varios lotes de aprovechamientos forestales.</titulo>
+                <url_pdf szBytes="216616" szKBytes="212" pagina_inicial="13725" pagina_final="13726">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13725-13726.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14061</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14061</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="4" nombre="IV. Administración de Justicia">
+          <departamento codigo="" nombre="">
+            <item>
+              <identificador>BOE-B-1960-31236</identificador>
+              <titulo>Anuncios de Audiencias, Tribunales, Juzgados y Requisitorias</titulo>
+              <url_pdf szBytes="961065" szKBytes="939" pagina_inicial="13727" pagina_final="13731">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13727-13731.pdf</url_pdf>
+            </item>
+          </departamento>
+        </seccion>
+        <seccion codigo="5" nombre="V. Anuncios">
+          <departamento codigo="" nombre="">
+            <item>
+              <identificador>BOE-B-1960-30236</identificador>
+              <titulo>Subastas y concursos de obras y servicios</titulo>
+              <url_pdf szBytes="591984" szKBytes="578" pagina_inicial="13732" pagina_final="13735">https://www.boe.es/boe/dias/1960/10/01/pdfs/A13732-13735.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-1960-30236</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-1960-30236</url_xml>
+            </item>
+          </departamento>
+        </seccion>
+      </diario>
+    </sumario>
+  </data>
+</response>

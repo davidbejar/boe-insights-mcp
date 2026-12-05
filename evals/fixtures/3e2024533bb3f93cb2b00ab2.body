@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <sumario>
+      <metadatos>
+        <publicacion>BOE</publicacion>
+        <fecha_publicacion>19601031</fecha_publicacion>
+      </metadatos>
+      <diario numero="261">
+        <sumario_diario>
+          <identificador>BOE-S-1960-261</identificador>
+          <url_pdf szBytes="244532" szKBytes="239">https://www.boe.es/boe/dias/1960/10/31/pdfs/BOE-S-1960-261.pdf</url_pdf>
+        </sumario_diario>
+        <seccion codigo="2A" nombre="II. Autoridades y personal. - Nombramientos, situaciones e incidencias">
+          <departamento codigo="4810" nombre="MINISTERIO DE JUSTICIA">
+            <epigrafe nombre="Nombramientos">
+              <item>
+                <identificador>BOE-A-1960-16097</identificador>
+                <titulo>Resolución de la Dirección General de Justicia por la que se nombra para desempeñar Secretarías de Juzgados de Primera Instancia a los funcionarios que se citan.</titulo>
+                <url_pdf szBytes="99334" szKBytes="97" pagina_inicial="15084" pagina_final="15084">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15084-15084.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16097</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16097</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4255" nombre="MINISTERIO DE EDUCACIÓN NACIONAL">
+            <epigrafe nombre="Recursos">
+              <item>
+                <identificador>BOE-A-1960-16110</identificador>
+                <titulo>Orden de 15 de octubre de 1960 por la que se resuelve el recurso de alzada interpuesto por don Eduardo García de Enterría y Martínez-Carande, Catedrático de Derecho Administrativo de la Facultad de Derecho de la Universidad de Valladolid, contra acuerdos y Resolución de la Dirección General de Enseñanza Universitaria.</titulo>
+                <url_pdf szBytes="99334" szKBytes="97" pagina_inicial="15084" pagina_final="15084">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15084-15084.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16110</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16110</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-16111</identificador>
+                <titulo>Orden de 15 de octubre de 1960, por la que se resuelve recurso de reposición interpuesto por diversos funcionarios administrativos del Cuerpo General del Ministerio de Educación Nacional que prestan sus servicios fuera de la Secretaría del Departamento en las dependencias de la Universidad de Sevilla, contra Orden ministerial de 12 de marzo de 1960.</titulo>
+                <url_pdf szBytes="210363" szKBytes="205" pagina_inicial="15084" pagina_final="15085">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15084-15085.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16111</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16111</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-16112</identificador>
+                <titulo>Orden de 15 de octubre de 1960, por la que se resuelven recursos interpuestos por el doctor don José Antonio García Trevijano Foz contra las Resoluciones que no la incluyeron en los repartos de obvencionales del segundo semestre de 1959 y primero de 1960.</titulo>
+                <url_pdf szBytes="118192" szKBytes="115" pagina_inicial="15085" pagina_final="15085">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15085-15085.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16112</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16112</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Jubilaciones">
+              <item>
+                <identificador>BOE-A-1960-16116</identificador>
+                <titulo>Resolución de la Dirección General de Enseñanza Primaria por la que se jubila a doña Agripina Barreiro Pan, Profesora especial de Corte y Confección de las Escuelas de Adultos de La Coruña.</titulo>
+                <url_pdf szBytes="118192" szKBytes="115" pagina_inicial="15085" pagina_final="15085">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15085-15085.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16116</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16116</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="2B" nombre="II. Autoridades y personal. - Oposiciones y concursos">
+          <departamento codigo="7330" nombre="MINISTERIO DE LA GOBERNACIÓN">
+            <epigrafe nombre="Secretarios de Administración Local de tercera categoría">
+              <item>
+                <identificador>BOE-A-1960-16099</identificador>
+                <titulo>Resolución de la Dirección General de Administración Local por la que se rectifica la de convocatoria de concurso para la provisión en propiedad de plazas vacantes de Secretarios de Administración Local de tercera categoría.</titulo>
+                <url_pdf szBytes="118192" szKBytes="115" pagina_inicial="15085" pagina_final="15085">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15085-15085.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16099</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16099</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="3110" nombre="MINISTERIO DE AGRICULTURA">
+            <epigrafe nombre="Delineantes del Servicio Nacional del Trigo">
+              <item>
+                <identificador>BOE-A-1960-16119</identificador>
+                <titulo>Resolución del Servicio Nacional del Trigo por la que se hacen públicas las relaciones de solicitudes admitidas y desestimadas para tomar parte en el concurso-oposición libre convocado en 14 de julio de 1960 («Boletín Oficial del Estado» del 21-VII-60), para cubrir plaza vacante de Delineante.</titulo>
+                <url_pdf szBytes="118192" szKBytes="115" pagina_inicial="15085" pagina_final="15085">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15085-15085.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16119</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16119</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Guardería Forestal del Estado">
+              <item>
+                <identificador>BOE-A-1960-16120</identificador>
+                <titulo>Resolución del Discrito Forestal de León, por la que se señalan lugar, día y hora en que tendrán lugar los ejercicios de oposición para ingreso en el Cuerpo de Guardería Forestal del Estado, y se hace público el Tribunal que juzgará dichos ejercicios.</titulo>
+                <url_pdf szBytes="118192" szKBytes="115" pagina_inicial="15085" pagina_final="15085">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15085-15085.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16120</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16120</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="3" nombre="III. Otras disposiciones">
+          <departamento codigo="6120" nombre="MINISTERIO DEL EJÉRCITO">
+            <epigrafe nombre="Sentencias">
+              <item>
+                <identificador>BOE-A-1960-16098</identificador>
+                <titulo>Orden de 25 de octubre de 1960, por la que se dispone el cumplimiento de la sentencia del Tribunal Supremo, dictada en el recurso contencioso-administrativo interpuesto por don Francisco Ramirez Gil.</titulo>
+                <url_pdf szBytes="130471" szKBytes="127" pagina_inicial="15086" pagina_final="15086">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15086-15086.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16098</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16098</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="3220" nombre="MINISTERIO DE OBRAS PÚBLICAS">
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-16100</identificador>
+                <titulo>Resolución de la Dirección General de Carreteras y Caminos Vecinales por la que se hacen públicos la fecha, hora y lugar de apertura de proposiciones presentadas en la subasta de obras de modernización de carreteras incluidas de la primera relación de 1960 (quinta lista), publicada en el «Boletín Oficial del Estado» de 7 de septiembre de 1960.</titulo>
+                <url_pdf szBytes="130471" szKBytes="127" pagina_inicial="15086" pagina_final="15086">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15086-15086.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16100</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16100</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Autorizaciones">
+              <item>
+                <identificador>BOE-A-1960-16101</identificador>
+                <titulo>Resolución de la Dirección General de Puertos y Señales Marítimas por la que se hace pública la autorización concedeida a «Hijos de Francisco Otero» para ocupar terrernos de dominio público y construir determinadas obras.</titulo>
+                <url_pdf szBytes="130471" szKBytes="127" pagina_inicial="15086" pagina_final="15086">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15086-15086.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16101</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16101</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-16102</identificador>
+                <titulo>Resolución de la Dirección General de Puertos y Señales Marítimas por la que se hace pública la autorización concedida a «Comercial Barchilon y Compañía, Sociedad Limitada», para ocupar terrenos de dominio público y construir determinadas obras.</titulo>
+                <url_pdf szBytes="130471" szKBytes="127" pagina_inicial="15086" pagina_final="15086">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15086-15086.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16102</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16102</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-16103</identificador>
+                <titulo>Resolución de la Dirección General de Puertos y Señales Marítimas por la que se hace pública la autorización concedida a «Industria y Congelación de Pescados, S. A.», para ocupar terrenos de dominio público y construir determinadas obras.</titulo>
+                <url_pdf szBytes="130471" szKBytes="127" pagina_inicial="15086" pagina_final="15086">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15086-15086.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16103</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16103</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-16104</identificador>
+                <titulo>Resolución de la Dirección General de Puertos y Señales Marítimas por la que se hace pública la autorización concedida a don Santiago Lesende Otero para ocupar terrenos de dominio público y construir determinadas obras.</titulo>
+                <url_pdf szBytes="267173" szKBytes="261" pagina_inicial="15086" pagina_final="15087">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15086-15087.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16104</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16104</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-16105</identificador>
+                <titulo>Resolución de la Dirección General de Puertos y Señales Marítimas por la que se hace pública la autorización concedida a «Frigoríficos de Vigo, S. A.», para construir obras sobre terrenos de dominio público.</titulo>
+                <url_pdf szBytes="143885" szKBytes="141" pagina_inicial="15087" pagina_final="15087">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15087-15087.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16105</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16105</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-16106</identificador>
+                <titulo>Resolución de la Dirección General de Puertos y Señales Marítimas por la que se hace pública la autorización concedida a don Luis Patiño Curras para ocupar terrernos de dominio público y construir determinadas obras.</titulo>
+                <url_pdf szBytes="143885" szKBytes="141" pagina_inicial="15087" pagina_final="15087">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15087-15087.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16106</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16106</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Expropiaciones">
+              <item>
+                <identificador>BOE-A-1960-16107</identificador>
+                <titulo>Resolución de la División Inspectora de la Red Nacional de los Ferrocarriles Españoles por la que se señalan lugar, fecha y hora para el levantamiento del acta previa a la ocupación de las fincas que se citan del término municipal del Corullón.</titulo>
+                <url_pdf szBytes="143885" szKBytes="141" pagina_inicial="15087" pagina_final="15087">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15087-15087.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16107</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16107</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4255" nombre="MINISTERIO DE EDUCACIÓN NACIONAL">
+            <epigrafe nombre="Universidad de Madrid">
+              <item>
+                <identificador>BOE-A-1960-16108</identificador>
+                <titulo>Orden de 28 de septiembre de 1960 por la que se dota la cátedra de «Derecho civil», de la Facultad de Ciencias Políticas y Económicas de la Universidad de Madrid.</titulo>
+                <url_pdf szBytes="144639" szKBytes="141" pagina_inicial="15088" pagina_final="15088">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15088-15088.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16108</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16108</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-16109</identificador>
+                <titulo>Orden de 13 de octubre de 1960 por la que se reciben definitivamente las obras de construcción del Centro de Enseñanza Media y Profesional de Amurrio (Alava).</titulo>
+                <url_pdf szBytes="144639" szKBytes="141" pagina_inicial="15088" pagina_final="15088">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15088-15088.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16109</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16109</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Escuelas nacionales">
+              <item>
+                <identificador>BOE-A-1960-16113</identificador>
+                <titulo>Orden de 21 de octubre de 1960, por la que se crean Escuelas Nacionales dependientes del Patronato Municipal Escolar de Valencia.</titulo>
+                <url_pdf szBytes="144639" szKBytes="141" pagina_inicial="15088" pagina_final="15088">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15088-15088.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16113</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16113</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-16114</identificador>
+                <titulo>Orden de 21 de octubre de 1960, por la que se dispone la supresión de la sección de niñas de la Escuela Preparatoria del Instituto de Antequera (Málaga).</titulo>
+                <url_pdf szBytes="144639" szKBytes="141" pagina_inicial="15088" pagina_final="15088">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15088-15088.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16114</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16114</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-16115</identificador>
+                <titulo>Orden de 21 de octubre de 1960, por la que se crean Escuelas nacionales de enseñanza primaria sometidas a Consejos Escolares Primarios.</titulo>
+                <url_pdf szBytes="295097" szKBytes="288" pagina_inicial="15088" pagina_final="15089">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15088-15089.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16115</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16115</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4410" nombre="MINISTERIO DE TRABAJO">
+            <epigrafe nombre="Condecoraciones">
+              <item>
+                <identificador>BOE-A-1960-16117</identificador>
+                <titulo>Orden de 15 de octubre de 1960, por la que se concede la Medalla «Al Mérito en el Trabajo», en su catergoría de Plata, de primera clase, a don Fernando Hergueta y Vidal.</titulo>
+                <url_pdf szBytes="157775" szKBytes="154" pagina_inicial="15089" pagina_final="15089">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15089-15089.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16117</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16117</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5240" nombre="MINISTERIO DE INDUSTRIA">
+            <epigrafe nombre="Permisos de Investigación">
+              <item>
+                <identificador>BOE-A-1960-16118</identificador>
+                <titulo>Resolución del Distrito Minero de León por la que se hace pública, la concesión de diversos permisos de investigación minera.</titulo>
+                <url_pdf szBytes="133954" szKBytes="131" pagina_inicial="15090" pagina_final="15090">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15090-15090.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16118</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16118</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5210" nombre="MINISTERIO DE COMERCIO">
+            <epigrafe nombre="Mercado de Divisas">
+              <item>
+                <identificador>BOE-A-1960-16121</identificador>
+                <titulo>Resoluciones del Instituto Español de Moneda Extranjera por las que se fijan los cambios para el Mercado de Divisas y Billetes de Banco Extranjeros vigentes durante los días 31 de octubre al 5 de noviembre de 1960.</titulo>
+                <url_pdf szBytes="133954" szKBytes="131" pagina_inicial="15090" pagina_final="15090">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15090-15090.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-16121</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-16121</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="4" nombre="IV. Administración de Justicia">
+          <departamento codigo="" nombre="">
+            <item>
+              <identificador>BOE-B-1960-31261</identificador>
+              <titulo>Anuncios de Audiencias, Tribunales, Juzgados y Requisitorias</titulo>
+              <url_pdf szBytes="165654" szKBytes="162" pagina_inicial="15091" pagina_final="15091">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15091-15091.pdf</url_pdf>
+            </item>
+          </departamento>
+        </seccion>
+        <seccion codigo="5" nombre="V. Anuncios">
+          <departamento codigo="" nombre="">
+            <item>
+              <identificador>BOE-B-1960-30261</identificador>
+              <titulo>Subastas y concursos de obras y servicios</titulo>
+              <url_pdf szBytes="921649" szKBytes="900" pagina_inicial="15092" pagina_final="15099">https://www.boe.es/boe/dias/1960/10/31/pdfs/A15092-15099.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-1960-30261</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-1960-30261</url_xml>
+            </item>
+          </departamento>
+        </seccion>
+      </diario>
+    </sumario>
+  </data>
+</response>

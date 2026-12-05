@@ -1,0 +1,503 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <sumario>
+      <metadatos>
+        <publicacion>BOE</publicacion>
+        <fecha_publicacion>19600914</fecha_publicacion>
+      </metadatos>
+      <diario numero="221">
+        <sumario_diario>
+          <identificador>BOE-S-1960-221</identificador>
+          <url_pdf szBytes="483428" szKBytes="472">https://www.boe.es/boe/dias/1960/09/14/pdfs/BOE-S-1960-221.pdf</url_pdf>
+        </sumario_diario>
+        <seccion codigo="1" nombre="I. Disposiciones generales">
+          <departamento codigo="7786" nombre="PRESIDENCIA DEL GOBIERNO">
+            <epigrafe nombre="Tráfico, circulación y transportes por carretera">
+              <item>
+                <identificador>BOE-A-1960-13187</identificador>
+                <titulo>Decreto 1666/1960, de 21 de julio, por el que se desarrollan las competencias en materia de tráfico, circulación y transportes por carretera, determinadas en la Ley 47/1959.</titulo>
+                <url_pdf szBytes="466236" szKBytes="455" pagina_inicial="12941" pagina_final="12943">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12941-12943.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13187</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13187</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="7330" nombre="MINISTERIO DE LA GOBERNACIÓN">
+            <epigrafe nombre="Desconcentración y transferencia de funciones">
+              <item>
+                <identificador>BOE-A-1960-13195</identificador>
+                <titulo>Decreto 1667/1960, de 7 de septiembre, sobre desconcentración y transferencia de funciones en el Ministerio de la Gobernación.</titulo>
+                <url_pdf szBytes="307750" szKBytes="301" pagina_inicial="12943" pagina_final="12944">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12943-12944.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13195</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13195</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5210" nombre="MINISTERIO DE COMERCIO">
+            <epigrafe nombre="Organización. Comisiones de Trabajo">
+              <item>
+                <identificador>BOE-A-1960-13230</identificador>
+                <titulo>Corrección de erratas de la Orden de 30 de julio de 1960, que creaba las Comisiones de Trabajo dependientes de la Junta Superior Arancelaria.</titulo>
+                <url_pdf szBytes="148002" szKBytes="145" pagina_inicial="12944" pagina_final="12944">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12944-12944.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13230</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13230</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="2A" nombre="II. Autoridades y personal. - Nombramientos, situaciones e incidencias">
+          <departamento codigo="7786" nombre="PRESIDENCIA DEL GOBIERNO">
+            <epigrafe nombre="Excedencias">
+              <item>
+                <identificador>BOE-A-1960-13190</identificador>
+                <titulo>Orden de 8 de septiembre de 1960 por la que se declara excedente voluntario a don Carlos Sanz de Soto-Lyons.</titulo>
+                <url_pdf szBytes="135729" szKBytes="133" pagina_inicial="12945" pagina_final="12945">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12945-12945.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13190</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13190</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4810" nombre="MINISTERIO DE JUSTICIA">
+            <epigrafe nombre="Nombramientos">
+              <item>
+                <identificador>BOE-A-1960-13192</identificador>
+                <titulo>Resoluciones de la Dirección General de los Registros y del Notariado por las que se nombran para los Registros de la Propiedad que se citan a los señores que se mencionan.</titulo>
+                <url_pdf szBytes="422394" szKBytes="412" pagina_inicial="12945" pagina_final="12947">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12945-12947.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13192</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13192</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4255" nombre="MINISTERIO DE EDUCACIÓN NACIONAL">
+            <epigrafe nombre="Ceses">
+              <item>
+                <identificador>BOE-A-1960-13210</identificador>
+                <titulo>Orden de 31 de agosto de 1960 por la que se dispone cese como Directora del Centro de Enseñanza Media y Profesional de Villablino la Profesora del mismo doña María Luisa Gómez Barreiro, por pase a otro destino.</titulo>
+                <url_pdf szBytes="131458" szKBytes="128" pagina_inicial="12947" pagina_final="12947">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12947-12947.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13210</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13210</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Nombramientos">
+              <item>
+                <identificador>BOE-A-1960-13211</identificador>
+                <titulo>Orden de 31 de agosto de 1960 por la que se nombra Vicedirector del Centro de Enseñanza Media y Profesional de Villablino al Profesor titular del ciclo de «Ciencias de la Naturaleza» don José Antonio Alvarez Alvarez.</titulo>
+                <url_pdf szBytes="131458" szKBytes="128" pagina_inicial="12947" pagina_final="12947">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12947-12947.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13211</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13211</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13212</identificador>
+                <titulo>Orden de 31 de agosto de 1960 por la que se nombra Vicedirector del Centro de Enseñanza Media y Profesional de Tapia de Casariego al Profesor titular del mismo don Ramón Vallés del Toro.</titulo>
+                <url_pdf szBytes="131458" szKBytes="128" pagina_inicial="12947" pagina_final="12947">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12947-12947.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13212</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13212</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Jubilaciones">
+              <item>
+                <identificador>BOE-A-1960-13213</identificador>
+                <titulo>Resolución de la Dirección General de Bellas Artes por la que se declara jubilado al Catedrático numerario de la Escuela Superior de Bellas Artes de Sevilla don José María Labrador Arjona.</titulo>
+                <url_pdf szBytes="131458" szKBytes="128" pagina_inicial="12947" pagina_final="12947">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12947-12947.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13213</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13213</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="2B" nombre="II. Autoridades y personal. - Oposiciones y concursos">
+          <departamento codigo="4810" nombre="MINISTERIO DE JUSTICIA">
+            <epigrafe nombre="Médicos forenses">
+              <item>
+                <identificador>BOE-A-1960-13191</identificador>
+                <titulo>Resolución de la Dirección General de Justicia por la que se anuncia a concurso de ascenso entre Médicos forenses de categoría primera con ascenso la Forensía vacante del Juzgado de Primera Instancia e Instrucción número 17 de Barcelona.</titulo>
+                <url_pdf szBytes="131458" szKBytes="128" pagina_inicial="12947" pagina_final="12947">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12947-12947.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13191</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13191</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="6180" nombre="MINISTERIO DEL AIRE">
+            <epigrafe nombre="Traductores">
+              <item>
+                <identificador>BOE-A-1960-13228</identificador>
+                <titulo>Orden de 9 de septiembre de 1960 por la que se nombra el Tribunal para juzgar la oposición convocada por Orden de 8 de junio último para cubrir cinco plazas de Traductores de quinta clase y se fijan las fechas de reconocimiento médico y del comienzo de los exámenes.</titulo>
+                <url_pdf szBytes="131458" szKBytes="128" pagina_inicial="12947" pagina_final="12947">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12947-12947.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13228</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13228</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="3" nombre="III. Otras disposiciones">
+          <departamento codigo="7786" nombre="PRESIDENCIA DEL GOBIERNO">
+            <epigrafe nombre="Adquisiciones">
+              <item>
+                <identificador>BOE-A-1960-13188</identificador>
+                <titulo>Decreto 1668/1960, de 7 de septiembre, por el que se autoriza la adquisición por concierto directo de una máquina de imprimir.</titulo>
+                <url_pdf szBytes="117557" szKBytes="115" pagina_inicial="12948" pagina_final="12948">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12948-12948.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13188</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13188</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-13189</identificador>
+                <titulo>Decreto 1669/1960, de 7 de septiembre, por el que se autoriza la contratación por concierto directo de las obras de reconstrucción de la iglesia parroquial de Espera.</titulo>
+                <url_pdf szBytes="117557" szKBytes="115" pagina_inicial="12948" pagina_final="12948">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12948-12948.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13189</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13189</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="6120" nombre="MINISTERIO DEL EJÉRCITO">
+            <epigrafe nombre="Enajenaciones">
+              <item>
+                <identificador>BOE-A-1960-13193</identificador>
+                <titulo>Resolución de la Junta para la Clasificación y venta del Material Automóvil de la Dirección General de la Guardia Civil por la que se anuncia subasta para la venta de diverso material.</titulo>
+                <url_pdf szBytes="117557" szKBytes="115" pagina_inicial="12948" pagina_final="12948">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12948-12948.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13193</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13193</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="6190" nombre="MINISTERIO DE MARINA">
+            <epigrafe nombre="Condecoraciones">
+              <item>
+                <identificador>BOE-A-1960-13194</identificador>
+                <titulo>Orden de 31 de agosto de 1960 por la que se concede la Cruz del Mérito Naval de tercera clase, con distintivo blanco, a don Manuel Riancho Sánchez.</titulo>
+                <url_pdf szBytes="117557" szKBytes="115" pagina_inicial="12948" pagina_final="12948">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12948-12948.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13194</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13194</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="7330" nombre="MINISTERIO DE LA GOBERNACIÓN">
+            <epigrafe nombre="Adquisiciones">
+              <item>
+                <identificador>BOE-A-1960-13196</identificador>
+                <titulo>Resolución de la Dirección General de Correos y Telecomunicación por la que se aplaza la fecha de la subasta convocada para adquirir impresos telegráficos hasta el día 10 de octubre próximo.</titulo>
+                <url_pdf szBytes="117557" szKBytes="115" pagina_inicial="12948" pagina_final="12948">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12948-12948.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13196</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13196</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-13197</identificador>
+                <titulo>Resolución de la Comisión Provincial de Servicios Técnicos de Alicante por la que se anuncia subasta para la contratación de las obras de «Casa Ayuntamiento en Absubia».</titulo>
+                <url_pdf szBytes="144998" szKBytes="142" pagina_inicial="12949" pagina_final="12949">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12949-12949.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13197</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13197</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="3220" nombre="MINISTERIO DE OBRAS PÚBLICAS">
+            <epigrafe nombre="Transportes por earretera">
+              <item>
+                <identificador>BOE-A-1960-13198</identificador>
+                <titulo>Resolución de la Dirección General de Ferrocarriles, Tranvías y Transportes por Carretera por la que se accede al cambio de titularidad de la concesión del servicio público regular de transporte de viajeros por carretera entre Sigüenza y Atienza.</titulo>
+                <url_pdf szBytes="144998" szKBytes="142" pagina_inicial="12949" pagina_final="12949">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12949-12949.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13198</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13198</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4255" nombre="MINISTERIO DE EDUCACIÓN NACIONAL">
+            <epigrafe nombre="Adquisiciones">
+              <item>
+                <identificador>BOE-A-1960-13199</identificador>
+                <titulo>Decreto 1670/1960, de 7 de septiembre, por el que se aprueba el proyecto de adquisición de mobiliario con destino a la Escuela Técnica Superior de Ingenieros Industriales de Bilbao.</titulo>
+                <url_pdf szBytes="144998" szKBytes="142" pagina_inicial="12949" pagina_final="12949">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12949-12949.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13199</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13199</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13200</identificador>
+                <titulo>Decreto 1671/1960, de 7 de septiembre, por el que se aprueba el proyecto de adquisición de mobiliario con destino a la Escuela Técnica Superior de Ingenieros industriales de Bilbao.</titulo>
+                <url_pdf szBytes="144998" szKBytes="142" pagina_inicial="12949" pagina_final="12949">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12949-12949.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13200</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13200</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13201</identificador>
+                <titulo>Decreto 1672/1960, de 7 de septiembre, por el que se aprueba el proyecto de adquisición de material científico con destino a los Laboratorios de varias Escuelas Técnicas de Peritos Industriales.</titulo>
+                <url_pdf szBytes="277388" szKBytes="271" pagina_inicial="12949" pagina_final="12950">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12949-12950.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13201</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13201</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13202</identificador>
+                <titulo>Decreto 1673/1960, de 7 de septiembre, por el que se aprueba el proyecto de adquisición de material con destino a los Laboratorios de Metrotecnia de varias Escuelas Técnicas de Peritos Industriales.</titulo>
+                <url_pdf szBytes="139573" szKBytes="136" pagina_inicial="12950" pagina_final="12950">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12950-12950.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13202</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13202</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13203</identificador>
+                <titulo>Decreto 1674/1960, de 7 de septiembre, por el que se aprueba el proyecto de adquisición de mobiliario con destino a la Escuela Técnica de Peritos Industriales de Bilbao.</titulo>
+                <url_pdf szBytes="139573" szKBytes="136" pagina_inicial="12950" pagina_final="12950">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12950-12950.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13203</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13203</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Centros de Enseñanza Media">
+              <item>
+                <identificador>BOE-A-1960-13204</identificador>
+                <titulo>Decreto 1675/1960, de 7 de septiembre, por el que se clasifican como reconocido de grado superior el de «Beato Ramón Llull», de Inca (Baleares), y otros.</titulo>
+                <url_pdf szBytes="139573" szKBytes="136" pagina_inicial="12950" pagina_final="12950">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12950-12950.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13204</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13204</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Declaraciones de Interés social">
+              <item>
+                <identificador>BOE-A-1960-13206</identificador>
+                <titulo>Decreto 1677/1960, de 7 de septiembre, por el que se declaran de interés social las obras para la construcción (en dos fases) del Colegio «Santa María del Pilar», de Madrid.</titulo>
+                <url_pdf szBytes="139573" szKBytes="136" pagina_inicial="12950" pagina_final="12950">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12950-12950.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13206</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13206</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Centros de Enseñanza Media">
+              <item>
+                <identificador>BOE-A-1960-13205</identificador>
+                <titulo>Decreto 1676/1960, de 7 de septiembre, por el que se clasifican como reconocido de grado elemental el Colegio «Santo Domingo Savio», de Ubeda (Jaén).</titulo>
+                <url_pdf szBytes="290876" szKBytes="284" pagina_inicial="12950" pagina_final="12951">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12950-12951.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13205</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13205</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Institutos de Enseñanza Media">
+              <item>
+                <identificador>BOE-A-1960-13207</identificador>
+                <titulo>Decreto 1678/1960, de 7 de septiembre, por el que se establece un Instituto Nacional de Enseñanza Media en Mieres (Oviedo).</titulo>
+                <url_pdf szBytes="158505" szKBytes="155" pagina_inicial="12951" pagina_final="12951">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12951-12951.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13207</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13207</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13208</identificador>
+                <titulo>Decreto 1679/1960, de 7 de septiembre, por el que se establece un nuevo Instituto Nacional de Enseñanza Media femenino en Barcelona.</titulo>
+                <url_pdf szBytes="158505" szKBytes="155" pagina_inicial="12951" pagina_final="12951">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12951-12951.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13208</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13208</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-13209</identificador>
+                <titulo>Decreto 1680/1960, de 7 de septiembre, por el que se aprueba la revisión de precios del proyecto de obras de construcción de edificio para Instituto Nacional de Enseñanza Media en San Sebastián.</titulo>
+                <url_pdf szBytes="158505" szKBytes="155" pagina_inicial="12951" pagina_final="12951">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12951-12951.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13209</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13209</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="3110" nombre="MINISTERIO DE AGRICULTURA">
+            <epigrafe nombre="Concentraciones parcelarias">
+              <item>
+                <identificador>BOE-A-1960-13214</identificador>
+                <titulo>Decreto 1681/1960, de 7 de septiembre, por el que se declara de utilidad pública la concentración parcelaria de la zona de Valle de Arana (Alava).</titulo>
+                <url_pdf szBytes="325506" szKBytes="318" pagina_inicial="12951" pagina_final="12952">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12951-12952.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13214</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13214</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Enajenaciones">
+              <item>
+                <identificador>BOE-A-1960-13215</identificador>
+                <titulo>Resolución de la Brigada de Huelva-Sevilla de la Subdirección del Patrimonio Forestal del Estado por la que se anuncian subastas para enajenar productos maderables correspondientes al año forestal 1950-60 en los montes «Coto La Matilla» y «Coto Ibarra», propiedad del Patrimonio Forestal del Estado y sitos en el término municipal de Almonte (Huelva).</titulo>
+                <url_pdf szBytes="321381" szKBytes="314" pagina_inicial="12952" pagina_final="12953">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12952-12953.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13215</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13215</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="6180" nombre="MINISTERIO DEL AIRE">
+            <epigrafe nombre="Adquisiciones">
+              <item>
+                <identificador>BOE-A-1960-13216</identificador>
+                <titulo>Decreto 1682/1960, de 7 de septiembre, por el que se autoriza la adquisición mediante concurso de cinco anemocinemómetros.</titulo>
+                <url_pdf szBytes="154188" szKBytes="151" pagina_inicial="12953" pagina_final="12953">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12953-12953.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13216</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13216</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Condecoraciones">
+              <item>
+                <identificador>BOE-A-1960-13217</identificador>
+                <titulo>Decreto 1683/1960, de 7 de septiembre, por el que se concede al Brigadier de la Fuerza Aérea Argentina don Justo Horacio González la Gran Cruz del Mérito Aerenáutico con distintivo blanco.</titulo>
+                <url_pdf szBytes="154188" szKBytes="151" pagina_inicial="12953" pagina_final="12953">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12953-12953.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13217</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13217</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13218</identificador>
+                <titulo>Decreto 1684/1960, de 7 de septiembre, por el que se concede al Brigadier de la Fuerza Aérea Argentina don Roberto García Baltar la Gran Cruz del Mérito Aeronáutico, con distintivo blanco.</titulo>
+                <url_pdf szBytes="154188" szKBytes="151" pagina_inicial="12953" pagina_final="12953">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12953-12953.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13218</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13218</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13219</identificador>
+                <titulo>Decreto 1685/1960, de 7 de septiembre, por el que se concede al Brigadier de la Fuerza Aérea Argentina don Ernesto López Enríquez la Gran Cruz del Mérito Aeronáutico, con distintivo blanco.</titulo>
+                <url_pdf szBytes="154188" szKBytes="151" pagina_inicial="12953" pagina_final="12953">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12953-12953.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13219</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13219</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13220</identificador>
+                <titulo>Decreto 1686/1960, de 7 de septiembre, por el que se concede al Brigadier de la Fuerza Aérea Argentina don Horacio Carlos Rivara la Gran Cruz del Mérito Aeronáutico, con distintivo blanco.</titulo>
+                <url_pdf szBytes="154188" szKBytes="151" pagina_inicial="12953" pagina_final="12953">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12953-12953.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13220</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13220</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13221</identificador>
+                <titulo>Decreto 1687/1960, de 7 de septiembre, por el que se concede al Brigadier de la Fuerza Aérea Argentina don Esteban Oscar Facio la Gran Cruz del Mérito Aeronáutico con distintivo blanco.</titulo>
+                <url_pdf szBytes="296563" szKBytes="290" pagina_inicial="12953" pagina_final="12954">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12953-12954.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13221</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13221</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13222</identificador>
+                <titulo>Decreto 1688/1960, de 7 de septiembre, por el que se concede al Brigadier de la Fuerza Aérea Argentina don Cayo Antonio Alsina la Gran Cruz del Mérito Aeronáutico, con distintivo blanco.</titulo>
+                <url_pdf szBytes="149492" szKBytes="146" pagina_inicial="12954" pagina_final="12954">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12954-12954.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13222</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13222</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13223</identificador>
+                <titulo>Decreto 1689/1960, de 7 de septiembre, por el que se concede al Brigadier Mayor de la Fuerza Aérea Argentina don Jorge Andrés Craig la Cruz del Mérito Aeronáutico, con distintivo blanco.</titulo>
+                <url_pdf szBytes="149492" szKBytes="146" pagina_inicial="12954" pagina_final="12954">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12954-12954.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13223</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13223</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13224</identificador>
+                <titulo>Decreto 1690/1960, de 7 de septiembre, por el que se concede al Brigadier General de la Fuerza Aérea Argentina don Manuel Lisardo Alemán la Gran Cruz del Mérito Aeronáutico, con distintivo blanco.</titulo>
+                <url_pdf szBytes="149492" szKBytes="146" pagina_inicial="12954" pagina_final="12954">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12954-12954.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13224</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13224</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13225</identificador>
+                <titulo>Decreto 1691/1960, de 7 de septiembre, por el que se concede al Secretario de Estado de Aeronáutica y Brigada de la Fuerza Aérea Argentina don Ramón Amado Abrahim la Gran Cruz del Mérito Aeronáutico, con distintivo blanco.</titulo>
+                <url_pdf szBytes="149492" szKBytes="146" pagina_inicial="12954" pagina_final="12954">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12954-12954.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13225</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13225</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-13226</identificador>
+                <titulo>Decreto 1692/1960, de 7 de septiembre, por el que se autoriza la ejecución por concierto directo de la obra «Fontanería, saneamiento y calefacción para el edificio del Laboratorio de Ensayos de Gasolinas y Lubricantes (segunda fase)», del Instituto Nacional de Técnica Aeronáutica «Esteban Terradas».</titulo>
+                <url_pdf szBytes="149492" szKBytes="146" pagina_inicial="12954" pagina_final="12954">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12954-12954.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13226</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13226</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13227</identificador>
+                <titulo>Decreto 1693/1960, de 7 de septiembre, por el que se autoriza la ejecución por concierto de la obra «Proyecto, diseño y montaje de los bancos de ensayos (segunda fase)» del Instituto Nacional de Técnica Aeronáutica «Esteban Terradas».</titulo>
+                <url_pdf szBytes="284620" szKBytes="278" pagina_inicial="12954" pagina_final="12955">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12954-12955.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13227</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13227</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13229</identificador>
+                <titulo>Resolución de la Junta Económica de la Región Aérea Central por la que se convoca subasta pública para la adjudicación de la obra «Pabellón de Suboficiales en la Base Aérea de Torrejón de Ardoz».</titulo>
+                <url_pdf szBytes="142387" szKBytes="139" pagina_inicial="12955" pagina_final="12955">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12955-12955.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13229</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13229</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5210" nombre="MINISTERIO DE COMERCIO">
+            <epigrafe nombre="Cupo global">
+              <item>
+                <identificador>BOE-A-1960-13231</identificador>
+                <titulo>Resolución de la Dirección General de Comercio Exterior por la que se abre, en segunda convocatoria, el cupo global número 52 (Máquinas diversas para la industria química, farmacéutica y caucho).</titulo>
+                <url_pdf szBytes="142387" szKBytes="139" pagina_inicial="12955" pagina_final="12955">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12955-12955.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13231</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13231</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="3265" nombre="MINISTERIO DE LA VIVIENDA">
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-13232</identificador>
+                <titulo>Decreto 1694/1960, de 7 de septiembre, por el que se autoriza la contratación por concierto directo para el saneamiento del polígono «Los Corrales», de Cádiz.</titulo>
+                <url_pdf szBytes="142387" szKBytes="139" pagina_inicial="12955" pagina_final="12955">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12955-12955.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13232</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13232</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5210" nombre="MINISTERIO DE COMERCIO">
+            <epigrafe nombre="Mercado de Divisas">
+              <item>
+                <identificador>BOE-A-1960-30062</identificador>
+                <titulo>Cambios publicados.</titulo>
+                <url_pdf szBytes="142387" szKBytes="139" pagina_inicial="12955" pagina_final="12955">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12955-12955.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-30062</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-30062</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9525" nombre="ADMINISTRACIÓN LOCAL">
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-13233</identificador>
+                <titulo>Resolución de la Diputación Provincial de Lérida por la que se convoca la subasta de las obras de terminación y habilitación del nuevo pabellón del Hospital Provincial de Santa María.</titulo>
+                <url_pdf szBytes="148803" szKBytes="145" pagina_inicial="12956" pagina_final="12956">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12956-12956.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13233</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13233</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13234</identificador>
+                <titulo>Resolución de la Diputación Provincial de Lérida por la que se convoca la subasta de las obras de modernización del Hogar de San José y ampliación del mismo con sala de enfermería y dependencias anexas a construir en el Hospital Provincial de Santa María.</titulo>
+                <url_pdf szBytes="148803" szKBytes="145" pagina_inicial="12956" pagina_final="12956">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12956-12956.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13234</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13234</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13235</identificador>
+                <titulo>Resolución del Ayuntamiento de Azpeitia por la que se convoca subasta de obras para la construcción de cuatro clases y cuatro viviendas para el Magisterio.</titulo>
+                <url_pdf szBytes="148803" szKBytes="145" pagina_inicial="12956" pagina_final="12956">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12956-12956.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13235</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13235</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="4" nombre="IV. Administración de Justicia">
+          <departamento codigo="" nombre="">
+            <item>
+              <identificador>BOE-B-1960-31221</identificador>
+              <titulo>Anuncios de Audiencias, Tribunales, Juzgados y Requisitorias</titulo>
+              <url_pdf szBytes="3681711" szKBytes="3595" pagina_inicial="12957" pagina_final="12978">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12957-12978.pdf</url_pdf>
+            </item>
+          </departamento>
+        </seccion>
+        <seccion codigo="5" nombre="V. Anuncios">
+          <departamento codigo="" nombre="">
+            <item>
+              <identificador>BOE-B-1960-30221</identificador>
+              <titulo>Subastas y concursos de obras y servicios</titulo>
+              <url_pdf szBytes="522683" szKBytes="510" pagina_inicial="12979" pagina_final="12983">https://www.boe.es/boe/dias/1960/09/14/pdfs/A12979-12983.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-1960-30221</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-1960-30221</url_xml>
+            </item>
+          </departamento>
+        </seccion>
+      </diario>
+    </sumario>
+  </data>
+</response>

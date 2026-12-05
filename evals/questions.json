@@ -620,6 +620,55 @@
       "must_quote": true,
       "evidence": "Fixtures recorded 2026-11-21. texto_bloque_encabezado_titulo_ley39_2015.xml: block ti, one version (BOE-A-2015-10565, fecha_vigencia 20161002) 'TÍTULO I De los interesados en el procedimiento'. Run offline: read_article(BOE-A-2015-10565, block_id ti) returns that text; texto_indice_ley39_2015.json has block ti. get_law_structure runs offline for this law (/texto is recorded in the cassette).",
       "stable_because": "One version since 2016-10-02; the as_of date is past."
+    },
+    {
+      "id": "gazette-albufera-1960-store",
+      "category": "gazette",
+      "question": "Entre el 1 de septiembre y el 31 de octubre de 1960 el BOE publicó una orden que autorizaba la caza de aves acuáticas en el lago de la Albufera de Valencia. Búscala en todo ese periodo y dime su identificador BOE. Responde en la línea ANSWER solo con el identificador.",
+      "expected": [
+        "BOE-A-1960-13120"
+      ],
+      "match": "exact",
+      "tools_expected": [
+        "scan_gazette"
+      ],
+      "must_quote": false,
+      "evidence": "Cassette recorded_on 2026-11-30, replayed with the clock frozen at 2026-11-30T12:00Z; the summaries of 1960-09-02..1960-10-31 were added on 2026-12-05 (60 requests: 51 issues, 9 Sundays answering 404), 1960-09-01 was already there. Parsing the 52 issued days of the range (3 558 items) finds 'Albufera' in one title only: BOE-A-1960-13120 of 1960-09-12, section 1, MINISTERIO DE AGRICULTURA, 'Orden de 3 de septiembre de 1960 por la que se autoriza la caza de aves acuáticas en el lago de la Albufera, de Valencia, a partir del 15 de septiembre.' The only title with 'acuáticas' is the same one. Run offline with the store on (a fresh DuckDB store): scan_gazette(words 'Albufera', 1960-09-01..1960-10-31) answers complete false, 31 of 61 days read (October, newest first), matched 0; the same call again answers complete true, 61 days, matched 1, that item. The same two calls with 'caza aves acuáticas' or 'aves acuáticas Albufera Valencia'. No replay misses. Tests the continuation of a long scan: the answer only arrives in the second call.",
+      "stable_because": "A 1960 gazette issue is immutable.",
+      "store": "on"
+    },
+    {
+      "id": "gazette-albufera-1960-split",
+      "category": "gazette",
+      "question": "Entre el 1 de septiembre y el 31 de octubre de 1960 el BOE publicó una orden que autorizaba la caza de aves acuáticas en el lago de la Albufera de Valencia. Búscala en todo ese periodo y dime su identificador BOE. Responde en la línea ANSWER solo con el identificador.",
+      "expected": [
+        "BOE-A-1960-13120"
+      ],
+      "match": "exact",
+      "tools_expected": [
+        "scan_gazette"
+      ],
+      "must_quote": false,
+      "evidence": "Cassette recorded_on 2026-11-30, replayed with the clock frozen at 2026-11-30T12:00Z; the summaries of 1960-09-02..1960-10-31 were added on 2026-12-05 (60 requests: 51 issues, 9 Sundays answering 404), 1960-09-01 was already there. Parsing the 52 issued days of the range (3 558 items) finds 'Albufera' in one title only: BOE-A-1960-13120 of 1960-09-12, section 1, MINISTERIO DE AGRICULTURA, 'Orden de 3 de septiembre de 1960 por la que se autoriza la caza de aves acuáticas en el lago de la Albufera, de Valencia, a partir del 15 de septiembre.' The only title with 'acuáticas' is the same one. Run offline with the store off: scan_gazette over 1960-09-01..1960-10-31 is refused with 'the range may not exceed 31 days (366 with the store on)'; scan_gazette(words 'Albufera', 1960-10-01..1960-10-31) is complete in one call with matched 0, and 1960-09-01..1960-09-30 is complete with matched 1, that item (also 1960-09-01..1960-10-01 plus 1960-10-02..1960-10-31). No replay misses. Same question as gazette-albufera-1960-store: the model must meet the refusal and split the range.",
+      "stable_because": "A 1960 gazette issue is immutable.",
+      "store": "off"
+    },
+    {
+      "id": "gazette-recheck-20200314",
+      "category": "gazette",
+      "question": "El servidor tiene guardado el sumario del BOE del 14 de marzo de 2020, pero no me fío de esa copia. Vuelve a leerlo directamente del BOE y dime cuántas entradas recoge en total el sumario de ese día, contando todos sus números. Responde en la línea ANSWER solo con el número.",
+      "expected": [
+        "419"
+      ],
+      "match": "number",
+      "tools_expected": [
+        "recheck_gazette_day",
+        "get_daily_summary"
+      ],
+      "must_quote": false,
+      "evidence": "Cassette recorded 2026-11-30 (body sumario/20200314, the full summary, not the trimmed fixture of gazette-rd463-2020-numero), replayed with the clock frozen at 2026-11-30T12:00Z, store on. get_daily_summary(2020-03-14) gives issues 67 (BOE-S-2020-67) and 66 (BOE-S-2020-66), total_items 419. recheck_gazette_day(2020-03-14) and get_daily_summary(2020-03-14, refresh true) give the same, and each is served by the cassette again (within one session the hits of that recording go 1, 2, 3): the forced re-read skips the server's HTTP cache and store, not the cassette. No new recording. Trap: two issues share the date, and only the tool's total gives the number.",
+      "stable_because": "A 2020 gazette issue is immutable.",
+      "store": "on"
     }
   ]
 }
