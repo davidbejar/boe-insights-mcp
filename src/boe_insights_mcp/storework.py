@@ -652,6 +652,8 @@ class GazetteLookup:
         # read was already tried for, found or not.
         self._chunk: dict[date, StoredGazetteDay] = {}
         self._tried: set[date] = set()
+        # Stored days a successful read left out: their rows do not read back whole.
+        self._unreadable: set[date] = set()
         # ``has_cached_summary``'s answer for a day, kept until ``get_daily_summary`` asks it.
         self._cached: dict[date, bool] = {}
         self._due: set[date] = set()
@@ -815,13 +817,18 @@ class GazetteLookup:
         found = await self._bounded(self._store.read_gazette_days(part), "read")
         if found:
             self._chunk = {each: found[each] for each in part if each in found}
+            # A read that answered but left a stored day out met a row that does not read back
+            # (``store`` logs it and skips it). Such a day is rewritten from what the call
+            # obtains. An empty answer says nothing: a busy file answers the same.
+            self._unreadable.update(each for each in part if each not in found)
         return self._chunk.get(day)
 
     def _keep(self, day: date, found: DailySummary | None, entry: GazetteDayEntry | None) -> None:
         """Queue ``day`` for the store if it is new to it and final, or note it as read."""
         if found is not None:
-            if entry is None or not entry.has_issue:
-                # New to the store, or stored as "no issue" and now read with one.
+            if entry is None or not entry.has_issue or day in self._unreadable:
+                # New to the store, stored as "no issue" and now read with one, or stored in a
+                # row that no longer reads back.
                 self._write(day, found)
             else:
                 self._note_read(day, entry)

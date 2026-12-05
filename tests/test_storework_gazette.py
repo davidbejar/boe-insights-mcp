@@ -475,6 +475,30 @@ async def test_the_days_of_a_chunk_that_could_not_be_read_are_not_asked_again() 
     await holder.aclose()
 
 
+async def test_a_stored_day_that_does_not_read_back_is_written_again() -> None:
+    class OneBadRow(MemoryGazetteStore):
+        """Reads leave ``ago(2)`` out, as the store does with a day that no longer reads back."""
+
+        async def read_gazette_days(self, days):  # type: ignore[no-untyped-def]
+            found = await super().read_gazette_days(days)
+            found.pop(ago(2), None)
+            return found
+
+    kept = OneBadRow()
+    days = [ago(1), ago(2), ago(3)]
+    for day in days:
+        kept.seed(day, issue(day))
+    boe = FakeBoe({day: issue(day) for day in days})
+    lookup, holder = lookup_over(boe, kept)
+
+    assert await read_all(lookup, days) == [issue(day) for day in days]
+    await holder.flush()
+
+    assert boe.requested == [ago(2)]
+    assert kept.writes == [Write(ago(2), issue(ago(2)), NOW, False)]
+    await holder.aclose()
+
+
 async def test_a_busy_presence_check_reads_no_items() -> None:
     kept = BusyGazetteStore()
     kept.seed(ago(1), issue(ago(1)))
