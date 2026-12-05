@@ -55,6 +55,7 @@ __all__ = [
     "FindCodesResult",
     "FirstPublication",
     "GazetteCount",
+    "GazetteDeletionReport",
     "GazetteEntry",
     "GazetteIssueInfo",
     "GroupSeries",
@@ -85,6 +86,7 @@ __all__ = [
     "StoreSettingsResult",
     "StoreSkips",
     "StoreSwitchValue",
+    "StoredGazette",
     "StructureItem",
     "TopDepartmentsResult",
     "TopicSpec",
@@ -1275,6 +1277,31 @@ class StoreSkips(_Output):
     failed: int
 
 
+class StoredGazette(_Output):
+    """Past days of the daily gazette kept in the store."""
+
+    days: int = Field(description="Stored days, days without an issue included.")
+    items: int
+    first_day: _Day | None = Field(description="Earliest stored day.")
+    last_day: _Day | None = Field(description="Latest stored day.")
+    oldest_read_on: _Day | None = Field(
+        description="Madrid date of the oldest last read of a stored day by a tool."
+    )
+
+
+class GazetteDeletionReport(_Output):
+    """Stored gazette days that no tool has read since read_before."""
+
+    read_before: _Day
+    deleted: bool = Field(
+        description="True when deleted; false for a preview that changed nothing."
+    )
+    days: int
+    items: int
+    first_day: _Day | None = Field(description="Earliest of these days.")
+    last_day: _Day | None = Field(description="Latest of these days.")
+
+
 class StoreSettingsResult(_Output):
     """The local store of downloaded BOE data: its state, and whether this call changed it."""
 
@@ -1297,6 +1324,15 @@ class StoreSettingsResult(_Output):
     )
     catalogue_replaced_at: datetime | None = Field(
         description="When the stored catalogue was last replaced (UTC)."
+    )
+    gazette: StoredGazette | None = Field(
+        default=None, description="Stored gazette days; null when off or unreadable."
+    )
+    file_bytes: int | None = Field(
+        default=None, description="Size of the store's file now; null when off or unreadable."
+    )
+    gazette_deletion: GazetteDeletionReport | None = Field(
+        default=None, description="The preview or deletion asked for; null when none was made."
     )
     skipped: StoreSkips | None = Field(description="Null when the store is off.")
     note: str | None = None

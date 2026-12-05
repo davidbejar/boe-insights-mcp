@@ -308,6 +308,16 @@ class StoreStatus:
     gazette_days: int | None = None
     """Stored gazette days, those without an issue included."""
     gazette_items: int | None = None
+    gazette_first_day: date | None = None
+    """The earliest stored gazette day; ``None`` when none is stored or the count is unknown."""
+    gazette_last_day: date | None = None
+    gazette_oldest_read_at: datetime | None = None
+    """The oldest last-read stamp of a stored gazette day (UTC)."""
+    file_bytes: int | None = None
+    """The file's size right after the counts were read; ``None`` without a file or counts."""
+    older_version: bool = False
+    """The file is ours but of an older schema: it reads as empty (zero counts) until the next
+    write upgrades it, and nothing in it is lost meanwhile."""
 
 
 @dataclass(frozen=True)
@@ -1017,18 +1027,28 @@ class _Counts:
     catalogue_replaced_at: datetime | None = None
     gazette_days: int = 0
     gazette_items: int = 0
+    gazette_first_day: date | None = None
+    gazette_last_day: date | None = None
+    gazette_oldest_read_at: datetime | None = None
+    older_version: bool = False
 
 
 def _counts(connection: Connection) -> _Counts:
-    """Laws with stored analyses, catalogue rows and replace time, gazette days and items."""
+    """Laws with stored analyses, catalogue rows and replace time, and the gazette days.
+
+    For the gazette: days, items, the range of days and the oldest last-read stamp.
+    """
     connection.execute("SELECT count(*) FROM main.analyses")
     (laws,) = connection.fetchone()
     connection.execute("SELECT count(*) FROM main.catalogue")
     (rows,) = connection.fetchone()
     connection.execute("SELECT value FROM main.store_meta WHERE key = 'catalogue_replaced_at'")
     replaced = connection.fetchone()
-    connection.execute("SELECT count(*) FROM main.gazette_days")
-    (days,) = connection.fetchone()
+    # One scan of the day rows (a few hundred per year stored), no items read.
+    connection.execute(
+        "SELECT count(*), min(day), max(day), min(last_read_at) FROM main.gazette_days"
+    )
+    days, first, last, oldest_read = connection.fetchone()
     connection.execute("SELECT count(*) FROM main.gazette_items")
     (items,) = connection.fetchone()
     return _Counts(
@@ -1037,10 +1057,15 @@ def _counts(connection: Connection) -> _Counts:
         catalogue_replaced_at=None if replaced is None else datetime.fromisoformat(replaced[0]),
         gazette_days=int(days),
         gazette_items=int(items),
+        gazette_first_day=first,
+        gazette_last_day=last,
+        gazette_oldest_read_at=None if oldest_read is None else oldest_read.replace(tzinfo=UTC),
     )
 
 
 _NOTHING_COUNTED = _Counts()
+# What ``status`` answers for a file of an older schema: nothing readable yet, and why.
+_OLDER_COUNTED = _Counts(older_version=True)
 
 
 def _write_gazette_day(
@@ -1232,6 +1257,9 @@ class _NoFile(Exception):
 
 
 _State = Literal["empty", "current", "upgrade", "rebuild"]
+# What ``_check_schema`` found: tables of this version to use, none, or an older file that only a
+# write upgrades.
+_Tables = Literal["use", "none", "older"]
 
 
 @dataclass(frozen=True)
@@ -1655,7 +1683,7 @@ class DuckDBStore:
 
         Without a file yet (a fresh install), the counts are zero and nothing is created.
         """
-        result = await self._run("status", _counts, absent=_NOTHING_COUNTED)
+        result = await self._run("status", _counts, absent=_NOTHING_COUNTED, older=_OLDER_COUNTED)
         counters = self._tally.snapshot()
         if result is _SKIPPED:
             return StoreStatus(
@@ -1671,7 +1699,27 @@ class DuckDBStore:
             counters=counters,
             gazette_days=result.gazette_days,
             gazette_items=result.gazette_items,
+            gazette_first_day=result.gazette_first_day,
+            gazette_last_day=result.gazette_last_day,
+            gazette_oldest_read_at=result.gazette_oldest_read_at,
+            file_bytes=await self._file_bytes(),
+            older_version=result.older_version,
         )
+
+    async def _file_bytes(self) -> int | None:
+        """The file's size now, by ``stat`` on the path; ``None`` without a file or in time."""
+        # A ``stat`` by path opens no descriptor, so it cannot drop the lock of a connection the
+        # lane holds (api-notes, "Lock lost by an unrelated open"). It runs on a worker thread
+        # with the read bound, because a hung file system hangs a ``stat`` too; the status read
+        # just before succeeded on the same file system, so this rarely waits at all.
+        try:
+            size = await asyncio.wait_for(
+                asyncio.to_thread(_size_if_any, self._path), self._read_max_wait
+            )
+        except Exception:
+            _LOG.debug("could not read the size of %s", self._path, exc_info=True)
+            return None
+        return size
 
     async def read_gazette_days(self, days: Collection[date]) -> dict[date, StoredGazetteDay]:
         """The stored days among ``days``, a chunk of them at a time; see :class:`Store`."""
@@ -1809,13 +1857,20 @@ class DuckDBStore:
     # -- the event-loop side -----------------------------------------------------------------------
 
     async def _run(
-        self, kind: _Kind, body: Callable[[Connection], _T], *, absent: _T, sets_up: bool = True
+        self,
+        kind: _Kind,
+        body: Callable[[Connection], _T],
+        *,
+        absent: _T,
+        sets_up: bool = True,
+        older: _T | None = None,
     ) -> _T | _Skip:
         """Run ``body`` on the lane within the bounds; ``_SKIPPED`` when it did not complete.
 
         ``absent`` is the result when there is no file to read, or no tables of this version. A
         write that does not ``sets_up`` (it only changes rows already stored) never creates,
-        upgrades or rebuilds the file: without a usable one it is ``absent`` too.
+        upgrades or rebuilds the file: without a usable one it is ``absent`` too. ``older``, when
+        given, replaces ``absent`` for a file of an older schema that is left as it is.
         """
         if self._off is not None:
             return _SKIPPED
@@ -1835,7 +1890,7 @@ class DuckDBStore:
         future: Future[_T | _Skip] | None = None
         try:
             future = _LANE.submit(
-                lambda: self._work(kind, deadline, body, absent, sets_up), self._max_queue
+                lambda: self._work(kind, deadline, body, absent, sets_up, older), self._max_queue
             )
             if future is None:
                 self._tally.skip(kind, "queue_full")
@@ -1883,6 +1938,7 @@ class DuckDBStore:
         body: Callable[[Connection], _T],
         absent: _T,
         sets_up: bool = True,
+        older: _T | None = None,
     ) -> _T | _Skip:
         """Open, check, run ``body`` in one transaction, close; never raises."""
         read_only = kind != "write"
@@ -1893,7 +1949,7 @@ class DuckDBStore:
                 # Reached the front of the line just as its time ran out.
                 self._tally.skip(kind, "timed_out")
                 return _SKIPPED
-            result = self._operate(read_only, deadline, body, absent, sets_up)
+            result = self._operate(read_only, deadline, body, absent, sets_up, older)
         except _NoFile:
             return absent
         except _Busy:
@@ -1928,8 +1984,12 @@ class DuckDBStore:
         body: Callable[[Connection], _T],
         absent: _T,
         sets_up: bool = True,
+        older: _T | None = None,
     ) -> _T:
-        """The operation proper; raises ``_NoFile``, ``_Busy``, ``_Unusable`` or what failed."""
+        """The operation proper; raises ``_NoFile``, ``_Busy``, ``_Unusable`` or what failed.
+
+        ``older`` is the result for a file of an older schema left as it is (``None``: ``absent``).
+        """
         # Read-only opens for everything but writes, from the first operation on. Read-only
         # holders in several processes do not block one another, so a process started while
         # another holds the file read-only (a person's ``duckdb -readonly`` session) can still
@@ -1956,7 +2016,8 @@ class DuckDBStore:
         try:
             connection.execute("BEGIN TRANSACTION")
             try:
-                if self._check_schema(connection, writable=not read_only, sets_up=sets_up):
+                tables = self._check_schema(connection, writable=not read_only, sets_up=sets_up)
+                if tables == "use":
                     if not read_only or not self._tightened:
                         # Only now that the file is known to be ours. DuckDB creates it with the
                         # umask's mode and rejects one created empty beforehand, so the mode is
@@ -1964,6 +2025,8 @@ class DuckDBStore:
                         _tighten(self._path)
                         self._tightened = True
                     result = body(connection)
+                elif tables == "older" and older is not None:
+                    result = older
                 else:
                     result = absent
                 connection.execute("COMMIT")
@@ -2029,12 +2092,13 @@ class DuckDBStore:
                 raise _Busy
             time.sleep(min(remaining, random.uniform(*RETRY_SLEEP)))
 
-    def _check_schema(self, connection: Connection, *, writable: bool, sets_up: bool) -> bool:
-        """Make sure the file has this version's tables; ``False`` when there are none to use.
+    def _check_schema(self, connection: Connection, *, writable: bool, sets_up: bool) -> _Tables:
+        """Make sure the file has this version's tables; ``"use"`` when it does now.
 
         Only a ``writable`` connection of an operation that ``sets_up`` the file creates,
-        upgrades or rebuilds the tables; for any other the file is left as it is and ``False``
-        means "nothing stored".
+        upgrades or rebuilds the tables; for any other the file is left as it is, and the answer
+        is ``"older"`` for a file that the next write upgrades, ``"none"`` otherwise (empty, or
+        one to rebuild): either way nothing stored can be read.
         """
         if self._checked:
             # Checked again on every operation, because another process may have rebuilt the
@@ -2043,7 +2107,7 @@ class DuckDBStore:
             # schema 2 is newer than it knows, so it switches its store off and writes nothing.
             version = _version(connection)
             if version == SCHEMA_VERSION:
-                return True
+                return "use"
             if version is not None and version > SCHEMA_VERSION:
                 raise _Unusable(
                     f"{self._path} was rewritten by a newer version of boe-insights-mcp (schema "
@@ -2053,12 +2117,13 @@ class DuckDBStore:
         plan = _inspect(connection, self._path)
         if plan.state == "current":
             self._checked = True
-            return True
+            return "use"
         if not writable or not sets_up:
             # Empty, or ours but older: a reader finds nothing there, and so does an operation
             # that only changes rows already stored (a touch, a deletion). The next write sets it
-            # up; a reader never changes the file.
-            return False
+            # up; a reader never changes the file. An older file is told apart so that ``status``
+            # can say why it counts nothing (its law data is still there).
+            return "older" if plan.state == "upgrade" else "none"
         # Two processes cannot race to create, upgrade or rebuild the tables: DuckDB's file lock
         # admits one read-write process at a time, and the second then finds the new version.
         if plan.upgrade is not None:
@@ -2072,7 +2137,7 @@ class DuckDBStore:
             )
             _LOG.info("upgraded the store %s to schema %s", self._path, SCHEMA_VERSION)
             self._checked = True
-            return True
+            return "use"
         if plan.state == "rebuild":
             # Ours, but an older version: a cache, so rebuilding costs requests, never data. Only
             # the tables that version is known to have are dropped, nothing a person added.
@@ -2081,7 +2146,7 @@ class DuckDBStore:
             _LOG.info("rebuilt the store %s for schema %s", self._path, SCHEMA_VERSION)
         _create_schema(connection)
         self._checked = True
-        return True
+        return "use"
 
     def _note_busy(self, read_only: bool) -> None:
         """Count a lock timeout of this kind of open, and start a cooldown after several."""
@@ -2111,6 +2176,14 @@ class DuckDBStore:
         """``duckdb.connect`` with the store's configuration."""
         assert self._duckdb is not None  # the store is off, and never connects, without it
         return self._duckdb.connect(path, read_only=read_only, config=dict(_CONNECT_CONFIG))
+
+
+def _size_if_any(path: Path) -> int | None:
+    """The size of ``path`` by ``stat`` (no descriptor is opened); ``None`` when there is none."""
+    try:
+        return path.stat().st_size
+    except FileNotFoundError:
+        return None
 
 
 def _size(path: Path) -> int:

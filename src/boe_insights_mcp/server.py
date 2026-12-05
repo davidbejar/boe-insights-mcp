@@ -177,11 +177,16 @@ _LISTS = ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_h
 _CHANGES = ToolAnnotations(
     read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False
 )
-# ``store_settings`` changes state only when given a value; repeating it changes nothing more
-# (idempotent); switching off keeps the file and switching on loses nothing, so it is not
-# destructive; it reads and writes only this machine's files (closed world).
+# ``store_settings`` changes state only when asked to. Switching loses nothing, but a confirmed
+# ``delete_gazette_read_before`` removes stored gazette days, so it is destructive (the days can
+# be fetched again from the BOE, but they are gone from the file). Idempotent as
+# ``delete_saved_search`` is: a repeated switch changes nothing more, and a repeated deletion
+# leaves the same state, no stored day last read before the cut-off. The one nuance: with a date
+# after today the cut-off is still ahead, so a repeat also takes days stored in between, which is
+# what "delete every gazette day" asks for. It reads and writes only this machine's files (closed
+# world).
 _SETTINGS = ToolAnnotations(
-    read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+    read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False
 )
 
 
@@ -1336,14 +1341,40 @@ async def store_settings(
         StoreSwitchValue | None,
         Field(description="'on' or 'off' to switch the store; omit to only report."),
     ] = None,
+    delete_gazette_read_before: Annotated[
+        date | None,
+        Field(
+            description="Preview deleting the stored gazette days no tool has read since this "
+            "date (Madrid)."
+        ),
+    ] = None,
+    confirm: Annotated[
+        bool,
+        Field(
+            description="True to delete what a preview with that date showed, once the user agrees."
+        ),
+    ] = False,
 ) -> StoreSettingsResult:
-    """Show the local store that keeps downloaded BOE data (the catalogue and amendment data)
-    between sessions, or switch it on or off. Switching off deletes nothing. Call it only when the
-    user asks about the store.
+    """Show the local store that keeps downloaded BOE data (the catalogue, amendment data and
+    past gazette days) between sessions, switch it on or off, or delete gazette days no tool has
+    read since a date. Switching off deletes nothing. Deleting needs the user's explicit wish:
+    preview first, then repeat the call with confirm true. Call it only when the user asks about
+    the store.
     """
-    # Not ``_guard``ed against BOE errors because it makes no BOE request; it never raises for a
-    # store or file problem either (``storechoice``), so only ``_store_switch`` can refuse.
-    return await storechoice.store_settings(_store_switch(ctx), switch)
+    # ``_store_switch`` refuses first, before any argument is looked at, so a request over HTTP
+    # learns nothing about the store. ``_guard`` then turns the use case's ``ValueError`` (a
+    # combination of arguments it will not guess at) into an "Invalid argument" message; there is
+    # no BOE request here, and store or file problems never raise (``storechoice``).
+    store_switch = _store_switch(ctx)
+    return await _guard(
+        storechoice.store_settings(
+            store_switch,
+            switch,
+            delete_gazette_read_before=delete_gazette_read_before,
+            confirm=confirm,
+        ),
+        "store_settings",
+    )
 
 
 # (function, display title). Registered by ``create_server`` in this order.
@@ -1380,7 +1411,7 @@ _SAVED_SEARCH_TOOLS: tuple[tuple[Callable[..., Awaitable[Any]], str], ...] = (
 
 # Registered last, and only on a local server that builds its own store (see ``_Mode``).
 _STORE_TOOLS: tuple[tuple[Callable[..., Awaitable[Any]], str], ...] = (
-    (store_settings, "Show or switch the local store"),
+    (store_settings, "Show, switch or trim the local store"),
 )
 
 # Every tool is ``_READ_ONLY`` unless it is listed here: the saved-search and store tools differ.

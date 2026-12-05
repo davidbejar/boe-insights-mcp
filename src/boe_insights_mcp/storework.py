@@ -309,6 +309,14 @@ class StoreHolder:
         # the old stamp and queue a touch of its own, and the "at most once a day" would not hold.
         return self._read_on == today and day in self._read_days
 
+    def forget_reads(self) -> None:
+        """Forget which days this process stamped today (after ``store_settings`` deleted days)."""
+        # A deleted day the memo still held would never be touched again today: stored again
+        # with an older stamp (another process's copy), it would look unread to the next
+        # deletion. Forgetting costs at most one extra touch per day read again today.
+        self._read_on = None
+        self._read_days = set()
+
     def _mark_read(self, days: Iterable[date], today: date) -> None:
         """Remember ``days`` as stamped on ``today``; a new day forgets the previous one's."""
         if self._read_on != today:
@@ -317,8 +325,20 @@ class StoreHolder:
         self._read_days.update(days)
 
     async def flush(self) -> None:
-        """Wait until every queued write has run (tests; the server uses :meth:`aclose`)."""
+        """Wait until every queued write has run (tests; the server uses :meth:`flush_within`)."""
         await self._queue.join()
+
+    async def flush_within(self, seconds: float) -> bool:
+        """Wait up to ``seconds`` for every queued write to run; whether they all did.
+
+        Nothing is dropped when time runs out: the writes stay queued and run later.
+        """
+        try:
+            # Cancelling the wait at the limit cancels only this waiter, never the worker.
+            await asyncio.wait_for(self._queue.join(), seconds)
+        except TimeoutError:
+            return False
+        return True
 
     async def aclose(self) -> None:
         """Let queued writes finish for up to ``SHUTDOWN_GRACE`` seconds, then stop the worker.
