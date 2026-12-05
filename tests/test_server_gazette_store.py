@@ -305,12 +305,14 @@ async def test_a_reread_that_fails_is_reported_and_changes_nothing(
     assert kept.writes == []
 
 
+@pytest.mark.parametrize("mode", list(MODES))
 @pytest.mark.parametrize("form", list(FORMS))
 async def test_a_reread_bypasses_the_http_cache_with_the_store_off(
     router: respx.MockRouter,
     http: httpx.AsyncClient,
     xml_response: Xml,
     load_fixture: Loader,
+    mode: str,
     form: str,
 ) -> None:
     route = router.get(f"{SUMMARY_URL}20261120").mock(
@@ -322,15 +324,146 @@ async def test_a_reread_bypasses_the_http_cache_with_the_store_off(
     client = BoeClient(
         cache=MemoryCache(), limiter=RateLimiter(min_interval=0), http=http, max_retries=0
     )
-    await run(client, None, "get_daily_summary", {"date": "2026-11-20"})
+    settings = MODES[mode]
+    await run(client, None, "get_daily_summary", {"date": "2026-11-20"}, settings=settings)
     tool, arguments = FORMS[form]
 
-    result = await run(client, None, tool, arguments)
-    after = await run(client, None, "get_daily_summary", {"date": "2026-11-20"})
+    result = await run(client, None, tool, arguments, settings=settings)
+    after = await run(client, None, "get_daily_summary", {"date": "2026-11-20"}, settings=settings)
 
     assert route.call_count == 2
     assert result["issues"][0]["identifier"] == "BOE-S-2020-163"
     assert after["issues"] == result["issues"]
+
+
+def reread_of(form: str, day: str) -> tuple[str, dict[str, Any]]:
+    """The tool and arguments of the forced re-read of ``day`` in ``form``."""
+    tool, arguments = FORMS[form]
+    return tool, {**arguments, "date": day}
+
+
+@pytest.mark.parametrize("mode", list(MODES))
+@pytest.mark.parametrize("form", list(FORMS))
+async def test_a_reread_answered_404_keeps_the_issue_the_http_cache_held(
+    router: respx.MockRouter,
+    http: httpx.AsyncClient,
+    xml_response: Xml,
+    load_fixture: Loader,
+    mode: str,
+    form: str,
+) -> None:
+    route = router.get(f"{SUMMARY_URL}20261120").mock(
+        side_effect=[
+            xml_response(load_fixture(FRIDAY_BODY), 200),
+            xml_response(load_fixture(NOT_FOUND), 404),
+        ]
+    )
+    client = BoeClient(
+        cache=MemoryCache(), limiter=RateLimiter(min_interval=0), http=http, max_retries=0
+    )
+    settings = MODES[mode]
+    # Read once with the store off: the day is in the HTTP cache only.
+    first = await run(client, None, "get_daily_summary", {"date": "2026-11-20"}, settings=settings)
+    kept = MemoryGazetteStore()
+    tool, arguments = reread_of(form, "2026-11-20")
+
+    result = await run(client, kept, tool, arguments, settings=settings)
+    after = await run(client, None, "get_daily_summary", {"date": "2026-11-20"}, settings=settings)
+
+    assert route.call_count == 2
+    assert result["note"] == (
+        "The re-read found no issue, which can be a temporary BOE failure; the copy read "
+        "earlier was kept and is shown."
+    )
+    assert result["issues"] == first["issues"]
+    assert kept.days[FRIDAY].summary == parse_summary(load_fixture(FRIDAY_BODY), FRIDAY)
+    assert after == first  # the cached issue is still there, and asked nothing
+
+
+@pytest.mark.parametrize("mode", list(MODES))
+@pytest.mark.parametrize("form", list(FORMS))
+@pytest.mark.parametrize(("day", "settled"), [("2026-11-15", False), ("2026-11-08", True)])
+async def test_a_reread_answered_404_for_a_day_held_nowhere_counts_as_a_normal_read(
+    fresh_client: Callable[[], BoeClient],
+    router: respx.MockRouter,
+    xml_response: Xml,
+    load_fixture: Loader,
+    mode: str,
+    form: str,
+    day: str,
+    settled: bool,
+) -> None:
+    route = router.get(f"{SUMMARY_URL}{day.replace('-', '')}").mock(
+        return_value=xml_response(load_fixture(NOT_FOUND), 404)
+    )
+    kept = MemoryGazetteStore()
+    tool, arguments = reread_of(form, day)
+
+    result = await run(fresh_client(), kept, tool, arguments, settings=MODES[mode])
+    again = await run(fresh_client(), kept, "get_daily_summary", {"date": day})
+
+    assert result["published"] is False
+    assert result["note"] == (
+        f"No BOE issue on {day}: no publication that day, or not yet published."
+    )
+    assert again == result
+    if settled:
+        # More than a week old: the absence is kept, and a new process asks nothing.
+        assert kept.days[date.fromisoformat(day)].summary is None
+        assert route.call_count == 1
+    else:
+        assert kept.days == {}
+        assert route.call_count == 2
+
+
+@pytest.mark.parametrize("mode", list(MODES))
+@pytest.mark.parametrize("form", list(FORMS))
+async def test_a_reread_that_finds_an_issue_replaces_a_stored_absence(
+    fresh_client: Callable[[], BoeClient],
+    boe: dict[str, respx.Route],
+    load_fixture: Loader,
+    mode: str,
+    form: str,
+) -> None:
+    kept = MemoryGazetteStore()
+    kept.seed(FRIDAY, None)
+    tool, arguments = reread_of(form, "2026-11-20")
+
+    result = await run(fresh_client(), kept, tool, arguments, settings=MODES[mode])
+
+    assert result["published"] is True
+    assert boe["20261120"].call_count == 1
+    assert kept.days[FRIDAY].summary == parse_summary(load_fixture(FRIDAY_BODY), FRIDAY)
+
+
+@pytest.mark.parametrize("mode", list(MODES))
+@pytest.mark.parametrize("form", list(FORMS))
+async def test_a_reread_of_today_is_never_stored_and_stays_provisional(
+    router: respx.MockRouter,
+    http: httpx.AsyncClient,
+    xml_response: Xml,
+    load_fixture: Loader,
+    mode: str,
+    form: str,
+) -> None:
+    route = router.get(f"{SUMMARY_URL}20261121").mock(
+        side_effect=[
+            xml_response(load_fixture(FRIDAY_BODY), 200),
+            xml_response(load_fixture(OTHER_BODY), 200),
+        ]
+    )
+    cache = MemoryCache()
+    client = BoeClient(cache=cache, limiter=RateLimiter(min_interval=0), http=http, max_retries=0)
+    kept = MemoryGazetteStore()
+    tool, arguments = reread_of(form, "2026-11-21")
+
+    result = await run(client, kept, tool, arguments, settings=MODES[mode])
+    again = await run(client, kept, "get_daily_summary", {"date": "2026-11-21"})
+
+    assert route.call_count == 1  # the re-read's copy is cached for the hour, under today's key
+    assert again["issues"] == result["issues"]
+    assert kept.days == {}
+    assert kept.writes == []
 
 
 async def test_refresh_without_a_date_is_an_invalid_argument(
