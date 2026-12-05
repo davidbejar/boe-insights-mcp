@@ -376,6 +376,24 @@ async def test_a_summary_of_another_day_is_refused(tmp_path: Path) -> None:
     assert opened.active
 
 
+async def test_a_summary_without_issues_is_refused_without_counting_towards_off(
+    tmp_path: Path,
+) -> None:
+    # The model allows it, the parser never builds it, and the table would reject it: refused
+    # before the file is opened, so repeating it can never switch the store off.
+    empty = DailySummary(day=SUNDAY, issues=(), items=())
+    probe = Probe()
+    opened = make(tmp_path, probe)
+
+    for _ in range(store.MAX_FAILURES_IN_A_ROW + 1):
+        assert await opened.write_gazette_day(SUNDAY, empty, fetched_at=FETCHED) is False
+
+    assert probe.calls == 0
+    assert opened.active
+    assert (await opened.status()).counters.failed == store.MAX_FAILURES_IN_A_ROW + 1
+    assert await opened.write_gazette_day(SUNDAY, None, fetched_at=FETCHED) is True
+
+
 async def test_a_failed_day_write_leaves_the_previous_day(tmp_path: Path) -> None:
     day = date(2026, 11, 20)
     probe = Probe()

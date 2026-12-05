@@ -391,7 +391,8 @@ class Store(Protocol):
         """Store ``day`` with ``summary`` (``None``: no issue), replacing whatever was stored.
 
         All or nothing, in one transaction. The last-read stamp starts at ``fetched_at``. A
-        summary of another day than ``day`` stores nothing (counted as failed). Returns whether
+        summary of another day than ``day``, or one without an issue (store "no issue" as
+        ``None``), stores nothing (counted as failed). Returns whether
         it was stored; ``False`` for a write that had already started when its caller stopped
         waiting does not exclude that it still lands afterwards (whole, never half).
         """
@@ -1126,9 +1127,9 @@ def _delete_gazette_days(connection: Connection, read_before: datetime) -> Gazet
     # Counted in the deleting transaction itself, so the answer is what this deletion took even
     # when another process touched or wrote days since the caller's preview. The file does not
     # necessarily shrink (measured while building this, duckdb 2.0.1): deleting every gazette day
-    # brought a 6.4 MB file back to its 1.3 MB start, but deleting half of the days left it as
-    # large as before, and writing them again grew it further (6.4 to 8.2 MB), so freed space is
-    # only partly reused.
+    # brought a 6.4 MB file down to 1.8 MB in one run and to its 1.3 MB start in another, but
+    # deleting half of the days grew it slightly (6.4 to 6.7 MB), and writing them again grew it
+    # further (to 8.2 MB), so freed space is only partly reused.
     taken = _gazette_deletion(connection, read_before)
     if taken.days:
         connection.execute(
@@ -1677,6 +1678,12 @@ class DuckDBStore:
             # hand the wrong day back for good.
             self._tally.skip("write", "failed")
             _LOG.warning("store write skipped: a summary of %s given for %s", summary.day, day)
+            return False
+        if summary is not None and not summary.issues:
+            # The model allows it but the parser never builds it, and the table's CHECK would
+            # reject it inside the operation, where repeated failures switch the store off.
+            self._tally.skip("write", "failed")
+            _LOG.warning("store write skipped: a summary of %s without an issue", day)
             return False
         if self._moment("write", fetched_at) is None:
             return False
