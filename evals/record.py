@@ -150,7 +150,11 @@ async def record_calls(
     # One server for all calls: they share the client's in-memory cache, so a request that an
     # earlier call already made is not sent again (the cassette keeps it for the replay).
     # ``NullStore``: an answer served from the user's on-disk store would leave its BOE request
-    # out of the cassette, and the replay (which has no store) would then miss it.
+    # out of the cassette, and the replay would then miss it. Cases that replay with a store of
+    # their own (``Question.store``) are recorded here with it off too: the store changes where
+    # days are kept, never which URL a day is asked at, and a replay starts with an empty store.
+    # What the store allows that this run refuses (a scan over more than 31 days) is recorded as
+    # calls of at most 31 days, or one ``get_daily_summary`` per day, which ask the same URLs.
     with frozen_clock(instant):
         async with (
             build_recording_client(cassette_dir, transport=transport) as boe_client,

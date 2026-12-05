@@ -26,6 +26,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
+from boe_insights_mcp.store import duckdb_installed
 from evals.graders import Grade, grade
 from evals.prices import PriceTable, estimate_cost, load_prices
 from evals.prompt import (
@@ -170,6 +171,8 @@ class Plan:
     cassette_entries: int
     clock_frozen_at: datetime | None
     cassette_fingerprint: str
+    store_questions: int = 0
+    """Questions that run with a DuckDB store of their own (``Question.store``)."""
 
     @property
     def runs(self) -> int:
@@ -191,6 +194,8 @@ class Plan:
                 if self.clock_frozen_at
                 else "clock not frozen (no recording date)"
             ),
+            f"Store: {self.store_questions} of {self.questions} questions run with a fresh "
+            "temporary DuckDB store each; the rest with the store off",
             f"Ceiling per question: {self.ceiling_tokens:,} tokens (uncached input, output and "
             "cache writes; cache reads are not counted, the budget guards them)",
             f"Worst case from the ceilings (every ceiling token billed as output; cache reads "
@@ -263,6 +268,7 @@ async def _make_plan(
         cassette_entries=len(cassette.entries),
         clock_frozen_at=frozen_instant(cassette.recorded_on),
         cassette_fingerprint=cassette_fingerprint(cassette),
+        store_questions=sum(question.store == "on" for question in questions),
     )
 
 
@@ -333,6 +339,7 @@ def _write_results(
             "max_consecutive_errors": args.max_consecutive_errors,
             "effort_and_thinking": "API defaults (not set by the runner)",
             "cassette_dir": str(args.cassette_dir),
+            "store_questions": [question.id for question in questions if question.store == "on"],
         },
         "client": client_record,
         "clock_frozen_at": plan.clock_frozen_at.isoformat() if plan.clock_frozen_at else None,
@@ -392,6 +399,15 @@ def main(
         return EXIT_SETUP
     if args.limit is not None:
         questions = questions[: args.limit]
+    needs_store = [question.id for question in questions if question.store == "on"]
+    if needs_store and not duckdb_installed():
+        # Refused here, before anything is paid: each such run would otherwise end with an error
+        # (``StoreUnavailable``), and three in a row would trip the circuit breaker.
+        out(
+            f"error: {', '.join(needs_store)} run with the store on, but duckdb is not installed; "
+            "install the dev group (uv sync --all-groups) or leave those questions out"
+        )
+        return EXIT_SETUP
     table = load_prices()
     if estimate_cost(Usage(), args.model, table) is None:
         known = ", ".join(sorted(table.models))

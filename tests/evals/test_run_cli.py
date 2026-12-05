@@ -525,3 +525,62 @@ def test_run_json_records_the_cassette_fingerprint_and_the_question_file_hash(
     assert (
         record["questions_file_sha256"] == hashlib.sha256(questions_file.read_bytes()).hexdigest()
     )
+
+
+def store_questions_file(tmp_path: Path) -> Path:
+    """Two questions, the second of which runs with the store on."""
+    return write_questions(
+        tmp_path / "store-q.json", [question("q-off"), question("q-on", store=True)]
+    )
+
+
+def test_the_plan_counts_the_cases_that_run_with_the_store(cassette: Path, tmp_path: Path) -> None:
+    args, lines = command(cassette, store_questions_file(tmp_path), tmp_path, "--dry-run")
+
+    code = main(args, model_client_factory=Calls(), out=lines.append)
+
+    assert code == EXIT_OK
+    assert any(line.startswith("Store: 1 of 2 questions") for line in lines)
+
+
+def test_a_store_case_without_duckdb_is_a_setup_error_before_any_model_is_built(
+    cassette: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(run, "duckdb_installed", lambda: False)
+    model = Calls()
+
+    for extra in (("--dry-run",), ("--yes",)):
+        args, lines = command(cassette, store_questions_file(tmp_path), tmp_path, *extra)
+        code = main(args, model_client_factory=model, out=lines.append)
+        assert code == EXIT_SETUP
+        assert "q-on" in "\n".join(lines) and "duckdb" in "\n".join(lines)
+
+    assert model.built == 0
+
+
+def test_without_duckdb_questions_with_the_store_off_still_run(
+    cassette: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(run, "duckdb_installed", lambda: False)
+    args, lines = command(
+        cassette, store_questions_file(tmp_path), tmp_path, "--dry-run", "--questions", "q-off"
+    )
+
+    assert main(args, model_client_factory=Calls(), out=lines.append) == EXIT_OK
+
+
+def test_run_json_lists_the_cases_that_ran_with_the_store(cassette: Path, tmp_path: Path) -> None:
+    args, lines = command(cassette, store_questions_file(tmp_path), tmp_path, "--yes")
+
+    code = main(
+        args,
+        model_client_factory=lambda: StubModel(final("42")),
+        session_factory=open_replay_session(cassette),
+        out=lines.append,
+    )
+
+    assert code == EXIT_OK
+    record = json.loads((tmp_path / "out" / "run.json").read_text())
+    assert record["settings"]["store_questions"] == ["q-on"]
+    transcripts = (tmp_path / "out" / "transcripts.jsonl").read_text().splitlines()
+    assert all(json.loads(line)["error"] is None for line in transcripts)

@@ -246,3 +246,15 @@ def test_a_forbidden_phrase_inside_an_expected_one_is_rejected(tmp_path: Path) -
         load_questions(_write(tmp_path, [bad]))
     fine = _question(match="contains_all", expected=["fuerabordo"], forbidden=["fuera"])
     assert load_questions(_write(tmp_path, [fine]))
+
+
+def test_the_store_defaults_to_off_and_a_case_may_ask_for_it(tmp_path: Path) -> None:
+    loaded = load_questions(_write(tmp_path, [_question(), _question(id="with-store", store="on")]))
+
+    assert [q.store for q in loaded.questions] == ["off", "on"]
+
+
+@pytest.mark.parametrize("value", ["yes", True, "ON", ""])
+def test_a_store_value_other_than_on_or_off_is_rejected(tmp_path: Path, value: Any) -> None:
+    with pytest.raises(QuestionFileError, match="store"):
+        load_questions(_write(tmp_path, [_question(store=value)]))
