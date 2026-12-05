@@ -140,7 +140,7 @@ async def test_the_tools_carry_the_agreed_descriptions(mcp: Client[Any]) -> None
         "What is new for the saved searches since each was last checked; what is shown is "
         "marked as seen. Covers at most the last 31 days; shows up to 60 items per call, so "
         "call again while complete is false. since re-reads gazette searches up to 90 days "
-        "back without marking anything."
+        "back (366 with the store on) without marking anything."
     )
     assert words("edit_saved_search") == (
         "Rename a saved search or change its gazette filters. Its last-checked point is kept."
@@ -170,8 +170,8 @@ async def test_the_parameters_carry_the_agreed_descriptions(mcp: Client[Any]) ->
     check = described("check_saved_searches")
     assert check["name"] == "Check only this saved search; default: all."
     assert check["since"] == (
-        "Re-read gazette searches from this date (at most 90 days back) without marking "
-        "anything as seen."
+        "Re-read gazette searches from this date (at most 90 days back, or 366 with the store "
+        "on) without marking anything as seen."
     )
     assert check["limit"] == "New items or changes shown per search per call; the rest stay new."
     edit = described("edit_saved_search")

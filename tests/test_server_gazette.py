@@ -94,9 +94,10 @@ async def test_the_tools_carry_the_agreed_descriptions_and_schemas(mcp: Client[A
         "not just consolidated laws. Without a date it gives the latest issue."
     )
     assert " ".join((scan.description or "").split()) == (
-        "Find items published in the BOE over a range of up to 31 days whose title has given "
-        "words, or that belong to a section or department. Matches titles only, whole words; "
-        "singular and plural forms both match. When complete is false, call again to continue."
+        "Find items published in the BOE over a range of up to 31 days (366 with the store on) "
+        "whose title has given words, or that belong to a section or department. Matches titles "
+        "only, whole words; singular and plural forms both match. When complete is false, call "
+        "again to continue."
     )
     for tool in (summary, scan):
         assert tool.input_schema["properties"]["words"]["description"] == (
