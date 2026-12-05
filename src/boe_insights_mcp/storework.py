@@ -19,8 +19,8 @@ cache first, then the store (only under the law's current stamp in the call's ca
 the BOE. :class:`GazetteLookup` is one call's way to a day of the gazette, for the three tools
 that read days (``gazette.daily_summary``, ``gazette.scan_gazette`` and
 ``saved_searches.check_saved_searches``), in the same order; it keeps every past day it obtains
-(issued, or settled as having none), moves the last-read stamp of the stored days it reads, and
-carries the forced re-read of one day.
+as final (issued, or settled as having none), moves the last-read stamp of the stored days it
+reads, and carries the forced re-read of one day.
 
 Layering: ``server`` creates the holder (``store.create_store``) and wires it to the catalogue
 store and to the use cases; the lookups call ``client`` for what the store does not hold.
@@ -42,6 +42,7 @@ from boe_insights_mcp.catalogue import Catalogue
 from boe_insights_mcp.client import (
     FIRST_SUMMARY_DAY,
     FetchedAnalysis,
+    FetchedSummary,
     SummaryReread,
     absence_is_settled,
 )
@@ -700,6 +701,18 @@ class SummarySource(Protocol):
 
 
 @runtime_checkable
+class FinalSummarySource(Protocol):
+    """Optional client capability: a day's summary with whether it is final (``BoeClient`` has it).
+
+    A client without it (the tests' fakes) has its every summary of a past day taken as final.
+    """
+
+    async def fetch_daily_summary(self, day: date, *, today: date) -> FetchedSummary:
+        """The summary of one day, or ``None`` without an issue, and whether it is final."""
+        ...
+
+
+@runtime_checkable
 class RereadingSummarySource(Protocol):
     """Optional client capability: the forced re-read of one day (``BoeClient`` has it)."""
 
@@ -730,12 +743,13 @@ class GazetteLookup:
     was built. Without a holder, or with a store that is off, it only passes the calls through.
 
     What it keeps: every past day it obtains, from the BOE or from the HTTP cache, that the store
-    does not hold yet; a day with an issue at once (a summary read as a past day is final:
-    ``client`` never reuses one read while the day was today), a day without one only once more
-    than a week old (``client.absence_is_settled``, the line the HTTP cache draws). Today is
-    never stored, and stored days are never checked again by themselves. A day the holder drops
-    (more than ``MAX_PENDING_GAZETTE_DAYS`` waiting, a full queue, a store that refused it) is
-    kept the next time a call reads it.
+    does not hold yet; a day with an issue at once when the client calls the copy final (one made
+    after the day ended in Madrid: ``client`` never reuses one read, or made by a cache in front of
+    the BOE, while the day was today, so its HTTP cache only holds final past days), a day
+    without one only once more than a week old (``client.absence_is_settled``, the line the HTTP
+    cache draws). Today is never stored, and stored days are never checked again by themselves.
+    A day the holder drops (more than ``MAX_PENDING_GAZETTE_DAYS`` waiting, a full queue, a store
+    that refused it) is kept the next time a call reads it.
 
     Call :meth:`prepare` with the days the call may read, in the order it reads them (one
     presence check), and :meth:`finish` when it is over, in a ``finally``: that queues the one
@@ -842,7 +856,7 @@ class GazetteLookup:
         await self._ensure_prepared(day)
         entry = self._entries.get(day)
         if cached:
-            found = await self._client.get_daily_summary(day, today=today)
+            found, final = await self._fetch(day, today)
             if found is None and entry is not None and entry.has_issue:
                 # The one departure from "cache first": a remembered 404 against a stored issue.
                 # A 404 cannot be told from a temporary failure (api-notes, fourth probe) and an
@@ -851,14 +865,14 @@ class GazetteLookup:
                 if stored is not None and stored.summary is not None:
                     self._note_read(day, entry)
                     return stored.summary
-            self._keep(day, found, entry)
+            self._keep(day, found, entry, final=final)
             return found
         stored = await self._stored(day)
         if stored is not None and entry is not None:
             self._note_read(day, entry)
             return stored.summary
-        found = await self._client.get_daily_summary(day, today=today)
-        self._keep(day, found, entry)
+        found, final = await self._fetch(day, today)
+        self._keep(day, found, entry, final=final)
         return found
 
     async def reread(self, day: date) -> RereadDay:
@@ -876,7 +890,10 @@ class GazetteLookup:
         reread = await client.reread_daily_summary(day, today=self._today)
         keeps = self._keeps(day)
         if reread.summary is not None:
-            if keeps:
+            # A copy that is not final (the front cache made it before the day ended) is shown,
+            # since it is what the BOE answered now, but it must not replace the stored copy: the
+            # client left its final cache entry alone for the same reason.
+            if keeps and reread.final:
                 self._write(day, reread.summary, bounded=False)
             return RereadDay(reread.summary, kept=False)
         # Read only now, after the answer: a summary needs no look at the store, and a request
@@ -909,6 +926,14 @@ class GazetteLookup:
         self._due = set()
         self._chunk = {}
         self._cached = {}
+
+    async def _fetch(self, day: date, today: date) -> tuple[DailySummary | None, bool]:
+        """The client's summary of ``day`` and whether it is final (always, for a plain client)."""
+        client = self._client
+        if isinstance(client, FinalSummarySource):
+            fetched = await client.fetch_daily_summary(day, today=today)
+            return fetched.summary, fetched.final
+        return await client.get_daily_summary(day, today=today), True
 
     def _keeps(self, day: date) -> bool:
         """Whether the store is used for ``day``: on for this call and a past day of the archive."""
@@ -944,8 +969,24 @@ class GazetteLookup:
             self._unreadable.update(each for each in part if each not in found)
         return self._chunk.get(day)
 
-    def _keep(self, day: date, found: DailySummary | None, entry: GazetteDayEntry | None) -> None:
-        """Queue ``day`` for the store if it is new to it and final, or note it as read."""
+    def _keep(
+        self,
+        day: date,
+        found: DailySummary | None,
+        entry: GazetteDayEntry | None,
+        *,
+        final: bool,
+    ) -> None:
+        """Queue ``day`` for the store if it is new to it and final, or note it as read.
+
+        ``final`` is the client's word on ``found``; a summary that is not final is left alone,
+        so the day is read again later. It plays no part for a ``None``.
+        """
+        if found is not None and not final:
+            # The front cache made this copy before the day ended (``client._made_after``): it
+            # stands for the day as it was while still today, so it is neither stored nor counted
+            # as a read of a stored copy.
+            return
         if found is not None:
             if entry is None or not entry.has_issue or day in self._unreadable:
                 # New to the store, stored as "no issue" and now read with one, or stored in a

@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from boe_insights_mcp import store, storework
-from boe_insights_mcp.client import SummaryReread
+from boe_insights_mcp.client import FetchedSummary, SummaryReread
 from boe_insights_mcp.errors import BoeUnavailableError
 from boe_insights_mcp.models import DailySummary, LawAnalysis
 from boe_insights_mcp.settings import Settings
@@ -1167,4 +1167,62 @@ async def test_the_write_of_a_forced_reread_is_never_dropped_by_the_bound(
     await holder.flush()
 
     assert kept.days[ago(2)].summary == issue(ago(2), "new")
+    await holder.aclose()
+
+
+# --- a copy the client does not call final ------------------------------------------------------
+
+
+class ProvisionalBoe(FakeBoe):
+    """A ``FakeBoe`` whose every answer was made before its day ended: never final.
+
+    Like the real client, it does not cache such a copy as the day's, but it may still say a day
+    is cached (``claimed``) when the entry expires between the presence check and the read.
+    """
+
+    def __init__(self, days: dict[date, DailySummary | Exception | None]) -> None:
+        super().__init__(days)
+        self.claimed: set[date] = set()
+
+    async def has_cached_summary(self, day: date, *, today: date) -> bool:
+        return day in self.claimed or await super().has_cached_summary(day, today=today)
+
+    async def fetch_daily_summary(self, day: date, *, today: date) -> FetchedSummary:
+        return FetchedSummary(self._ask(day), final=False)
+
+    async def reread_daily_summary(self, day: date, *, today: date) -> SummaryReread:
+        return SummaryReread(self._ask(day), final=False)
+
+
+@pytest.mark.parametrize("claimed", [False, True])
+async def test_a_summary_that_is_not_final_is_shown_but_not_stored(claimed: bool) -> None:
+    kept = MemoryGazetteStore()
+    boe = ProvisionalBoe({ago(1): issue(ago(1))})
+    if claimed:
+        boe.claimed.add(ago(1))
+    lookup, holder = lookup_over(boe, kept)
+
+    found = await read_all(lookup, [ago(1)])
+    await holder.flush()
+
+    assert found == [issue(ago(1))]
+    assert boe.requested == [ago(1)]
+    assert kept.writes == []
+    assert kept.touches == []
+    await holder.aclose()
+
+
+async def test_a_reread_that_is_not_final_is_shown_but_leaves_the_stored_day() -> None:
+    kept = MemoryGazetteStore()
+    kept.seed(ago(1), issue(ago(1), "old"))
+    boe = ProvisionalBoe({ago(1): issue(ago(1), "new")})
+    lookup, holder = lookup_over(boe, kept)
+
+    reread = await lookup.reread(ago(1))
+    lookup.finish()
+    await holder.flush()
+
+    assert (reread.summary, reread.kept) == (issue(ago(1), "new"), False)
+    assert kept.writes == []
+    assert kept.days[ago(1)].summary == issue(ago(1), "old")
     await holder.aclose()

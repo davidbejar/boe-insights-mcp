@@ -544,3 +544,118 @@ async def test_the_recheck_tool_exists_in_every_mode(
 
     assert "recheck_gazette_day" in names
     assert "recheck_gazette_day re-reads one day from the BOE" in instructions
+
+
+# --- a copy the front cache made before midnight is not final -------------------------------------
+
+# 23:59 in Madrid on Friday (winter time), held 70 s by the front cache: a copy of a day that was
+# still today when it was made, although it reached us after midnight.
+BEFORE_MIDNIGHT = {"Date": "Fri, 20 Nov 2026 22:59:00 GMT", "Age": "70"}
+
+
+@pytest.mark.parametrize("store_on", [True, False])
+@pytest.mark.parametrize("which", list(CALLS))
+async def test_a_day_copied_before_midnight_is_not_kept_and_is_read_again(
+    router: respx.MockRouter,
+    http: httpx.AsyncClient,
+    xml_response: Xml,
+    load_fixture: Loader,
+    which: str,
+    store_on: bool,
+) -> None:
+    routes = {
+        "20261119": router.get(f"{SUMMARY_URL}20261119").mock(
+            return_value=xml_response(load_fixture(FRIDAY_BODY), 200)
+        ),
+        "20261120": router.get(f"{SUMMARY_URL}20261120").mock(
+            return_value=xml_response(load_fixture(FRIDAY_BODY), 200, BEFORE_MIDNIGHT)
+        ),
+        "20261121": router.get(f"{SUMMARY_URL}20261121").mock(
+            return_value=xml_response(load_fixture(NOT_FOUND), 404)
+        ),
+    }
+    # One client for both calls: neither its HTTP cache nor the store may hold the day as final.
+    client = BoeClient(
+        cache=MemoryCache(), limiter=RateLimiter(min_interval=0), http=http, max_retries=0
+    )
+    kept = MemoryGazetteStore() if store_on else None
+    tool, arguments = CALLS[which]
+
+    first = await run(client, kept, tool, arguments)
+    asked = calls(routes)
+    second = await run(client, kept, tool, arguments)
+
+    assert second == first
+    again = {day: count - asked[day] for day, count in calls(routes).items()}
+    # Friday is not free on the next call; Thursday, read as final, is.
+    assert again["20261120"] == 1
+    assert again["20261119"] == 0
+    if kept is not None:
+        assert FRIDAY not in kept.days
+        assert all(write.day != FRIDAY for write in kept.writes)
+        if which != "get_daily_summary":
+            assert date(2026, 11, 19) in kept.days
+
+
+@pytest.mark.parametrize("mode", list(MODES))
+@pytest.mark.parametrize("form", list(FORMS))
+async def test_a_reread_answered_by_a_copy_made_before_midnight_leaves_the_stored_day(
+    fresh_client: Callable[[], BoeClient],
+    router: respx.MockRouter,
+    xml_response: Xml,
+    load_fixture: Loader,
+    mode: str,
+    form: str,
+) -> None:
+    route = router.get(f"{SUMMARY_URL}20261120").mock(
+        return_value=xml_response(load_fixture(OTHER_BODY), 200, BEFORE_MIDNIGHT)
+    )
+    kept = held_friday(load_fixture)
+    before = kept.days[FRIDAY]
+    tool, arguments = FORMS[form]
+    client = fresh_client()
+
+    result = DailySummaryResult.model_validate(
+        await run(client, kept, tool, arguments, settings=MODES[mode])
+    )
+
+    # The fresh answer is shown, but it is not kept as the final copy anywhere.
+    assert result.issues[0].identifier == "BOE-S-2020-163"
+    assert result.note is None
+    assert kept.days[FRIDAY] == before
+    assert kept.writes == []
+    # A normal read afterwards gets the stored day, without a request.
+    after = await run(client, kept, "get_daily_summary", {"date": "2026-11-20"})
+    assert after["issues"][0]["identifier"] == "BOE-S-2026-289"
+    assert route.call_count == 1
+
+
+@pytest.mark.parametrize("mode", list(MODES))
+@pytest.mark.parametrize("form", list(FORMS))
+async def test_a_reread_made_before_midnight_leaves_the_http_cache_with_the_store_off(
+    router: respx.MockRouter,
+    http: httpx.AsyncClient,
+    xml_response: Xml,
+    load_fixture: Loader,
+    mode: str,
+    form: str,
+) -> None:
+    route = router.get(f"{SUMMARY_URL}20261120").mock(
+        side_effect=[
+            xml_response(load_fixture(FRIDAY_BODY), 200),
+            xml_response(load_fixture(OTHER_BODY), 200, BEFORE_MIDNIGHT),
+        ]
+    )
+    client = BoeClient(
+        cache=MemoryCache(), limiter=RateLimiter(min_interval=0), http=http, max_retries=0
+    )
+    settings = MODES[mode]
+    first = await run(client, None, "get_daily_summary", {"date": "2026-11-20"}, settings=settings)
+    tool, arguments = FORMS[form]
+
+    result = await run(client, None, tool, arguments, settings=settings)
+    after = await run(client, None, "get_daily_summary", {"date": "2026-11-20"}, settings=settings)
+
+    assert result["issues"][0]["identifier"] == "BOE-S-2020-163"
+    assert after == first  # the final copy read earlier is still the one served
+    assert route.call_count == 2
