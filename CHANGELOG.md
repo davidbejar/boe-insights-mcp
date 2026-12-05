@@ -12,8 +12,9 @@ All notable changes to this project are recorded here. The format follows
   row per item, plus a table of days). `get_daily_summary`, `scan_gazette` and
   `check_saved_searches` read a day from the response cache, then the store, then the BOE, and keep
   the past days they obtain; nothing is downloaded in advance. A day with an issue is kept once
-  read as a past day; a day without an issue only when it is more than 7 days old; today is never
-  kept.
+  read as a past day, in a copy made after the day ended in Madrid (a copy a cache in front of the
+  BOE made before midnight is read again later); a day without an issue only when it is more than
+  7 days old; today is never kept.
 - With the store on, `scan_gazette` accepts up to 366 days (31 with it off) and the `since` of
   `check_saved_searches` reaches 366 days back (90 with it off; the default look-back stays 31).
   Each call asks the BOE for at most 31 days, answers `complete: false` and continues when
