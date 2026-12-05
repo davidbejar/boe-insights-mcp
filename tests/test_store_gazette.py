@@ -847,9 +847,61 @@ async def test_gazette_reads_and_status_on_a_fresh_install_create_nothing(tmp_pa
     status = await opened.status()
 
     assert (status.gazette_days, status.gazette_items) == (0, 0)
+    assert (status.gazette_first_day, status.gazette_last_day) == (None, None)
+    assert status.gazette_oldest_read_at is None
+    assert status.file_bytes is None  # no file yet
+    assert status.older_version is False
     assert status.counters == StoreCounters()
     assert not (tmp_path / "store").exists()
     assert probe.calls == 0
+
+
+async def test_the_status_gives_the_stored_range_the_oldest_read_and_the_file_size(
+    tmp_path: Path,
+) -> None:
+    opened = make(tmp_path)
+    first, last = date(2025, 3, 3), date(2026, 11, 20)
+    await opened.write_gazette_day(first, synthetic_day(first, 3), fetched_at=FETCHED)
+    await opened.write_gazette_day(SUNDAY, None, fetched_at=LATER)
+    await opened.write_gazette_day(last, synthetic_day(last, 2), fetched_at=FETCHED)
+    await opened.touch_gazette_days([first, last], NOW)
+
+    status = await opened.status()
+
+    assert (status.gazette_days, status.gazette_items) == (3, 5)
+    assert (status.gazette_first_day, status.gazette_last_day) == (first, last)
+    assert status.gazette_oldest_read_at == LATER  # SUNDAY, never read since it was stored
+    assert status.file_bytes is not None and status.file_bytes > 0
+    assert status.file_bytes == opened.path.stat().st_size
+    assert status.older_version is False
+
+
+async def test_the_status_without_gazette_days_has_no_range(tmp_path: Path) -> None:
+    opened = make(tmp_path)
+    await write_law_data(opened)
+
+    status = await opened.status()
+
+    assert (status.gazette_days, status.gazette_first_day, status.gazette_last_day) == (
+        0,
+        None,
+        None,
+    )
+    assert status.gazette_oldest_read_at is None
+    assert status.file_bytes == opened.path.stat().st_size
+
+
+async def test_a_busy_status_knows_neither_counts_nor_size(tmp_path: Path) -> None:
+    probe = Probe()
+    opened = make(tmp_path, probe, read_max_wait=0.05)
+    await opened.write_gazette_day(SUNDAY, None, fetched_at=FETCHED)
+    probe.fail_connect(duckdb.IOException(LOCK_ERROR))
+
+    status = await opened.status()
+
+    assert status.active is True
+    assert (status.gazette_days, status.gazette_first_day, status.file_bytes) == (None, None, None)
+    assert status.older_version is False
 
 
 # --- never raises, bounded waits ------------------------------------------------------------------
@@ -1047,6 +1099,35 @@ async def test_a_reader_never_upgrades_a_version_1_file(tmp_path: Path) -> None:
     assert status.active is True
     assert status.counters == StoreCounters()
     assert (status.laws_with_analysis, status.gazette_days) == (0, 0)
+    # The zeros say "nothing readable now"; the flag says why, so a report can avoid them.
+    assert status.older_version is True
+    assert status.file_bytes == path.stat().st_size
+
+
+async def test_the_older_version_flag_clears_once_a_write_upgrades_the_file(
+    tmp_path: Path,
+) -> None:
+    write_v1_file(tmp_path)
+    opened = make(tmp_path)
+    assert (await opened.status()).older_version is True
+
+    assert await opened.write_gazette_day(SUNDAY, None, fetched_at=FETCHED)
+
+    status = await opened.status()
+    assert status.older_version is False
+    assert (status.laws_with_analysis, status.catalogue_rows, status.gazette_days) == (1, 2, 1)
+
+
+async def test_a_touch_or_a_deletion_does_not_upgrade_a_version_1_file(tmp_path: Path) -> None:
+    path = write_v1_file(tmp_path)
+    digest = file_digest(path)
+    opened = make(tmp_path)
+
+    assert await opened.touch_gazette_days([SUNDAY], NOW) is True
+    assert await opened.delete_gazette_days(NOW) == GazetteDeletion(0, 0, None, None)
+
+    assert file_digest(path) == digest
+    assert (await opened.status()).older_version is True
 
 
 async def test_two_store_objects_upgrade_once(tmp_path: Path) -> None:

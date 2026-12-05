@@ -777,3 +777,66 @@ async def test_nothing_is_queued_after_shutdown() -> None:
 
     assert holder.pending == 0
     assert kept.writes == []
+
+
+# --- the memo of days read today, and the bounded flush ---------------------------------------
+
+
+async def test_forgetting_the_reads_lets_a_day_stored_again_be_touched_again() -> None:
+    # What ``store_settings`` does after a deletion: a day the memo holds as stamped today may
+    # have been deleted, and when it is stored again with an old stamp it must be stamped again.
+    kept = MemoryGazetteStore()
+    kept.seed(ago(1), issue(ago(1)), last_read_at=YESTERDAY_MORNING)
+    holder = StoreHolder(kept)
+    lookup, _ = lookup_over(FakeBoe(), holder=holder)
+    await read_all(lookup, [ago(1)])
+    await holder.flush()
+    assert holder.read_today(ago(1), TODAY)
+
+    del kept.days[ago(1)]
+    holder.forget_reads()
+    kept.seed(ago(1), issue(ago(1)), last_read_at=YESTERDAY_MORNING)
+    lookup, _ = lookup_over(FakeBoe(), holder=holder)
+    await read_all(lookup, [ago(1)])
+    await holder.flush()
+
+    assert kept.touches == [([ago(1)], NOW), ([ago(1)], NOW)]
+    await holder.aclose()
+
+
+async def test_forgetting_the_reads_keeps_the_law_memo_and_the_queue() -> None:
+    kept = MemoryGazetteStore()
+    kept.seed(ago(1), issue(ago(1)), last_read_at=YESTERDAY_MORNING)
+    holder = StoreHolder(kept)
+    holder.touch_gazette_days_later([ago(1)], NOW, today=TODAY)
+
+    holder.forget_reads()
+
+    assert not holder.read_today(ago(1), TODAY)
+    assert holder.pending == 1  # queued work is not dropped
+    await holder.flush()
+    assert kept.touches == [([ago(1)], NOW)]
+    await holder.aclose()
+
+
+async def test_a_bounded_flush_says_whether_everything_queued_landed() -> None:
+    kept = MemoryGazetteStore()
+    gate = asyncio.Event()
+    real_touch = kept.touch_gazette_days
+
+    async def held_touch(days: object, read_at: datetime) -> bool:
+        await gate.wait()
+        return await real_touch(days, read_at)  # type: ignore[arg-type]
+
+    kept.touch_gazette_days = held_touch  # type: ignore[method-assign]
+    holder = StoreHolder(kept)
+    assert await holder.flush_within(0.01) is True  # nothing queued
+
+    holder.touch_gazette_days_later([ago(1)], NOW, today=TODAY)
+    assert await holder.flush_within(0.01) is False
+    assert holder.pending == 1  # still queued: a bounded flush drops nothing
+
+    gate.set()
+    assert await holder.flush_within(1.0) is True
+    assert holder.pending == 0
+    await holder.aclose()
