@@ -804,9 +804,11 @@ async def test_a_store_session_uses_a_duckdb_store_in_its_own_temporary_director
     assert first != second
     # Removed afterwards, and never the user's store directory.
     assert not first.exists() and not second.exists()
-    user_store = Settings().store_dir.resolve()
+    # The user's store path is only computed, never resolved: resolving would touch it on disk.
+    user_store = Settings().store_dir
     for directory in directories:
         assert directory.resolve().is_relative_to(Path(tempfile.gettempdir()).resolve())
+        assert not directory.is_relative_to(user_store)
         assert not directory.resolve().is_relative_to(user_store)
 
 
