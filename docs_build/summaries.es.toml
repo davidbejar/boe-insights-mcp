@@ -73,8 +73,8 @@ summary = "Devuelve todo lo que el BOE publicó un día (disposiciones, nombrami
 source_hash = "b07bc8b223df"
 
 [tools.scan_gazette]
-summary = "Busca, en un intervalo de hasta 31 días, las publicaciones del BOE cuyo título contenga las palabras indicadas (palabras completas; el singular y el plural coinciden) o que pertenezcan a una sección o departamento. Solo compara títulos; si el resultado no está completo, hay que repetir la llamada."
-source_hash = "6b3f3ce8a897"
+summary = "Busca, en un intervalo de hasta 31 días (366 con el almacén local activado), las publicaciones del BOE cuyo título contenga las palabras indicadas (palabras completas; el singular y el plural coinciden) o que pertenezcan a una sección o departamento. Solo compara títulos; si el resultado no está completo, hay que repetir la llamada."
+source_hash = "516b6ea2f8f2"
 
 [tools.recheck_gazette_day]
 summary = "Vuelve a leer del BOE el sumario de un día en lugar de una copia guardada. Cuesta una petición al BOE, así que solo conviene cuando el usuario duda de un día guardado."
@@ -97,8 +97,8 @@ summary = "Muestra las búsquedas guardadas con sus filtros y la fecha de su úl
 source_hash = "479db1ec4826"
 
 [tools.check_saved_searches]
-summary = "Muestra las novedades de las búsquedas guardadas desde la última comprobación y marca como visto lo que muestra. Abarca como máximo los últimos 31 días y 60 elementos por llamada, así que hay que repetirla mientras el resultado no esté completo. Con `since` vuelve a leer las búsquedas del diario hasta 90 días atrás sin marcar nada."
-source_hash = "f31d336bd08b"
+summary = "Muestra las novedades de las búsquedas guardadas desde la última comprobación y marca como visto lo que muestra. Abarca como máximo los últimos 31 días y 60 elementos por llamada, así que hay que repetirla mientras el resultado no esté completo. Con `since` vuelve a leer las búsquedas del diario hasta 90 días atrás (366 con el almacén local activado) sin marcar nada."
+source_hash = "c1d0316f0cb6"
 
 [tools.edit_saved_search]
 summary = "Cambia el nombre de una búsqueda guardada o sus filtros del diario oficial; conserva el marcador de la última comprobación."

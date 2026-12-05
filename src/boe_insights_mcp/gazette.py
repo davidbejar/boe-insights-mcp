@@ -14,6 +14,7 @@ fix the clock, and the scan's time budget takes an injected monotonic clock.
 
 from __future__ import annotations
 
+import asyncio
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable
@@ -43,13 +44,16 @@ __all__ = [
     "DEFAULT_LIMIT",
     "LOOKBACK_DAYS",
     "MAX_LIMIT",
+    "MAX_REQUESTED_DAYS",
     "MAX_SCAN_DAYS",
+    "MAX_STORE_SCAN_DAYS",
     "REREAD_KEPT_NOTE",
     "SCAN_TIME_LIMIT",
     "TODAY_MISSING_NOTE",
     "GazetteFilter",
     "SummaryClient",
     "daily_summary",
+    "longer_with_the_store",
     "scan_gazette",
     "scanned_entry",
 ]
@@ -63,6 +67,20 @@ MAX_TITLE = 200
 # Without a date the tool shows the latest issue found within this many days before today.
 LOOKBACK_DAYS = 7
 MAX_SCAN_DAYS = 31
+# With the store on, a scan may cover a year (and a leap day). The range alone does not bound the
+# work: a day held by the HTTP cache or the store costs no request, and the requests one call may
+# make are capped by ``MAX_REQUESTED_DAYS``, so a long range over an empty store is read over
+# several calls, each one continuing where the last stopped because the days read are now free.
+MAX_STORE_SCAN_DAYS = 366
+MAX_REQUESTED_DAYS = 31
+"""Days a scan or a saved-search check may request from the BOE in one call.
+
+Days in the HTTP cache or the store do not count. 31 is the most a scan could request before
+there was a store (``MAX_SCAN_DAYS``); at 1 to 2 s a day (api-notes, fourth probe) it is also
+about what ``SCAN_TIME_LIMIT`` allows, so on a slow day the time limit stops a call first.
+``saved_searches`` reads it at call time (``gazette.MAX_REQUESTED_DAYS``), so a test can lower
+it.
+"""
 DEFAULT_SCAN_DAYS = 7
 # The whole call is bounded like ``most_amended_laws`` (``trends.ANALYSIS_TIME_LIMIT``): the loop
 # starts no fresh request when fewer than ``_TIME_MARGIN`` seconds remain, because a request
@@ -94,6 +112,17 @@ class SummaryClient(Protocol):
 
 
 # --- shared helpers ----------------------------------------------------------------------------
+
+
+def longer_with_the_store(longer: int, *, store_tool: bool) -> str:
+    """The end of a refusal made with the store off: what the store on would allow.
+
+    ``" (366 with the store on)"``. ``store_tool`` says whether the caller has the
+    ``store_settings`` tool; only then is it named, because over HTTP it is not registered and a
+    message must not point to a tool the caller cannot call. ``saved_searches`` uses it too.
+    """
+    hint = "; see store_settings" if store_tool else ""
+    return f" ({longer} with the store on{hint})"
 
 
 def _check_paging(offset: int, limit: int) -> None:
@@ -360,8 +389,19 @@ async def _find_day(
 # --- scan_gazette ------------------------------------------------------------------------------
 
 
-def _resolve_range(from_date: date | None, to_date: date | None, today: date) -> tuple[date, date]:
-    """The inclusive range to scan, validated; raises ``ValueError`` when it cannot be scanned."""
+def _resolve_range(
+    from_date: date | None,
+    to_date: date | None,
+    today: date,
+    *,
+    store_on: bool,
+    store_tool: bool,
+) -> tuple[date, date]:
+    """The inclusive range to scan, validated; raises ``ValueError`` when it cannot be scanned.
+
+    The range may be ``MAX_STORE_SCAN_DAYS`` long with ``store_on``, else ``MAX_SCAN_DAYS``; a
+    refusal with the store off says what the store would allow (``longer_with_the_store``).
+    """
     end = to_date if to_date is not None else today
     # A date after today cannot have a summary yet, and asking for "this month" is natural, so
     # the end is cut back to today instead of refused (the result shows the range really used).
@@ -375,8 +415,12 @@ def _resolve_range(from_date: date | None, to_date: date | None, today: date) ->
     start = max(start, FIRST_SUMMARY_DAY)
     if start > end:
         raise ValueError("from_date must not be after to_date")
-    if (end - start).days + 1 > MAX_SCAN_DAYS:
-        raise ValueError(f"the range may not exceed {MAX_SCAN_DAYS} days")
+    longest = MAX_STORE_SCAN_DAYS if store_on else MAX_SCAN_DAYS
+    if (end - start).days + 1 > longest:
+        longer = (
+            "" if store_on else longer_with_the_store(MAX_STORE_SCAN_DAYS, store_tool=store_tool)
+        )
+        raise ValueError(f"the range may not exceed {longest} days{longer}")
     return start, end
 
 
@@ -416,14 +460,19 @@ async def scan_gazette(
     clock: Callable[[], float] = time.monotonic,
     time_limit: float = SCAN_TIME_LIMIT,
     data_store: StoreHolder | None = None,
+    store_tool: bool = False,
 ) -> ScanGazetteResult:
-    """Find the items matching the filters over up to ``MAX_SCAN_DAYS`` days, newest day first.
+    """Find the items matching the filters over a range of days, newest day first.
 
-    One request per day neither cached nor held by the store of ``data_store``; no fresh request
-    starts once ``time_limit`` seconds minus a 5 s margin have passed since the call began, which
-    leaves the older days pending (calling again continues, because read days are cached). A day
-    that fails with a retryable error stays pending; one that fails for good is counted in
-    ``days_failed``. Raises ``ValueError`` when no filter is given or the range is invalid.
+    The range may be ``MAX_STORE_SCAN_DAYS`` long when the store of ``data_store`` is on at the
+    start of the call, else ``MAX_SCAN_DAYS``; ``store_tool`` says whether the caller has
+    ``store_settings``, for the refusal of a longer range. One request per day neither cached nor
+    stored, and at most ``MAX_REQUESTED_DAYS`` of them; no fresh request starts either once
+    ``time_limit`` seconds minus a 5 s margin have passed since the call began. Either limit
+    leaves the older days pending (calling again continues, because read days are cached or
+    stored). A day that fails with a retryable error stays pending; one that fails for good is
+    counted in ``days_failed``. Raises ``ValueError`` when no filter is given or the range is
+    invalid.
     """
     # The clock starts before anything else for the same reason as in ``most_amended_laws``:
     # the client bounds the whole call, so time spent before the loop is time not available to it.
@@ -434,9 +483,14 @@ async def scan_gazette(
         raise ValueError("give at least one of words, section or department_code")
     moment = utc_now(now)
     current = madrid_today(moment, today)
-    start, end = _resolve_range(from_date, to_date, current)
+    # Built before the range is checked, because whether its store is on decides how long the
+    # range may be: the call is then judged and read with the same store, even if the store is
+    # switched (or fails) while it runs. Building it reads and holds nothing yet.
     lookup = GazetteLookup(client, data_store, today=current, fetched_at=moment)
     try:
+        start, end = _resolve_range(
+            from_date, to_date, current, store_on=lookup.reads, store_tool=store_tool
+        )
         return await _scan(
             lookup, wanted, start, end, current, moment, offset, limit, progress, clock, deadline
         )
@@ -464,17 +518,26 @@ async def _scan(
     # One presence check for the range, in reading order; the stored days are then read a
     # chunk at a time as the loop reaches them.
     await lookup.prepare(days)
-    matches: list[ScannedEntry] = []
+    # Only the entries of the requested page are built and kept; every other match is counted.
+    # A filter that matches nearly everything over a year of days otherwise held some 85 000
+    # entries (183 MB measured) to return 25 of them.
+    page: list[ScannedEntry] = []
+    matched = 0
     by_day: list[DayMatches] = []
-    scanned = with_issue = failed = unavailable = 0
+    scanned = with_issue = failed = unavailable = requested = 0
     today_missing = False
     newest_issue: date | None = None
     for step, day in enumerate(days):
         cached = await lookup.has_cached_summary(day, today=current)
-        # A cached or stored day costs nothing, so it never counts against the budget; the first
-        # day that needs a request after the deadline ends the loop and every older day waits.
-        if not cached and clock() >= deadline:
-            break
+        # A cached or stored day costs nothing, so it never counts against either limit. The
+        # first day that needs a request after the deadline, or once ``MAX_REQUESTED_DAYS`` were
+        # requested, ends the loop and every older day waits. Ending (not skipping to the next
+        # free day) keeps the days read one run from the newest, as before there was a cap.
+        if not cached:
+            if clock() >= deadline or requested >= MAX_REQUESTED_DAYS:
+                break
+            # Counted before the request: a day that fails has cost a request all the same.
+            requested += 1
         found: DailySummary | None
         try:
             found = await lookup.get_daily_summary(day, today=current)
@@ -498,23 +561,31 @@ async def _scan(
                 with_issue += 1
                 if newest_issue is None:
                     newest_issue = day  # days run newest first
-                day_matches = [
-                    scanned_entry(day, item, several_issues=len(found.issues) > 1)
-                    for item in found.items
-                    if wanted.matches(item)
-                ]
-                if day_matches:
-                    by_day.append(DayMatches(date=day, matches=len(day_matches)))
-                    matches.extend(day_matches)
+                several_issues = len(found.issues) > 1
+                day_matched = 0
+                for item in found.items:
+                    if not wanted.matches(item):
+                        continue
+                    if offset <= matched < offset + limit:
+                        page.append(scanned_entry(day, item, several_issues=several_issues))
+                    matched += 1
+                    day_matched += 1
+                if day_matched:
+                    by_day.append(DayMatches(date=day, matches=day_matched))
         if progress is not None:
             # Every day gives one report, so the value strictly increases as MCP requires.
             done = step + 1
             await progress(
                 done, total_days, f"Read {day.isoformat()} ({done} of {total_days} days)"
             )
+        # Once a day, let the event loop run other work. Days served from memory (the HTTP
+        # cache's memory backend, a chunk of stored days already read) never suspend, and the
+        # title matching of one day takes about 9 ms (270 ms a month of 232-item days, measured):
+        # without this a year of such days held the loop for seconds, and other requests and a
+        # cancellation waited for the whole scan.
+        await asyncio.sleep(0)
     pending = total_days - scanned - failed
-    end_index, has_more, next_offset = _page(len(matches), offset, limit)
-    page = matches[offset:end_index]
+    _, has_more, next_offset = _page(matched, offset, limit)
     return ScanGazetteResult(
         from_date=start,
         to_date=end,
@@ -523,7 +594,7 @@ async def _scan(
         days_pending=pending,
         days_failed=failed,
         complete=pending == 0,
-        matched=len(matches),
+        matched=matched,
         items=page,
         returned=len(page),
         has_more=has_more,

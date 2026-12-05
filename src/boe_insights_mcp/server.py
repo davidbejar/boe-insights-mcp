@@ -348,15 +348,26 @@ def _data_store(ctx: Context) -> StoreHolder:
     return ctx.lifespan_context["data_store"]
 
 
-def _store_switch(ctx: Context) -> StoreSwitch:
-    """Return the store switch of a local server; raises ``ToolError`` anywhere else."""
+def _has_store_settings(ctx: Context) -> bool:
+    """Whether this request may use ``store_settings``: a local server's switch, not over HTTP."""
     # The tool is not registered over HTTP at all (``_Mode.store_settings``). But a server built
     # as local can still be served over HTTP (``fastmcp run file.py:create_server`` with an HTTP
     # transport), so, as for the saved-search owner (``owner.current_owner``), the transport of
-    # the request itself has the last word. It also refuses on a server that does not own its
-    # store. Either way it refuses before reading or writing anything.
+    # the request itself has the last word. A server that does not own its store has no switch.
+    # The one predicate for the tool and for the refusals that name it (``scan_gazette``,
+    # ``check_saved_searches``), so a message never points to a tool that would refuse.
+    return (
+        ctx.lifespan_context.get("store_switch") is not None
+        and not _remote(ctx)
+        and not in_http_request()
+    )
+
+
+def _store_switch(ctx: Context) -> StoreSwitch:
+    """Return the store switch of a local server; raises ``ToolError`` anywhere else."""
+    # Refused before reading or writing anything (see ``_has_store_settings``).
     switch = ctx.lifespan_context.get("store_switch")
-    if _remote(ctx) or in_http_request() or switch is None:
+    if switch is None or not _has_store_settings(ctx):
         raise ToolError(
             "store_settings is unavailable (not_supported, not retryable): it works only on a "
             "local server that manages its own store."
@@ -1072,9 +1083,10 @@ async def scan_gazette(
         int, Field(ge=1, le=gazette.MAX_LIMIT, description="Items per page.")
     ] = gazette.DEFAULT_LIMIT,
 ) -> ScanGazetteResult:
-    """Find items published in the BOE over a range of up to 31 days whose title has given
-    words, or that belong to a section or department. Matches titles only, whole words; singular
-    and plural forms both match. When complete is false, call again to continue.
+    """Find items published in the BOE over a range of up to 31 days (366 with the store on)
+    whose title has given words, or that belong to a section or department. Matches titles only,
+    whole words; singular and plural forms both match. When complete is false, call again to
+    continue.
     """
     return await _guard(
         gazette.scan_gazette(
@@ -1088,6 +1100,7 @@ async def scan_gazette(
             limit=limit,
             progress=ctx.report_progress,
             data_store=_data_store(ctx),
+            store_tool=_has_store_settings(ctx),
         ),
         "scan_gazette",
     )
@@ -1237,8 +1250,8 @@ async def check_saved_searches(
     since: Annotated[
         date | None,
         Field(
-            description="Re-read gazette searches from this date (at most 90 days back) without "
-            "marking anything as seen."
+            description="Re-read gazette searches from this date (at most 90 days back, or 366 "
+            "with the store on) without marking anything as seen."
         ),
     ] = None,
     limit: Annotated[
@@ -1252,8 +1265,8 @@ async def check_saved_searches(
 ) -> CheckSearchesResult:
     """What is new for the saved searches since each was last checked; what is shown is marked
     as seen. Covers at most the last 31 days; shows up to 60 items per call, so call again while
-    complete is false. since re-reads gazette searches up to 90 days back without marking
-    anything.
+    complete is false. since re-reads gazette searches up to 90 days back (366 with the store
+    on) without marking anything.
     """
     return await _for_owner(
         ctx,
@@ -1267,6 +1280,7 @@ async def check_saved_searches(
             limit=limit,
             progress=ctx.report_progress,
             data_store=_data_store(ctx),
+            store_tool=_has_store_settings(ctx),
         ),
     )
 
