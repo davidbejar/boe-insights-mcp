@@ -9,8 +9,10 @@ wrote, frozen below as text: deriving them from the current schema would test no
 from __future__ import annotations
 
 import asyncio
+import gc
 import re
 import threading
+import weakref
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
@@ -512,6 +514,23 @@ async def test_a_year_is_read_with_the_stored_days_in_it(tmp_path: Path) -> None
 
     assert sorted(found) == stored
     assert all(found[day].summary == synthetic_day(day, 3) for day in stored)
+
+
+async def test_days_read_are_freed_as_soon_as_the_caller_drops_them(tmp_path: Path) -> None:
+    opened = make(tmp_path)
+    day = date(2024, 1, 1)
+    await opened.write_gazette_day(day, synthetic_day(day, 3), fetched_at=FETCHED)
+    found = await opened.read_gazette_days([day])
+    kept = weakref.ref(found[day])
+
+    # Without the cyclic collector: a chunk of days must not wait for it to be freed (a long
+    # scan would otherwise hold every chunk it read, a month of items each).
+    gc.disable()
+    try:
+        del found
+        assert kept() is None
+    finally:
+        gc.enable()
 
 
 def test_the_item_columns_are_the_item_fields() -> None:

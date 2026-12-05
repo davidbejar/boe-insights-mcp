@@ -1688,6 +1688,11 @@ class DuckDBStore:
             )
             if result is not _SKIPPED:
                 found.update(result)
+                # The dict the worker thread returned stays reachable from the operation's
+                # futures, which sit in a reference cycle that only the cyclic collector frees.
+                # Emptied, it no longer keeps a month of items alive after the caller drops them:
+                # a 366-day scan otherwise held every chunk it read (about 160 MB) until then.
+                result.clear()
         return found
 
     async def stored_gazette_days(self, days: Collection[date]) -> dict[date, GazetteDayEntry]:
