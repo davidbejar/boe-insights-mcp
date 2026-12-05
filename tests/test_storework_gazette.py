@@ -17,7 +17,7 @@ import pytest
 from boe_insights_mcp import store, storework
 from boe_insights_mcp.client import SummaryReread
 from boe_insights_mcp.errors import BoeUnavailableError
-from boe_insights_mcp.models import DailySummary
+from boe_insights_mcp.models import DailySummary, LawAnalysis
 from boe_insights_mcp.settings import Settings
 from boe_insights_mcp.store import NullStore, Store
 from boe_insights_mcp.storechoice import StoreSwitch, store_settings
@@ -1052,4 +1052,119 @@ async def test_a_refusal_after_the_memo_started_afresh_leaves_the_new_marks_alon
     assert len(kept.touches) == 2
     assert kept.days[ago(1)].last_read_at == NOW
     assert holder.read_today(ago(1), TODAY)
+    await holder.aclose()
+
+
+# --- the bound on queued gazette days -----------------------------------------------------------
+
+
+class HeldWritesStore(MemoryGazetteStore):
+    """Every gazette write waits for ``gate`` first, as behind a slow or locked file."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.gate = asyncio.Event()
+
+    async def write_gazette_day(
+        self,
+        day: date,
+        summary: DailySummary | None,
+        *,
+        fetched_at: datetime,
+        keep_issue: bool = False,
+    ) -> bool:
+        await self.gate.wait()
+        return await super().write_gazette_day(
+            day, summary, fetched_at=fetched_at, keep_issue=keep_issue
+        )
+
+
+async def test_day_writes_beyond_the_bound_are_dropped_and_written_at_the_next_read(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(storework, "MAX_PENDING_GAZETTE_DAYS", 3)
+    kept = HeldWritesStore()
+    days = [ago(back) for back in range(1, 7)]
+    boe = FakeBoe({day: issue(day) for day in days})
+    holder = StoreHolder(kept)
+
+    lookup = GazetteLookup(boe, holder, today=TODAY, fetched_at=NOW)  # type: ignore[arg-type]
+    shown = await read_all(lookup, days)
+
+    assert shown == [issue(day) for day in days]  # the result never depends on the store
+    assert holder.pending == 3
+    # The days not queued are not taken for stamped today either.
+    assert [holder.read_today(day, TODAY) for day in days] == [True] * 3 + [False] * 3
+    kept.gate.set()
+    await holder.flush()
+    assert sorted(kept.days) == sorted(days[:3])
+
+    lookup = GazetteLookup(boe, holder, today=TODAY, fetched_at=NOW)  # type: ignore[arg-type]
+    await read_all(lookup, days)
+    await holder.flush()
+
+    assert sorted(kept.days) == sorted(days)
+    assert boe.requested.count(days[-1]) == 1  # the second read came from the HTTP cache
+    await holder.aclose()
+
+
+async def test_the_bound_on_day_writes_leaves_touches_and_other_writes_alone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(storework, "MAX_PENDING_GAZETTE_DAYS", 1)
+    kept = HeldWritesStore()
+    kept.seed(ago(5), issue(ago(5)), last_read_at=YESTERDAY_MORNING)
+    holder = StoreHolder(kept)
+
+    holder.write_gazette_day_later(ago(1), issue(ago(1)), fetched_at=NOW, today=TODAY)
+    holder.touch_gazette_days_later([ago(5)], NOW, today=TODAY)
+    holder.write_analysis_later("BOE-A-2015-10566", NOW, LawAnalysis(), fetched_at=NOW)
+
+    assert holder.pending == 3
+    kept.gate.set()
+    await holder.flush()
+    assert kept.touches == [([ago(5)], NOW)]
+    # Drained, the bound admits a day again.
+    holder.write_gazette_day_later(ago(2), issue(ago(2)), fetched_at=NOW, today=TODAY)
+    await holder.flush()
+    assert sorted(kept.days) == [ago(5), ago(2), ago(1)]
+    await holder.aclose()
+
+
+async def test_day_writes_dropped_at_shutdown_free_their_places(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(storework, "MAX_PENDING_GAZETTE_DAYS", 2)
+    monkeypatch.setattr(storework, "SHUTDOWN_GRACE", 0.01)
+    kept = HeldWritesStore()
+    holder = StoreHolder(kept)
+    # The worker takes the first and waits in it; the second is still in the queue at shutdown.
+    holder.write_gazette_day_later(ago(1), issue(ago(1)), fetched_at=NOW, today=TODAY)
+    holder.write_gazette_day_later(ago(2), issue(ago(2)), fetched_at=NOW, today=TODAY)
+    assert holder.pending_gazette_days == 2
+
+    await holder.aclose()
+
+    assert holder.pending == 0
+    assert holder.pending_gazette_days == 0
+
+
+async def test_the_write_of_a_forced_reread_is_never_dropped_by_the_bound(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A later normal read would not repeat it: the HTTP cache then serves the new copy, and a
+    # stored day with an issue is only touched, so the old copy would stay stored.
+    monkeypatch.setattr(storework, "MAX_PENDING_GAZETTE_DAYS", 1)
+    kept = HeldWritesStore()
+    kept.seed(ago(2), issue(ago(2), "old"))
+    boe = FakeBoe({ago(2): issue(ago(2), "new")})
+    lookup, holder = lookup_over(boe, kept)
+    holder.write_gazette_day_later(ago(1), issue(ago(1)), fetched_at=NOW, today=TODAY)
+
+    await lookup.reread(ago(2))
+    lookup.finish()
+    kept.gate.set()
+    await holder.flush()
+
+    assert kept.days[ago(2)].summary == issue(ago(2), "new")
     await holder.aclose()

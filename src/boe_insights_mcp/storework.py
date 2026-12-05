@@ -51,6 +51,7 @@ from boe_insights_mcp.store import GazetteDayEntry, NullStore, Store, StoredGaze
 
 __all__ = [
     "GAZETTE_READ_LIMIT",
+    "MAX_PENDING_GAZETTE_DAYS",
     "MAX_PENDING_WRITES",
     "MEMO_MAX_REFERENCES",
     "MEMO_TTL",
@@ -75,7 +76,22 @@ MAX_PENDING_WRITES = 500
 
 A call of ``most_amended_laws`` fetches at most 60 analyses and one of ``explore_amendment_chain``
 at most 50, so this holds several concurrent calls' worth. It bounds the memory a flood of writes
-could pin when the file is slow or locked; a dropped write only costs a later request.
+could pin when the file is slow or locked; a dropped write only costs a later request. Gazette
+days, far larger each, have a smaller bound of their own (``MAX_PENDING_GAZETTE_DAYS``).
+"""
+
+MAX_PENDING_GAZETTE_DAYS = 31
+"""Gazette-day writes that may wait for the worker at once, within ``MAX_PENDING_WRITES``.
+
+One more is dropped (logged at debug level) and not marked as read today: the day is simply
+stored the next time a call reads it, from the HTTP cache, which keeps a past day for a month.
+A queued day holds its parsed summary, about 0.5 MB for a day of 280 items, and the writer
+(about 18 ms a day) falls far behind a scan of days the HTTP cache serves. Measured on a 366-day
+scan of 280-item days over a warm cache and an empty store: without this bound 314 days queued
+up and the process peaked at 368 MB resident against 109 MB with no writes at all; with it, at
+182 MB (158 MB with a bound of 1: the rest is DuckDB writing), and that first scan stored 83 of
+the days. 31 days hold about 16 MB, and are what one call may request from the BOE
+(``gazette.MAX_REQUESTED_DAYS``). Read at call time, so tests can lower it.
 """
 
 STORE_READ_CHUNK = 100
@@ -138,6 +154,8 @@ class _Job:
     label: str
     run: Callable[[Store], Awaitable[bool]]
     undo: Callable[[], None] | None = None
+    gazette_day: bool = False
+    """Whether it counts against ``MAX_PENDING_GAZETTE_DAYS``."""
 
 
 class StoreHolder:
@@ -155,6 +173,7 @@ class StoreHolder:
         self._worker: asyncio.Task[None] | None = None
         self._closed = False
         self._pending = 0
+        self._pending_days = 0
         # Laws whose analysis the store has confirmed under a stamp, in the order they came in.
         self._memo: OrderedDict[str, _Memo] = OrderedDict()
         self._memo_weight = 0
@@ -239,6 +258,11 @@ class StoreHolder:
         """Writes queued and not yet finished (the running one included)."""
         return self._pending
 
+    @property
+    def pending_gazette_days(self) -> int:
+        """Of :attr:`pending`, the gazette-day writes (``MAX_PENDING_GAZETTE_DAYS`` at most)."""
+        return self._pending_days
+
     def replace_catalogue_later(self, catalogue: Catalogue) -> None:
         """Queue the replacement of the store's catalogue table by ``catalogue``; never blocks.
 
@@ -276,19 +300,28 @@ class StoreHolder:
         fetched_at: datetime,
         today: date,
         keep_issue: bool = False,
+        bounded: bool = True,
     ) -> None:
         """Queue ``day`` to be stored with ``summary`` (``None``: no issue); never blocks.
 
         The caller vouches that the day is final enough to keep (see :class:`GazetteLookup`).
         ``today`` is the caller's Madrid day: the write starts the day's last-read stamp at
-        ``fetched_at``, so the day counts as read today (:meth:`read_today`).
+        ``fetched_at``, so the day counts as read today (:meth:`read_today`). A ``bounded`` write
+        beyond ``MAX_PENDING_GAZETTE_DAYS`` waiting ones is dropped, and the day not marked.
         """
+        if bounded and self._pending_days >= MAX_PENDING_GAZETTE_DAYS:
+            # Checked before marking, so a dropped day is not taken for stamped today.
+            _LOG.debug(
+                "store gazette day %s dropped: %d days already waiting", day, self._pending_days
+            )
+            return
         self._enqueue(
             f"gazette day {day.isoformat()}",
             lambda store: store.write_gazette_day(
                 day, summary, fetched_at=fetched_at, keep_issue=keep_issue
             ),
             self._mark_read([day], today),
+            gazette_day=True,
         )
 
     def touch_gazette_days_later(
@@ -416,12 +449,13 @@ class StoreHolder:
                 # Jobs the worker never reached are dropped; empty the queue so ``pending`` says
                 # so.
                 while not self._queue.empty():
-                    self._queue.get_nowait()
-                    self._done()
+                    self._done(self._queue.get_nowait())
 
-    def _done(self) -> None:
-        """Count one queued write as finished (run, failed or dropped)."""
+    def _done(self, job: _Job) -> None:
+        """Count ``job`` as finished (run, failed or dropped)."""
         self._pending -= 1
+        if job.gazette_day:
+            self._pending_days -= 1
         self._queue.task_done()
 
     def _enqueue(
@@ -429,10 +463,13 @@ class StoreHolder:
         label: str,
         run: Callable[[Store], Awaitable[bool]],
         undo: Callable[[], None] | None = None,
+        *,
+        gazette_day: bool = False,
     ) -> None:
         """Queue one write for the worker, or drop it when there is no point or no room.
 
         ``undo`` runs when the write is dropped here, or later when it is not done.
+        ``gazette_day`` counts it against ``MAX_PENDING_GAZETTE_DAYS``.
         """
         if self._closed or not self._current.active:
             # Off (``NullStore``) or switched itself off: nothing to do, not even a task.
@@ -440,13 +477,15 @@ class StoreHolder:
                 undo()
             return
         try:
-            self._queue.put_nowait(_Job(label, run, undo))
+            self._queue.put_nowait(_Job(label, run, undo, gazette_day))
         except asyncio.QueueFull:
             _LOG.info("store %s dropped: %d writes already waiting", label, MAX_PENDING_WRITES)
             if undo is not None:
                 undo()
             return
         self._pending += 1
+        if gazette_day:
+            self._pending_days += 1
         if self._worker is None or self._worker.done():
             # The worker belongs to the holder, not to the tool call or download that queued the
             # first write: cancelling that call must not cancel writes queued by others.
@@ -475,7 +514,7 @@ class StoreHolder:
                 # Also when the worker is cancelled at shutdown: the job may not have landed.
                 if not done and job.undo is not None:
                     job.undo()
-                self._done()
+                self._done(job)
 
 
 class AnalysisSource(Protocol):
@@ -694,7 +733,9 @@ class GazetteLookup:
     does not hold yet; a day with an issue at once (a summary read as a past day is final:
     ``client`` never reuses one read while the day was today), a day without one only once more
     than a week old (``client.absence_is_settled``, the line the HTTP cache draws). Today is
-    never stored, and stored days are never checked again by themselves.
+    never stored, and stored days are never checked again by themselves. A day the holder drops
+    (more than ``MAX_PENDING_GAZETTE_DAYS`` waiting, a full queue, a store that refused it) is
+    kept the next time a call reads it.
 
     Call :meth:`prepare` with the days the call may read, in the order it reads them (one
     presence check), and :meth:`finish` when it is over, in a ``finally``: that queues the one
@@ -836,7 +877,7 @@ class GazetteLookup:
         keeps = self._keeps(day)
         if reread.summary is not None:
             if keeps:
-                self._write(day, reread.summary)
+                self._write(day, reread.summary, bounded=False)
             return RereadDay(reread.summary, kept=False)
         # Read only now, after the answer: a summary needs no look at the store, and a request
         # that fails leaves everything as it was without one.
@@ -847,7 +888,7 @@ class GazetteLookup:
         held = reread.held if reread.held is not None else (stored.summary if stored else None)
         if held is not None:
             if keeps and (stored is None or stored.summary is None):
-                self._write(day, held)
+                self._write(day, held, bounded=False)
             elif stored is not None:
                 self._note_read(day, stored)
             return RereadDay(held, kept=True)
@@ -855,7 +896,7 @@ class GazetteLookup:
         # store hid an issue (busy just now), ``keep_issue`` lets the write itself keep it.
         await client.remember_no_summary(day, today=self._today)
         if keeps and absence_is_settled(day, self._today):
-            self._write(day, None, keep_issue=True)
+            self._write(day, None, keep_issue=True, bounded=False)
         return RereadDay(None, kept=False)
 
     def finish(self) -> None:
@@ -922,11 +963,30 @@ class GazetteLookup:
         # A "no issue" of the last week is not kept: it may be a late publication or a failure,
         # and the HTTP cache already remembers it for a day only.
 
-    def _write(self, day: date, summary: DailySummary | None, *, keep_issue: bool = False) -> None:
-        """Queue the store write of ``day`` at once, so that a cancelled call keeps it."""
+    def _write(
+        self,
+        day: date,
+        summary: DailySummary | None,
+        *,
+        keep_issue: bool = False,
+        bounded: bool = True,
+    ) -> None:
+        """Queue the store write of ``day`` at once, so that a cancelled call keeps it.
+
+        ``bounded=False`` for the writes of a forced re-read, which no later read would repeat.
+        """
+        # Why a re-read's write escapes ``MAX_PENDING_GAZETTE_DAYS``: a later normal read is served
+        # the new copy by the HTTP cache and only touches a day stored with an issue, so a dropped
+        # re-read would leave the old copy stored for good. It is one day per call, which the
+        # bound does not need to cover.
         if self._holder is not None:
             self._holder.write_gazette_day_later(
-                day, summary, fetched_at=self._fetched_at, today=self._today, keep_issue=keep_issue
+                day,
+                summary,
+                fetched_at=self._fetched_at,
+                today=self._today,
+                keep_issue=keep_issue,
+                bounded=bounded,
             )
 
     def _note_read(self, day: date, stored: GazetteDayEntry | StoredGazetteDay) -> None:
