@@ -1,12 +1,17 @@
-"""The optional on-disk store: the catalogue and per-law amendment analyses in one DuckDB file.
+"""The optional on-disk store: the catalogue, law analyses and gazette days in one DuckDB file.
 
-It holds two things. The catalogue (``catalogue`` table) is one row per law of the daily listing
+It holds three things. The catalogue (``catalogue`` table) is one row per law of the daily listing
 that ``catalogue.CatalogueStore`` downloads, with every ``models.LawSummary`` field and the law's
 update stamp (``fecha_actualizacion``, ``yyyymmddTHHMMSSZ``). The amendment data of a law is its
 parsed ``/analisis`` (``models.LawAnalysis``), kept with the update stamp the caller saw for that
 law at or before the fetch and with the time of the fetch (``analyses`` and ``law_references``).
 A stored analysis is handed back only while its stamp equals the caller's current one, and is
-never replaced by one with an older stamp.
+never replaced by one with an older stamp. The gazette days (``gazette_days`` and
+``gazette_items``) are past daily summaries (``models.DailySummary``), or the knowledge that a day
+had no issue, each with when it was fetched and when a tool last read it. They are kept for good:
+nothing evicts them, but they can be deleted by that last-read stamp. Whether a day is final
+enough to store is the caller's decision, not this module's; a day written again replaces the
+stored one.
 
 It sits beside the HTTP cache (``cache``) and the saved-searches file (``searchstore``) and
 replaces neither. It is a cache: losing it costs requests, never data. Everything about it is
@@ -37,10 +42,10 @@ import os
 import random
 import threading
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from concurrent.futures import Future
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from enum import Enum
 from pathlib import Path
 from queue import SimpleQueue
@@ -48,12 +53,13 @@ from types import ModuleType
 from typing import Any, Literal, Protocol, TypeVar, runtime_checkable
 
 from boe_insights_mcp.clock import utc_now
-from boe_insights_mcp.models import CodedValue, LawAnalysis, LawSummary
+from boe_insights_mcp.models import CodedValue, DailySummary, LawAnalysis, LawSummary
 from boe_insights_mcp.settings import Settings, StoreChoice
 
 __all__ = [
     "CATALOGUE_CHUNK",
     "EMPTY_FILE_GRACE",
+    "GAZETTE_READ_CHUNK",
     "LOCK_COOLDOWN",
     "LOCK_TIMEOUTS_BEFORE_COOLDOWN",
     "MAX_FAILURES_IN_A_ROW",
@@ -67,12 +73,15 @@ __all__ = [
     "Connection",
     "Connector",
     "DuckDBStore",
+    "GazetteDayEntry",
+    "GazetteDeletion",
     "NullStore",
     "Store",
     "StoreCounters",
     "StoreResolution",
     "StoreStatus",
     "StoredAnalysis",
+    "StoredGazetteDay",
     "create_store",
     "duckdb_installed",
     "make_private_directories",
@@ -82,8 +91,12 @@ __all__ = [
 
 _LOG = logging.getLogger(__name__)
 
-SCHEMA_VERSION = 1
-"""The layout this code writes; recorded in the file's ``store_meta`` table."""
+SCHEMA_VERSION = 2
+"""The layout this code writes; recorded in the file's ``store_meta`` table.
+
+1 (0.2.x): the catalogue and the analyses. 2: the gazette days beside them; a version 1 file is
+upgraded in place by the first write (see ``_check_schema``).
+"""
 
 STORE_FILE_NAME = "store.duckdb"
 """The file's name inside ``Settings.store_dir``."""
@@ -160,8 +173,17 @@ CATALOGUE_CHUNK = 1000
 """Catalogue rows per insert statement within the one replacing transaction (see
 ``_replace_catalogue``)."""
 
+GAZETTE_READ_CHUNK = 31
+"""Days asked for per operation (one open of the file) when many gazette days are read at once.
+
+A month of days (about 7 000 items) takes about 50 ms, so each operation stays well inside the
+bounds above and other operations, in this process or another, get the file in between. See the
+measurements above ``_READ_ITEMS``.
+"""
+
 # Older schema versions this program has written, each with the tables it may drop to rebuild the
-# file. Empty: version 1 is the first. A version not listed is not ours to drop.
+# file. Empty: version 1 is upgraded in place instead (``_UPGRADES``), because rebuilding it would
+# throw away the catalogue and analyses of every 0.2.x user. A version in neither is not ours.
 _REBUILDABLE: dict[int, tuple[str, ...]] = {}
 
 # DuckDB's own error texts: the only way to tell its ``IOException`` cases apart (api-notes,
@@ -217,6 +239,43 @@ class StoredAnalysis:
 
 
 @dataclass(frozen=True)
+class StoredGazetteDay:
+    """One stored gazette day: its summary, or ``None`` for a day known to have had no issue."""
+
+    day: date
+    summary: DailySummary | None
+    """Equal to the summary that was written: every field, issues and items in their order."""
+    fetched_at: datetime
+    """When the day was fetched from the BOE (UTC)."""
+    last_read_at: datetime
+    """When a tool last read the day (UTC): the fetch time until the day is touched."""
+
+
+@dataclass(frozen=True)
+class GazetteDayEntry:
+    """What the presence check knows of a stored day without reading its items."""
+
+    day: date
+    has_issue: bool
+    """``False`` for a day stored as having had no issue."""
+    items: int
+    """How many items the day has (0 without an issue)."""
+    fetched_at: datetime
+    last_read_at: datetime
+
+
+@dataclass(frozen=True)
+class GazetteDeletion:
+    """The gazette days a deletion takes, or took: how many, their items, and the day range."""
+
+    days: int
+    items: int
+    first_day: date | None
+    """The earliest day taken; ``None`` when none is."""
+    last_day: date | None
+
+
+@dataclass(frozen=True)
 class StoreCounters:
     """What this store object skipped since it was created.
 
@@ -245,6 +304,9 @@ class StoreStatus:
     catalogue_rows: int | None = None
     catalogue_replaced_at: datetime | None = None
     counters: StoreCounters = field(default_factory=StoreCounters)
+    gazette_days: int | None = None
+    """Stored gazette days, those without an issue included."""
+    gazette_items: int | None = None
 
 
 @dataclass(frozen=True)
@@ -303,6 +365,61 @@ class Store(Protocol):
         a stamp older than the one already stored for the law. Returns whether it was stored;
         ``False`` for a write that had already started when its caller stopped waiting does not
         exclude that it still lands afterwards (whole, never half).
+        """
+        ...
+
+    async def read_gazette_days(self, days: Collection[date]) -> dict[date, StoredGazetteDay]:
+        """The stored days among ``days``; a day missing from the result is not stored.
+
+        One open of the file per ``GAZETTE_READ_CHUNK`` days asked for (in calendar order), never
+        one per day. A chunk that cannot be read (busy, failing) leaves only its own days out.
+        Reading does not move the last-read stamp: :meth:`touch_gazette_days` does.
+        """
+        ...
+
+    async def stored_gazette_days(self, days: Collection[date]) -> dict[date, GazetteDayEntry]:
+        """Which of ``days`` are stored, with what is known of each, without reading items.
+
+        One open for any number of days. Empty when the store cannot tell (off, busy, failing),
+        as when nothing is stored.
+        """
+        ...
+
+    async def write_gazette_day(
+        self, day: date, summary: DailySummary | None, *, fetched_at: datetime
+    ) -> bool:
+        """Store ``day`` with ``summary`` (``None``: no issue), replacing whatever was stored.
+
+        All or nothing, in one transaction. The last-read stamp starts at ``fetched_at``. A
+        summary of another day than ``day`` stores nothing (counted as failed). Returns whether
+        it was stored; ``False`` for a write that had already started when its caller stopped
+        waiting does not exclude that it still lands afterwards (whole, never half).
+        """
+        ...
+
+    async def touch_gazette_days(self, days: Collection[date], read_at: datetime) -> bool:
+        """Set the last-read stamp of the stored days among ``days`` to ``read_at``, in one go.
+
+        A stamp is never moved back, and days not stored are ignored. Never creates the file.
+        Returns whether it ran (``True`` also when nothing needed changing).
+        """
+        ...
+
+    async def preview_gazette_deletion(self, read_before: datetime) -> GazetteDeletion | None:
+        """What :meth:`delete_gazette_days` with ``read_before`` would delete now.
+
+        ``None`` when the store cannot tell (off, busy, failing); a zero deletion when nothing
+        matches or there is no file. Changes nothing.
+        """
+        ...
+
+    async def delete_gazette_days(self, read_before: datetime) -> GazetteDeletion | None:
+        """Delete the gazette days last read strictly before ``read_before``, with their items.
+
+        Touches nothing but the gazette tables, and never creates the file. Returns what was
+        deleted, counted in the deleting transaction; ``None`` when it did not run (off, busy,
+        failing), which for a deletion that had already started when its caller stopped
+        waiting does not exclude that it still completes afterwards (whole).
         """
         ...
 
@@ -428,6 +545,32 @@ class NullStore:
         """Store nothing; ``False``."""
         return False
 
+    async def read_gazette_days(self, days: Collection[date]) -> dict[date, StoredGazetteDay]:
+        """Always empty."""
+        return {}
+
+    async def stored_gazette_days(self, days: Collection[date]) -> dict[date, GazetteDayEntry]:
+        """Always empty."""
+        return {}
+
+    async def write_gazette_day(
+        self, day: date, summary: DailySummary | None, *, fetched_at: datetime
+    ) -> bool:
+        """Store nothing; ``False``."""
+        return False
+
+    async def touch_gazette_days(self, days: Collection[date], read_at: datetime) -> bool:
+        """Touch nothing; ``False``."""
+        return False
+
+    async def preview_gazette_deletion(self, read_before: datetime) -> GazetteDeletion | None:
+        """Always ``None``: nothing to tell."""
+        return None
+
+    async def delete_gazette_days(self, read_before: datetime) -> GazetteDeletion | None:
+        """Delete nothing; ``None``."""
+        return None
+
     async def status(self) -> StoreStatus:
         """Off, with the reason and the path the file would have."""
         return StoreStatus(active=False, path=self._path, reason=self._reason)
@@ -509,7 +652,7 @@ _CATALOGUE_COLUMNS: tuple[tuple[str, str, Callable[[LawSummary], object]], ...] 
 # back joins the two: ``position`` keeps each side's order, which the chain walk depends on, and
 # is part of the key because ``other_law_id`` can be "" (api-notes, "Amendment chains"). Whether a
 # law is stored is decided by its ``analyses`` row, so a law without references still round-trips.
-_SCHEMA = (
+_LAW_SCHEMA = (
     "CREATE TABLE main.store_meta (key VARCHAR PRIMARY KEY, value VARCHAR NOT NULL)",
     "CREATE TABLE main.catalogue ("
     + ", ".join(f"{name} {kind}" for name, kind, _ in _CATALOGUE_COLUMNS)
@@ -530,8 +673,9 @@ _SCHEMA = (
     "text VARCHAR NOT NULL, "
     "PRIMARY KEY (law_id, direction, position))",
 )
-# The columns each of our tables must have, in order, for a file of this version to be used.
-_COLUMNS: dict[str, tuple[str, ...]] = {
+# The columns of the version 1 tables, which version 2 keeps unchanged. Frozen: an upgrade from
+# version 1 checks a file against exactly this.
+_LAW_COLUMNS: dict[str, tuple[str, ...]] = {
     "store_meta": ("key", "value"),
     "catalogue": tuple(name for name, _, _ in _CATALOGUE_COLUMNS),
     "analyses": ("law_id", "update_stamp", "fetched_at", "subjects", "notes"),
@@ -544,6 +688,87 @@ _COLUMNS: dict[str, tuple[str, ...]] = {
         "relation_text",
         "text",
     ),
+}
+
+# Every ``GazetteItem`` field, one plain typed column each and under the field's own name, so that
+# increment 3 can count per month, department or section in SQL. ``True`` marks the fields that are
+# never ``None``. The table definition, the insert, the read and a test against
+# ``GazetteItem.model_fields`` all follow this list.
+_ITEM_COLUMNS: tuple[tuple[str, str, bool], ...] = (
+    ("identifier", "VARCHAR", True),
+    ("title", "VARCHAR", True),
+    ("section_code", "VARCHAR", True),
+    ("section_name", "VARCHAR", True),
+    ("department_code", "VARCHAR", False),
+    ("department_name", "VARCHAR", False),
+    ("heading", "VARCHAR", False),
+    ("issue_number", "VARCHAR", True),
+    ("first_page", "INTEGER", False),
+    ("last_page", "INTEGER", False),
+    ("pdf_url", "VARCHAR", False),
+    ("html_url", "VARCHAR", False),
+)
+_ITEM_NAMES = tuple(name for name, _, _ in _ITEM_COLUMNS)
+
+# How a day is kept. ``gazette_days`` has one row per stored day, the days known to have had no
+# issue included (``has_issue`` false, no issues, no items): that is what spares the BOE request
+# for them. The issues are a short ordered list on the day's row (one, rarely two: api-notes,
+# "Several issues on one day"). ``item_count`` is the number of items written with the day: a read
+# that finds a different number takes the day as not stored rather than hand back a summary with
+# items missing, and the presence check and the deletion preview can count without the items.
+# ``gazette_items`` has one row per item, ``position`` keeping document order across issues. The
+# CHECKs keep a day row consistent with itself. No foreign key from the items to the days: DuckDB
+# restricts deletes and updates of rows a foreign key refers to, and every write deletes a day's
+# items and its row in the same transaction anyway.
+_GAZETTE_SCHEMA = (
+    "CREATE TABLE main.gazette_days ("
+    "day DATE PRIMARY KEY, "
+    "has_issue BOOLEAN NOT NULL, "
+    "issues STRUCT(number VARCHAR, identifier VARCHAR)[] NOT NULL, "
+    "item_count INTEGER NOT NULL, "
+    "fetched_at TIMESTAMP NOT NULL, "
+    "last_read_at TIMESTAMP NOT NULL, "
+    "CHECK (has_issue = (len(issues) > 0)), "
+    "CHECK (has_issue OR item_count = 0))",
+    "CREATE TABLE main.gazette_items (day DATE NOT NULL, position INTEGER NOT NULL, "
+    + ", ".join(
+        f"{name} {kind}{' NOT NULL' if required else ''}" for name, kind, required in _ITEM_COLUMNS
+    )
+    + ", PRIMARY KEY (day, position))",
+)
+_GAZETTE_COLUMNS: dict[str, tuple[str, ...]] = {
+    "gazette_days": (
+        "day",
+        "has_issue",
+        "issues",
+        "item_count",
+        "fetched_at",
+        "last_read_at",
+    ),
+    "gazette_items": ("day", "position", *_ITEM_NAMES),
+}
+
+_SCHEMA = (*_LAW_SCHEMA, *_GAZETTE_SCHEMA)
+# The columns each of our tables must have, in order, for a file of this version to be used.
+_COLUMNS: dict[str, tuple[str, ...]] = {**_LAW_COLUMNS, **_GAZETTE_COLUMNS}
+
+
+@dataclass(frozen=True)
+class _Upgrade:
+    """How a file of an older version becomes one of this version without losing its rows."""
+
+    columns: dict[str, tuple[str, ...]]
+    """The tables that version had, exactly as it made them; anything else is not upgraded."""
+    statements: tuple[str, ...]
+    """Run in the upgrading write's own transaction, before the version is moved."""
+    creates: tuple[str, ...]
+    """The names the statements create; a file already holding one of them is not ours to touch."""
+
+
+# Version 1 had the law tables only, and version 2 keeps them as they are: adding the gazette
+# tables is the whole upgrade, so a 0.2.x user keeps the catalogue and every analysis.
+_UPGRADES: dict[int, _Upgrade] = {
+    1: _Upgrade(columns=_LAW_COLUMNS, statements=_GAZETTE_SCHEMA, creates=tuple(_GAZETTE_COLUMNS)),
 }
 
 # Each column goes in as one list parameter and ``unnest`` turns the lists back into rows, in
@@ -597,6 +822,77 @@ def _reference_columns(law_id: str, analysis: LawAnalysis) -> list[list[object]]
         for position, ref in enumerate(references)
     ]
     return [list(column) for column in zip(*rows, strict=True)]
+
+
+# A day's items go in as one statement of column lists, as the catalogue does; the day is one
+# parameter that DuckDB repeats on every row. About 280 items is far below ``CATALOGUE_CHUNK``.
+_INSERT_DAY = "INSERT INTO main.gazette_days VALUES (?, ?, ?, ?, ?, ?)"
+_INSERT_ITEMS = "INSERT INTO main.gazette_items SELECT ?::DATE, unnest(?::INTEGER[]), " + ", ".join(
+    f"unnest(?::{kind}[])" for _, kind, _ in _ITEM_COLUMNS
+)
+# The days asked for, as one list parameter: one query whatever their number.
+_WANTED_DAYS = "day IN (SELECT unnest(?::DATE[]))"
+_READ_DAYS = (
+    "SELECT day, has_issue, issues, item_count, fetched_at, last_read_at FROM main.gazette_days "
+    f"WHERE {_WANTED_DAYS}"
+)
+# Measured while building this (this machine, duckdb 2.0.1, Python 3.13; not in api-notes), over
+# a year of 366 days with 85 000 items in all. Writing one day of 280 items (open, replace, close)
+# takes 18 ms (median; 232 items: 17 ms, p95 20 ms) and stalls the event loop under 1 ms. Reading
+# all 366 days in one operation takes 0.43-0.48 s: 125 ms for the items query and its
+# ``fetchall``, during which DuckDB holds the GIL while it converts the rows (with the garbage
+# collector off, a loop stall of 101 ms), and 120 ms to rebuild the models. So the read goes a
+# ``GAZETTE_READ_CHUNK`` of days at a time: in chunks of 31 days it takes 0.58-0.59 s in all,
+# about 50 ms per operation, and that stall drops to 13 ms. What chunking does not remove is
+# Python's garbage collector: building that many objects set off a full collection on the store's
+# thread (one of 74 ms and one of 233 ms in two runs), which holds the GIL too, so with the
+# collector on the loop still stalled 110-245 ms in a 366-day read, chunked or not. Parsing the
+# same days from the BOE would create as many objects (inferred, not measured). The presence check
+# for 366 days takes 12 ms, a touch of 366 days 15-17 ms, and deleting 85 000 items 124 ms, none
+# stalling the loop more than 1 ms.
+_READ_ITEMS = (
+    "SELECT day, position, "
+    + ", ".join(_ITEM_NAMES)
+    + f" FROM main.gazette_items WHERE {_WANTED_DAYS} ORDER BY day, position"
+)
+_DAY_ENTRIES = (
+    "SELECT day, has_issue, item_count, fetched_at, last_read_at FROM main.gazette_days "
+    f"WHERE {_WANTED_DAYS}"
+)
+# Only rows the stamp would move forward are written: a touch never moves it back, and rows it
+# would not change are left alone.
+_TOUCH_DAYS = (
+    f"UPDATE main.gazette_days SET last_read_at = ? WHERE {_WANTED_DAYS} AND last_read_at < ?"
+)
+# What a deletion takes: the days, their real item rows (not ``item_count``, so a day an outside
+# edit left inconsistent is still counted as it is), and the range of days.
+_READ_BEFORE = "SELECT day FROM main.gazette_days WHERE last_read_at < ?"
+_DELETION = (
+    f"SELECT count(*), min(day), max(day), (SELECT count(*) FROM main.gazette_items "
+    f"WHERE day IN ({_READ_BEFORE})) FROM main.gazette_days WHERE last_read_at < ?"
+)
+
+
+def _day_row(
+    day: date, summary: DailySummary | None, fetched_at: datetime
+) -> tuple[list[object], list[list[object]]]:
+    """The ``gazette_days`` row of a day and the column lists of its items (empty: none)."""
+    issues = [] if summary is None else summary.issues
+    items = () if summary is None else summary.items
+    moment = _naive_utc(fetched_at)
+    row: list[object] = [
+        day,
+        summary is not None,
+        [{"number": issue.number, "identifier": issue.identifier} for issue in issues],
+        len(items),
+        moment,
+        moment,
+    ]
+    if not items:
+        return row, []
+    columns: list[list[object]] = [list(range(len(items)))]
+    columns.extend([getattr(item, name) for item in items] for name in _ITEM_NAMES)
+    return row, columns
 
 
 # --- the operations, each run on one connection inside one transaction ----------------------------
@@ -698,18 +994,151 @@ def _replace_catalogue(
     )
 
 
-def _counts(connection: Connection) -> tuple[int, int, datetime | None]:
-    """Laws with stored analyses, catalogue rows, and when the catalogue was last replaced."""
+@dataclass(frozen=True)
+class _Counts:
+    """What ``status`` reads from the file."""
+
+    laws: int = 0
+    catalogue_rows: int = 0
+    catalogue_replaced_at: datetime | None = None
+    gazette_days: int = 0
+    gazette_items: int = 0
+
+
+def _counts(connection: Connection) -> _Counts:
+    """Laws with stored analyses, catalogue rows and replace time, gazette days and items."""
     connection.execute("SELECT count(*) FROM main.analyses")
     (laws,) = connection.fetchone()
     connection.execute("SELECT count(*) FROM main.catalogue")
     (rows,) = connection.fetchone()
     connection.execute("SELECT value FROM main.store_meta WHERE key = 'catalogue_replaced_at'")
     replaced = connection.fetchone()
-    return int(laws), int(rows), None if replaced is None else datetime.fromisoformat(replaced[0])
+    connection.execute("SELECT count(*) FROM main.gazette_days")
+    (days,) = connection.fetchone()
+    connection.execute("SELECT count(*) FROM main.gazette_items")
+    (items,) = connection.fetchone()
+    return _Counts(
+        laws=int(laws),
+        catalogue_rows=int(rows),
+        catalogue_replaced_at=None if replaced is None else datetime.fromisoformat(replaced[0]),
+        gazette_days=int(days),
+        gazette_items=int(items),
+    )
 
 
-_NOTHING_COUNTED: tuple[int, int, datetime | None] = (0, 0, None)
+_NOTHING_COUNTED = _Counts()
+
+
+def _write_gazette_day(
+    connection: Connection, day: date, row: list[object], columns: list[list[object]]
+) -> None:
+    """Replace whatever is stored for ``day`` by ``row`` and its item ``columns``."""
+    # Items first, then the day row, then both back in: all in the operation's one transaction, so
+    # a reader elsewhere sees the old day or the new one, never a day without its items.
+    connection.execute("DELETE FROM main.gazette_items WHERE day = ?", [day])
+    connection.execute("DELETE FROM main.gazette_days WHERE day = ?", [day])
+    connection.execute(_INSERT_DAY, row)
+    if columns:
+        connection.execute(_INSERT_ITEMS, [day, *columns])
+
+
+def _read_gazette_days(connection: Connection, days: list[date]) -> dict[date, StoredGazetteDay]:
+    """The stored days among ``days``, each rebuilt whole or left out."""
+    connection.execute(_READ_DAYS, [days])
+    rows = {row[0]: row for row in connection.fetchall()}
+    if not rows:
+        return {}
+    items: dict[date, list[tuple[Any, ...]]] = {}
+    with_items = [day for day, row in rows.items() if row[3]]
+    if with_items:
+        connection.execute(_READ_ITEMS, [with_items])
+        for item in connection.fetchall():
+            items.setdefault(item[0], []).append(item)
+    found: dict[date, StoredGazetteDay] = {}
+    for day, (_, has_issue, issues, count, fetched_at, last_read_at) in rows.items():
+        try:
+            summary = (
+                _rebuild_summary(day, issues, count, items.get(day, [])) if has_issue else None
+            )
+        except ValueError:
+            # As for an analysis: a day that no longer reads back whole (edited by hand, or by a
+            # bug) is a miss, and the next write of that day replaces it.
+            _LOG.warning("the stored gazette day %s does not read back; not using it", day)
+            continue
+        found[day] = StoredGazetteDay(
+            day=day,
+            summary=summary,
+            fetched_at=fetched_at.replace(tzinfo=UTC),
+            last_read_at=last_read_at.replace(tzinfo=UTC),
+        )
+    return found
+
+
+def _rebuild_summary(
+    day: date, issues: list[dict[str, object]], count: int, rows: list[tuple[Any, ...]]
+) -> DailySummary:
+    """One day's summary from its row and its item rows (in position order).
+
+    Raises ``ValueError`` when the items are not exactly the ``count`` written, or when anything
+    does not validate.
+    """
+    if len(rows) != count or any(row[1] != position for position, row in enumerate(rows)):
+        raise ValueError(f"{day}: {len(rows)} item rows stored for {count} items")
+    return DailySummary.model_validate(
+        {
+            "day": day,
+            "issues": issues,
+            "items": [dict(zip(_ITEM_NAMES, row[2:], strict=True)) for row in rows],
+        }
+    )
+
+
+def _gazette_entries(connection: Connection, days: list[date]) -> dict[date, GazetteDayEntry]:
+    """What is known of the stored days among ``days``, from the day rows alone."""
+    connection.execute(_DAY_ENTRIES, [days])
+    return {
+        day: GazetteDayEntry(
+            day=day,
+            has_issue=bool(has_issue),
+            items=int(count),
+            fetched_at=fetched_at.replace(tzinfo=UTC),
+            last_read_at=last_read_at.replace(tzinfo=UTC),
+        )
+        for day, has_issue, count, fetched_at, last_read_at in connection.fetchall()
+    }
+
+
+def _touch_gazette_days(connection: Connection, days: list[date], read_at: datetime) -> bool:
+    """Move the last-read stamp of the stored days among ``days`` forward to ``read_at``."""
+    connection.execute(_TOUCH_DAYS, [read_at, days, read_at])
+    return True
+
+
+def _gazette_deletion(connection: Connection, read_before: datetime) -> GazetteDeletion:
+    """What deleting the days last read before ``read_before`` takes, as of this transaction."""
+    connection.execute(_DELETION, [read_before, read_before])
+    days, first, last, items = connection.fetchone()
+    return GazetteDeletion(days=int(days), items=int(items), first_day=first, last_day=last)
+
+
+def _delete_gazette_days(connection: Connection, read_before: datetime) -> GazetteDeletion:
+    """Delete the days last read before ``read_before`` and their items; what was deleted."""
+    # Counted in the deleting transaction itself, so the answer is what this deletion took even
+    # when another process touched or wrote days since the caller's preview. The file does not
+    # necessarily shrink (measured while building this, duckdb 2.0.1): deleting every gazette day
+    # brought a 6.4 MB file back to its 1.3 MB start, but deleting half of the days left it as
+    # large as before, and writing them again grew it further (6.4 to 8.2 MB), so freed space is
+    # only partly reused.
+    taken = _gazette_deletion(connection, read_before)
+    if taken.days:
+        connection.execute(
+            f"DELETE FROM main.gazette_items WHERE day IN ({_READ_BEFORE})", [read_before]
+        )
+        connection.execute("DELETE FROM main.gazette_days WHERE last_read_at < ?", [read_before])
+    return taken
+
+
+_NO_DELETION = GazetteDeletion(days=0, items=0, first_day=None, last_day=None)
 
 
 # --- schema ---------------------------------------------------------------------------------------
@@ -768,11 +1197,41 @@ class _NoFile(Exception):
     """There is no store file to read (a read never creates one)."""
 
 
-_State = Literal["empty", "current", "rebuild"]
+_State = Literal["empty", "current", "upgrade", "rebuild"]
 
 
-def _inspect(connection: Connection, path: Path) -> tuple[_State, tuple[str, ...]]:
-    """What the file is to this program, and the tables to drop when it is to be rebuilt.
+@dataclass(frozen=True)
+class _Plan:
+    """What a writer is to do with the file: nothing, create, upgrade or rebuild its tables."""
+
+    state: _State
+    drop: tuple[str, ...] = ()
+    """The tables to drop before creating this version's (``rebuild``)."""
+    upgrade: _Upgrade | None = None
+    """The steps from the file's version to this one (``upgrade``)."""
+
+
+def _main_columns(connection: Connection) -> dict[str, tuple[str, ...]]:
+    """The columns of every table and view in the ``main`` schema, in order."""
+    connection.execute(_MAIN_COLUMNS)
+    columns: dict[str, list[str]] = {}
+    for table, column in connection.fetchall():
+        columns.setdefault(str(table), []).append(str(column))
+    return {table: tuple(names) for table, names in columns.items()}
+
+
+def _check_layout(connection: Connection, path: Path, expected: dict[str, tuple[str, ...]]) -> None:
+    """Raise ``_Unusable`` unless each of the ``expected`` tables has exactly its columns."""
+    columns = _main_columns(connection)
+    # Our tables must be as we made them; anything else beside them (a person's own table or
+    # view over ours) is accepted and left alone.
+    for table, names in expected.items():
+        if columns.get(table, ()) != names:
+            raise _Unusable(f"{path} has an unexpected layout of {table}; it is left as it is")
+
+
+def _inspect(connection: Connection, path: Path) -> _Plan:
+    """What the file is to this program, and so what a writer is to do with it.
 
     Raises ``_Unusable`` for anything that is not ours or not for this version; nothing is
     changed by this inspection.
@@ -780,7 +1239,7 @@ def _inspect(connection: Connection, path: Path) -> tuple[_State, tuple[str, ...
     connection.execute(_USER_OBJECTS)
     objects = {(str(kind), str(schema), str(name)) for kind, schema, name in connection.fetchall()}
     if not objects:
-        return "empty", ()
+        return _Plan("empty")
     if ("table", "main", "store_meta") not in objects:
         # Some other DuckDB database under our file name: none of it is ours to touch.
         raise _Unusable(f"{path} holds objects this program did not create; it is left as it is")
@@ -794,22 +1253,26 @@ def _inspect(connection: Connection, path: Path) -> tuple[_State, tuple[str, ...
             f"one knows {SCHEMA_VERSION}); the store is off for this process"
         )
     if version < SCHEMA_VERSION:
+        upgrade = _UPGRADES.get(version)
+        if upgrade is not None:
+            # Upgraded only when it is exactly what that version made, and when nothing in it
+            # already has a name the upgrade would create (a person's own table or view).
+            _check_layout(connection, path, upgrade.columns)
+            taken = sorted(name for _, schema, name in objects if schema == "main")
+            if clash := [name for name in taken if name in upgrade.creates]:
+                raise _Unusable(
+                    f"{path} already has {', '.join(clash)}, which the upgrade to schema "
+                    f"{SCHEMA_VERSION} would create; it is left as it is"
+                )
+            return _Plan("upgrade", upgrade=upgrade)
         known = _REBUILDABLE.get(version)
         if known is None:
             raise _Unusable(
                 f"{path} has schema {version}, which this program never wrote; it is left as it is"
             )
-        return "rebuild", known
-    connection.execute(_MAIN_COLUMNS)
-    columns: dict[str, list[str]] = {}
-    for table, column in connection.fetchall():
-        columns.setdefault(str(table), []).append(str(column))
-    # Our tables must be as we made them; anything else beside them (a person's own table or
-    # view over ours) is accepted and left alone.
-    for table, expected in _COLUMNS.items():
-        if tuple(columns.get(table, ())) != expected:
-            raise _Unusable(f"{path} has an unexpected layout of {table}; it is left as it is")
-    return "current", ()
+        return _Plan("rebuild", drop=known)
+    _check_layout(connection, path, _COLUMNS)
+    return _Plan("current")
 
 
 def _create_schema(connection: Connection) -> None:
@@ -1164,16 +1627,121 @@ class DuckDBStore:
             return StoreStatus(
                 active=self._off is None, path=self._path, reason=self._off, counters=counters
             )
-        laws, rows, replaced_at = result
         return StoreStatus(
             active=self._off is None,
             path=self._path,
             reason=self._off,
-            laws_with_analysis=laws,
-            catalogue_rows=rows,
-            catalogue_replaced_at=replaced_at,
+            laws_with_analysis=result.laws,
+            catalogue_rows=result.catalogue_rows,
+            catalogue_replaced_at=result.catalogue_replaced_at,
             counters=counters,
+            gazette_days=result.gazette_days,
+            gazette_items=result.gazette_items,
         )
+
+    async def read_gazette_days(self, days: Collection[date]) -> dict[date, StoredGazetteDay]:
+        """The stored days among ``days``, a chunk of them at a time; see :class:`Store`."""
+        wanted = sorted(set(days))
+        found: dict[date, StoredGazetteDay] = {}
+        # Read at call time, not bound at import, so tests can shrink it.
+        chunk = GAZETTE_READ_CHUNK
+        for start in range(0, len(wanted), chunk):
+            part = wanted[start : start + chunk]
+            result = await self._run(
+                "read",
+                lambda connection, part=part: _read_gazette_days(connection, part),
+                absent={},
+            )
+            if result is not _SKIPPED:
+                found.update(result)
+        return found
+
+    async def stored_gazette_days(self, days: Collection[date]) -> dict[date, GazetteDayEntry]:
+        """Which of ``days`` are stored, from the day rows only; see :class:`Store`."""
+        wanted = sorted(set(days))
+        if not wanted:
+            return {}
+        result = await self._run(
+            "read", lambda connection: _gazette_entries(connection, wanted), absent={}
+        )
+        return {} if result is _SKIPPED else result
+
+    async def write_gazette_day(
+        self, day: date, summary: DailySummary | None, *, fetched_at: datetime
+    ) -> bool:
+        """Store ``day``, replacing what was stored for it; see :class:`Store`."""
+        if self._off is not None:
+            return False
+        if summary is not None and summary.day != day:
+            # A caller's mix-up, not the store's failure; but storing it under either day would
+            # hand the wrong day back for good.
+            self._tally.skip("write", "failed")
+            _LOG.warning("store write skipped: a summary of %s given for %s", summary.day, day)
+            return False
+        if self._moment("write", fetched_at) is None:
+            return False
+        # Built here rather than in a thread: the whole write of a 280-item day, this included,
+        # stalled the event loop under 1 ms (measurements above ``_READ_ITEMS``).
+        row, columns = _day_row(day, summary, fetched_at)
+        result = await self._run(
+            "write",
+            lambda connection: _write_gazette_day(connection, day, row, columns),
+            absent=None,
+        )
+        return result is not _SKIPPED
+
+    async def touch_gazette_days(self, days: Collection[date], read_at: datetime) -> bool:
+        """Move the last-read stamp of the stored ``days`` forward; see :class:`Store`."""
+        wanted = sorted(set(days))
+        if not wanted:
+            return self._off is None
+        moment = self._moment("write", read_at)
+        if moment is None:
+            return False
+        result = await self._run(
+            "write",
+            lambda connection: _touch_gazette_days(connection, wanted, moment),
+            absent=True,
+            sets_up=False,
+        )
+        return result is True
+
+    async def preview_gazette_deletion(self, read_before: datetime) -> GazetteDeletion | None:
+        """What a deletion with ``read_before`` would take; see :class:`Store`."""
+        # A "status" operation: read-only, and like the status not counted as a skipped read,
+        # because a preview the store cannot answer costs no request to the BOE.
+        moment = self._moment("status", read_before)
+        if moment is None:
+            return None
+        result = await self._run(
+            "status", lambda connection: _gazette_deletion(connection, moment), absent=_NO_DELETION
+        )
+        return None if result is _SKIPPED else result
+
+    async def delete_gazette_days(self, read_before: datetime) -> GazetteDeletion | None:
+        """Delete the days last read before ``read_before``; see :class:`Store`."""
+        moment = self._moment("write", read_before)
+        if moment is None:
+            return None
+        result = await self._run(
+            "write",
+            lambda connection: _delete_gazette_days(connection, moment),
+            absent=_NO_DELETION,
+            sets_up=False,
+        )
+        return None if result is _SKIPPED else result
+
+    def _moment(self, kind: _Kind, moment: datetime) -> datetime | None:
+        """``moment`` as the naive UTC the columns hold; ``None`` (counted, logged) if it fails."""
+        try:
+            return _naive_utc(moment)
+        except Exception:
+            # As for a stamp: an aware datetime at the edge of the calendar overflows when moved
+            # to UTC, and a caller's odd value must not become the caller's exception (nor count
+            # towards switching the store off, as a failure inside an operation would).
+            self._tally.skip(kind, "failed")
+            _LOG.warning("store %s skipped: unusable time %r", kind, moment, exc_info=True)
+            return None
 
     def _stamp_text(self, kind: _Kind, stamp: datetime) -> str | None:
         """``stamp`` in stored form; ``None`` (counted and logged) when it cannot be converted."""
@@ -1189,11 +1757,13 @@ class DuckDBStore:
     # -- the event-loop side -----------------------------------------------------------------------
 
     async def _run(
-        self, kind: _Kind, body: Callable[[Connection], _T], *, absent: _T
+        self, kind: _Kind, body: Callable[[Connection], _T], *, absent: _T, sets_up: bool = True
     ) -> _T | _Skip:
         """Run ``body`` on the lane within the bounds; ``_SKIPPED`` when it did not complete.
 
-        ``absent`` is the result when there is no file to read.
+        ``absent`` is the result when there is no file to read, or no tables of this version. A
+        write that does not ``sets_up`` (it only changes rows already stored) never creates,
+        upgrades or rebuilds the file: without a usable one it is ``absent`` too.
         """
         if self._off is not None:
             return _SKIPPED
@@ -1212,7 +1782,9 @@ class DuckDBStore:
         deadline = time.monotonic() + max_wait
         future: Future[_T | _Skip] | None = None
         try:
-            future = _LANE.submit(lambda: self._work(kind, deadline, body, absent), self._max_queue)
+            future = _LANE.submit(
+                lambda: self._work(kind, deadline, body, absent, sets_up), self._max_queue
+            )
             if future is None:
                 self._tally.skip(kind, "queue_full")
                 _LOG.debug("store %s skipped: %d operations already in line", kind, self._max_queue)
@@ -1253,7 +1825,12 @@ class DuckDBStore:
     # -- the lane side (one thread, one operation at a time) ---------------------------------------
 
     def _work(
-        self, kind: _Kind, deadline: float, body: Callable[[Connection], _T], absent: _T
+        self,
+        kind: _Kind,
+        deadline: float,
+        body: Callable[[Connection], _T],
+        absent: _T,
+        sets_up: bool = True,
     ) -> _T | _Skip:
         """Open, check, run ``body`` in one transaction, close; never raises."""
         read_only = kind != "write"
@@ -1264,7 +1841,7 @@ class DuckDBStore:
                 # Reached the front of the line just as its time ran out.
                 self._tally.skip(kind, "timed_out")
                 return _SKIPPED
-            result = self._operate(read_only, deadline, body, absent)
+            result = self._operate(read_only, deadline, body, absent, sets_up)
         except _NoFile:
             return absent
         except _Busy:
@@ -1293,7 +1870,12 @@ class DuckDBStore:
         return result
 
     def _operate(
-        self, read_only: bool, deadline: float, body: Callable[[Connection], _T], absent: _T
+        self,
+        read_only: bool,
+        deadline: float,
+        body: Callable[[Connection], _T],
+        absent: _T,
+        sets_up: bool = True,
     ) -> _T:
         """The operation proper; raises ``_NoFile``, ``_Busy``, ``_Unusable`` or what failed."""
         # Read-only opens for everything but writes, from the first operation on. Read-only
@@ -1308,13 +1890,13 @@ class DuckDBStore:
         # into the file (checked while building this module); the next read-write open does.
         # ``Path.exists`` is a ``stat`` by path and opens no descriptor.
         if not self._path.exists():
-            if read_only:
+            if read_only or not sets_up:
                 raise _NoFile
             try:
                 make_private_directories(self._directory)
             except OSError as error:
                 raise _Unusable(f"cannot create {self._directory}: {error}") from error
-        connection = self._open(read_only, deadline)
+        connection = self._open(read_only, deadline, sets_up)
         self._busy_in_a_row[read_only] = 0
         if not read_only:
             # A read-write open means nobody else holds the file: readers may try again too.
@@ -1322,7 +1904,7 @@ class DuckDBStore:
         try:
             connection.execute("BEGIN TRANSACTION")
             try:
-                if self._check_schema(connection, writable=not read_only):
+                if self._check_schema(connection, writable=not read_only, sets_up=sets_up):
                     if not read_only or not self._tightened:
                         # Only now that the file is known to be ours. DuckDB creates it with the
                         # umask's mode and rejects one created empty beforehand, so the mode is
@@ -1351,12 +1933,12 @@ class DuckDBStore:
             connection.close()
         return result
 
-    def _open(self, read_only: bool, deadline: float) -> Connection:
+    def _open(self, read_only: bool, deadline: float, sets_up: bool = True) -> Connection:
         """Open the file, retrying while another process holds it, until ``deadline``.
 
         Raises ``_Busy`` when the deadline passes, ``_Unusable`` for a file that is not a DuckDB
-        database, ``_NoFile`` when a read finds only an empty file, and the DuckDB error for
-        anything else.
+        database, ``_NoFile`` when a read (or a write that ``sets_up`` nothing) finds only an
+        empty file, and the DuckDB error for anything else.
         """
         # The file is never opened by any other means while a connection may be open: DuckDB's
         # lock is a POSIX lock, and closing ANY descriptor of the file in this process drops it
@@ -1384,7 +1966,7 @@ class DuckDBStore:
                     empty_since = now if empty_since is None else empty_since
                     if now - empty_since >= EMPTY_FILE_GRACE:
                         _remove_empty(self._path)
-                        if read_only:
+                        if read_only or not sets_up:
                             raise _NoFile from error
                         empty_since = None
                         continue
@@ -1395,11 +1977,18 @@ class DuckDBStore:
                 raise _Busy
             time.sleep(min(remaining, random.uniform(*RETRY_SLEEP)))
 
-    def _check_schema(self, connection: Connection, *, writable: bool) -> bool:
-        """Make sure the file has this version's tables; ``False`` when a reader finds none."""
+    def _check_schema(self, connection: Connection, *, writable: bool, sets_up: bool) -> bool:
+        """Make sure the file has this version's tables; ``False`` when there are none to use.
+
+        Only a ``writable`` connection of an operation that ``sets_up`` the file creates,
+        upgrades or rebuilds the tables; for any other the file is left as it is and ``False``
+        means "nothing stored".
+        """
         if self._checked:
             # Checked again on every operation, because another process may have rebuilt the
-            # file meanwhile; it is one primary-key lookup.
+            # file meanwhile; it is one primary-key lookup. A 0.2.x process (schema 1) takes this
+            # same branch, or ``_inspect``'s, when this version has upgraded the file under it:
+            # schema 2 is newer than it knows, so it switches its store off and writes nothing.
             version = _version(connection)
             if version == SCHEMA_VERSION:
                 return True
@@ -1409,19 +1998,33 @@ class DuckDBStore:
                     f"{version}); the store is off for this process"
                 )
             self._checked = False
-        state, drop = _inspect(connection, self._path)
-        if state == "current":
+        plan = _inspect(connection, self._path)
+        if plan.state == "current":
             self._checked = True
             return True
-        if not writable:
-            # Empty, or ours but older: a reader finds nothing there; the next write sets it up.
+        if not writable or not sets_up:
+            # Empty, or ours but older: a reader finds nothing there, and so does an operation
+            # that only changes rows already stored (a touch, a deletion). The next write sets it
+            # up; a reader never changes the file.
             return False
-        # Two processes cannot race to create the tables: DuckDB's file lock admits one
-        # read-write process at a time.
-        if state == "rebuild":
+        # Two processes cannot race to create, upgrade or rebuild the tables: DuckDB's file lock
+        # admits one read-write process at a time, and the second then finds the new version.
+        if plan.upgrade is not None:
+            # In this operation's own transaction: if anything fails before the commit, the file
+            # stays exactly as the older version left it, and the next write tries again.
+            for statement in plan.upgrade.statements:
+                connection.execute(statement)
+            connection.execute(
+                "UPDATE main.store_meta SET value = ? WHERE key = 'schema_version'",
+                [str(SCHEMA_VERSION)],
+            )
+            _LOG.info("upgraded the store %s to schema %s", self._path, SCHEMA_VERSION)
+            self._checked = True
+            return True
+        if plan.state == "rebuild":
             # Ours, but an older version: a cache, so rebuilding costs requests, never data. Only
             # the tables that version is known to have are dropped, nothing a person added.
-            for table in drop:
+            for table in plan.drop:
                 connection.execute(f"DROP TABLE IF EXISTS main.{_quoted(table)}")
             _LOG.info("rebuilt the store %s for schema %s", self._path, SCHEMA_VERSION)
         _create_schema(connection)
