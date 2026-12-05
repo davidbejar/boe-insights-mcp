@@ -377,7 +377,7 @@ The order of precedence is: an explicit `BOE_INSIGHTS_STORE` (`on` or `off`), th
 
 ### Gazette days
 
-Besides the catalogue and the amendment data, the store keeps past days of the daily gazette for good: one row per item and a table of days. `get_daily_summary`, `scan_gazette` and `check_saved_searches` look for a day in the response cache, then in the store, then at the BOE, and keep every past day they obtain. The store is filled only as the tools read days; there is no backfill.
+Besides the catalogue and the amendment data, the store keeps past days of the daily gazette for good: one row per item and a table of days. `get_daily_summary`, `scan_gazette` and `check_saved_searches` look for a day in the response cache, then in the store, then at the BOE, and keep the past days they obtain. At most 31 days wait to be written at a time, so one very long scan over days already in the response cache may store only some of them; the rest are stored the next time they are read, and no result changes. The store is filled only as the tools read days; there is no backfill.
 
 **When a day is final.** A past day with an issue is kept once it has been read as a past day. A day without an issue is kept only when it is more than 7 days old, because the BOE can publish late and a recent "no issue" is read again. Today's issue is never kept.
 

@@ -414,7 +414,7 @@ El orden de prioridad es este: primero `BOE_INSIGHTS_STORE` si está definida (`
 
 ### Días del diario oficial
 
-Además del catálogo y de los datos de modificaciones, el almacén guarda para siempre los días pasados del diario oficial: una fila por elemento y una tabla de días. `get_daily_summary`, `scan_gazette` y `check_saved_searches` buscan un día en la caché de respuestas, luego en el almacén y, si no, en el BOE, y conservan cada día pasado que obtienen. El almacén se llena solo a medida que las herramientas leen días; no hay relleno previo.
+Además del catálogo y de los datos de modificaciones, el almacén guarda para siempre los días pasados del diario oficial: una fila por elemento y una tabla de días. `get_daily_summary`, `scan_gazette` y `check_saved_searches` buscan un día en la caché de respuestas, luego en el almacén y, si no, en el BOE, y conservan los días pasados que obtienen. Como mucho 31 días esperan a la vez para escribirse, así que un único escaneo muy largo sobre días que ya están en la caché de respuestas puede guardar solo una parte; el resto se guarda la próxima vez que se lean, y ningún resultado cambia. El almacén se llena solo a medida que las herramientas leen días; no hay relleno previo.
 
 **Cuándo un día es definitivo.** Un día pasado con número se guarda una vez leído como día pasado. Un día sin número se guarda solo cuando tiene más de 7 días, porque el BOE puede publicar tarde y un "sin número" reciente se vuelve a leer. El número de hoy no se guarda nunca.
 
