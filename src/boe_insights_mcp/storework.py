@@ -16,10 +16,14 @@ made never changes a result.
 What is read: :class:`AnalysisLookup` is one call's way to a law's ``/analisis``, for
 ``trends.most_amended_laws`` and ``amendment_chains.explore_amendment_chain``: the client's HTTP
 cache first, then the store (only under the law's current stamp in the call's catalogue), then
-the BOE.
+the BOE. :class:`GazetteLookup` is one call's way to a day of the gazette, for the three tools
+that read days (``gazette.daily_summary``, ``gazette.scan_gazette`` and
+``saved_searches.check_saved_searches``), in the same order; it keeps every past day it obtains
+(issued, or settled as having none), moves the last-read stamp of the stored days it reads, and
+carries the forced re-read of one day.
 
 Layering: ``server`` creates the holder (``store.create_store``) and wires it to the catalogue
-store and to the two use cases; the lookup calls ``client`` for what the store does not hold.
+store and to the use cases; the lookups call ``client`` for what the store does not hold.
 """
 
 from __future__ import annotations
@@ -28,17 +32,25 @@ import asyncio
 import logging
 import time
 from collections import OrderedDict
-from collections.abc import Awaitable, Callable, Iterable
+from collections.abc import Awaitable, Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass
-from datetime import datetime
-from typing import Protocol, runtime_checkable
+from datetime import date, datetime
+from typing import Protocol, TypeVar, runtime_checkable
 
+from boe_insights_mcp import store as stores
 from boe_insights_mcp.catalogue import Catalogue
-from boe_insights_mcp.client import FetchedAnalysis
-from boe_insights_mcp.models import LawAnalysis
-from boe_insights_mcp.store import NullStore, Store
+from boe_insights_mcp.client import (
+    FIRST_SUMMARY_DAY,
+    FetchedAnalysis,
+    SummaryReread,
+    absence_is_settled,
+)
+from boe_insights_mcp.clock import madrid_today
+from boe_insights_mcp.models import DailySummary, LawAnalysis
+from boe_insights_mcp.store import GazetteDayEntry, NullStore, Store, StoredGazetteDay
 
 __all__ = [
+    "GAZETTE_READ_LIMIT",
     "MAX_PENDING_WRITES",
     "MEMO_MAX_REFERENCES",
     "MEMO_TTL",
@@ -46,9 +58,15 @@ __all__ = [
     "STORE_READ_CHUNK",
     "AnalysisLookup",
     "AnalysisSource",
+    "GazetteLookup",
     "NumberedAnalysisSource",
+    "RereadDay",
+    "RereadingSummarySource",
     "StoreHolder",
+    "SummarySource",
 ]
+
+_T = TypeVar("_T")
 
 _LOG = logging.getLogger(__name__)
 
@@ -81,6 +99,16 @@ the part a repeated call meets first (see :meth:`StoreHolder.remember`).
 MEMO_TTL = 6 * 3600.0
 """Seconds a memo entry is used; the same lifetime as an analysis in the HTTP cache
 (``client.ANALYSIS_TTL``), which the memo stands in for after a store read."""
+
+GAZETTE_READ_LIMIT = 1.0
+"""Seconds one gazette operation of the store may take before the call stops using the store.
+
+The store bounds its own wait (``store.READ_MAX_WAIT``, 0.5 s) but gives an operation that has
+started ``store.STUCK_MARGIN`` more before taking it to be hung: 5.5 s in all. A month of days
+reads in about 50 ms (``store.GAZETTE_READ_CHUNK``) and a day from the BOE costs 1 to 2 s
+(api-notes, fourth probe), so a second covers every wait worth having and caps what a hung file
+system costs one call.
+"""
 
 SHUTDOWN_GRACE = 2.0
 """Seconds the server waits at shutdown for queued writes before abandoning the rest.
@@ -126,6 +154,10 @@ class StoreHolder:
         # Laws whose analysis the store has confirmed under a stamp, in the order they came in.
         self._memo: OrderedDict[str, _Memo] = OrderedDict()
         self._memo_weight = 0
+        # Gazette days whose last-read stamp this process has queued to move (or written) on
+        # ``_read_on``, a Madrid day: see :meth:`read_today`.
+        self._read_on: date | None = None
+        self._read_days: set[date] = set()
 
     @property
     def current(self) -> Store:
@@ -140,6 +172,9 @@ class StoreHolder:
         self._current = store
         self._memo.clear()
         self._memo_weight = 0
+        # The stamps were queued for the previous store; the new one keeps its own.
+        self._read_on = None
+        self._read_days = set()
 
     def remembered(self, law_id: str, stamp: datetime) -> LawAnalysis | None:
         """The analysis the store confirmed for ``law_id`` under exactly ``stamp``, if remembered.
@@ -227,6 +262,59 @@ class StoreHolder:
             f"analysis of {law_id}",
             lambda store: store.write_analysis(law_id, stamp, analysis, fetched_at=fetched_at),
         )
+
+    def write_gazette_day_later(
+        self,
+        day: date,
+        summary: DailySummary | None,
+        *,
+        fetched_at: datetime,
+        today: date,
+        keep_issue: bool = False,
+    ) -> None:
+        """Queue ``day`` to be stored with ``summary`` (``None``: no issue); never blocks.
+
+        The caller vouches that the day is final enough to keep (see :class:`GazetteLookup`).
+        ``today`` is the caller's Madrid day: the write starts the day's last-read stamp at
+        ``fetched_at``, so the day counts as read today (:meth:`read_today`).
+        """
+        self._mark_read([day], today)
+        self._enqueue(
+            f"gazette day {day.isoformat()}",
+            lambda store: store.write_gazette_day(
+                day, summary, fetched_at=fetched_at, keep_issue=keep_issue
+            ),
+        )
+
+    def touch_gazette_days_later(
+        self, days: Collection[date], read_at: datetime, *, today: date
+    ) -> None:
+        """Queue one move of the last-read stamp of the stored ``days`` to ``read_at``.
+
+        Never blocks; nothing is queued for no days. ``today`` is the caller's Madrid day.
+        """
+        wanted = sorted(set(days))
+        if not wanted:
+            return
+        self._mark_read(wanted, today)
+        self._enqueue(
+            f"last-read stamp of {len(wanted)} gazette days",
+            lambda store: store.touch_gazette_days(wanted, read_at),
+        )
+
+    def read_today(self, day: date, today: date) -> bool:
+        """Whether this process has already queued ``day``'s stamp (or its write) on ``today``."""
+        # Why a memo: a call learns a day's stamp from the store, but its touch lands later, in
+        # the background. Without this, every call made before the first touch lands would find
+        # the old stamp and queue a touch of its own, and the "at most once a day" would not hold.
+        return self._read_on == today and day in self._read_days
+
+    def _mark_read(self, days: Iterable[date], today: date) -> None:
+        """Remember ``days`` as stamped on ``today``; a new day forgets the previous one's."""
+        if self._read_on != today:
+            self._read_on = today
+            self._read_days = set()
+        self._read_days.update(days)
 
     async def flush(self) -> None:
         """Wait until every queued write has run (tests; the server uses :meth:`aclose`)."""
@@ -474,3 +562,310 @@ class AnalysisLookup:
                 law_id, stamp, fetched.analysis, fetched_at=self._fetched_at
             )
         return fetched.analysis
+
+
+class SummarySource(Protocol):
+    """The client methods a gazette lookup reads with; ``BoeClient`` satisfies it (tests use fakes).
+
+    The same two as ``gazette.SummaryClient``, named here so that this module does not import
+    ``gazette`` (which imports this one).
+    """
+
+    async def get_daily_summary(self, day: date, *, today: date) -> DailySummary | None:
+        """The summary of one day, or ``None`` when there was no issue."""
+        ...
+
+    async def has_cached_summary(self, day: date, *, today: date) -> bool:
+        """Whether the day's summary (or remembered absence) is in the HTTP cache."""
+        ...
+
+
+@runtime_checkable
+class RereadingSummarySource(Protocol):
+    """Optional client capability: the forced re-read of one day (``BoeClient`` has it)."""
+
+    async def reread_daily_summary(self, day: date, *, today: date) -> SummaryReread:
+        """Ask the BOE again whatever the cache holds; a 404 writes nothing."""
+        ...
+
+    async def remember_no_summary(self, day: date, *, today: date) -> None:
+        """Remember a 404 for the day as a normal read would."""
+        ...
+
+
+@dataclass(frozen=True)
+class RereadDay:
+    """What :meth:`GazetteLookup.reread` shows for the day."""
+
+    summary: DailySummary | None
+    kept: bool
+    """True when the BOE answered 404 and an issue read earlier is shown instead."""
+
+
+class GazetteLookup:
+    """One tool call's way to the days of the gazette: the HTTP cache, then the store, the BOE.
+
+    It stands in for the client (``get_daily_summary`` and ``has_cached_summary``), so the use
+    cases read days through it as they read them through the client. ``today`` is the call's
+    Madrid day and ``fetched_at`` the time the call began; the store is the one active when it
+    was built. Without a holder, or with a store that is off, it only passes the calls through.
+
+    What it keeps: every past day it obtains, from the BOE or from the HTTP cache, that the store
+    does not hold yet; a day with an issue at once (a summary read as a past day is final:
+    ``client`` never reuses one read while the day was today), a day without one only once more
+    than a week old (``client.absence_is_settled``, the line the HTTP cache draws). Today is
+    never stored, and stored days are never checked again by themselves.
+
+    Call :meth:`prepare` with the days the call may read, in the order it reads them (one
+    presence check), and :meth:`finish` when it is over, in a ``finally``: that queues the one
+    move of the last-read stamps the call earned. Nothing here raises for the store or waits
+    long for it; a store that fails or hangs is left alone for the rest of the call.
+    """
+
+    def __init__(
+        self,
+        client: SummarySource,
+        holder: StoreHolder | None,
+        *,
+        today: date,
+        fetched_at: datetime,
+    ) -> None:
+        """Prepare the lookup; nothing is read until :meth:`prepare` or the first day."""
+        self._client = client
+        self._holder = holder
+        self._store: Store = holder.current if holder is not None else NullStore()
+        self._today = today
+        # What ``fetched_at`` means in the store: the start of the call that stored the day, no
+        # later than any request the call makes. For a day copied from the HTTP cache it is when
+        # the copy entered the store, not when the BOE sent it: ``cache.Cache`` keeps bodies only,
+        # with no time, and that request was up to ``client.SUMMARY_PAST_TTL`` earlier. A past
+        # day's summary is final, so the age of the copy says nothing about its content; and the
+        # stamp is also the first last-read stamp, which must not make a day just read look old.
+        self._fetched_at = fetched_at
+        self._reads = self._store.active and holder is not None
+        self._asked: set[date] = set()
+        self._entries: dict[date, GazetteDayEntry] = {}
+        # The stored days in the order the call reads them, and each one's place in it.
+        self._order: list[date] = []
+        self._place: dict[date, int] = {}
+        # The items of one chunk of stored days at most (see ``_stored``), and the stored days a
+        # read was already tried for, found or not.
+        self._chunk: dict[date, StoredGazetteDay] = {}
+        self._tried: set[date] = set()
+        # ``has_cached_summary``'s answer for a day, kept until ``get_daily_summary`` asks it.
+        self._cached: dict[date, bool] = {}
+        self._due: set[date] = set()
+
+    @property
+    def reads(self) -> bool:
+        """Whether this call still uses the store (it is on and has not failed or hung)."""
+        return self._reads
+
+    @property
+    def held_days(self) -> int:
+        """How many stored days' items the lookup holds right now (one chunk at most)."""
+        return len(self._chunk)
+
+    async def prepare(self, days: Sequence[date]) -> None:
+        """Find out, in one presence check, which of ``days`` the store holds.
+
+        ``days`` are in the order the call will read them. Today and days outside the archive
+        are left out: they are never stored. Days asked about before are not asked again.
+        """
+        if not self._reads:
+            return
+        wanted = [
+            day
+            for day in dict.fromkeys(days)
+            if FIRST_SUMMARY_DAY <= day < self._today and day not in self._asked
+        ]
+        if not wanted:
+            return
+        self._asked.update(wanted)
+        found = await self._bounded(self._store.stored_gazette_days(wanted), "presence check")
+        if not found:
+            return
+        self._entries.update(found)
+        for day in wanted:
+            if day in found:
+                self._place[day] = len(self._order)
+                self._order.append(day)
+
+    async def has_cached_summary(self, day: date, *, today: date) -> bool:
+        """Whether the day costs no request: the HTTP cache has it, or the store gave it.
+
+        For a stored day this reads its chunk, so that a day called free is really in hand: a
+        day whose items cannot be read would cost a request after all, and is not free.
+        """
+        cached = await self._client.has_cached_summary(day, today=today)
+        if not self._keeps(day):
+            return cached
+        self._cached[day] = cached
+        if cached:
+            return True
+        await self._ensure_prepared(day)
+        return await self._stored(day) is not None
+
+    async def get_daily_summary(self, day: date, *, today: date) -> DailySummary | None:
+        """The day's summary, or ``None`` without an issue: cache, store, BOE, in that order.
+
+        Raises what the client raises (``ValueError`` for a day out of range, ``BoeError``).
+        """
+        if not self._keeps(day):
+            return await self._client.get_daily_summary(day, today=today)
+        cached = self._cached.pop(day, None)
+        if cached is None:
+            cached = await self._client.has_cached_summary(day, today=today)
+        await self._ensure_prepared(day)
+        entry = self._entries.get(day)
+        if cached:
+            found = await self._client.get_daily_summary(day, today=today)
+            if found is None and entry is not None and entry.has_issue:
+                # The one departure from "cache first": a remembered 404 against a stored issue.
+                # A 404 cannot be told from a temporary failure (api-notes, fourth probe) and an
+                # issue read as a past day is final, so the issue wins over the marker.
+                stored = await self._stored(day)
+                if stored is not None and stored.summary is not None:
+                    self._note_read(day, entry)
+                    return stored.summary
+            self._keep(day, found, entry)
+            return found
+        stored = await self._stored(day)
+        if stored is not None and entry is not None:
+            self._note_read(day, entry)
+            return stored.summary
+        found = await self._client.get_daily_summary(day, today=today)
+        self._keep(day, found, entry)
+        return found
+
+    async def reread(self, day: date) -> RereadDay:
+        """Read ``day`` again from the BOE, skipping the HTTP cache and the store: one request.
+
+        A summary replaces the cached and the stored copy (today's is never stored). A 404 never
+        erases an issue held in either: that issue is shown, with ``kept`` set, and a past day the
+        store lacked gets it. A 404 for a day held as issued nowhere is treated as a normal read's.
+        Raises ``TypeError`` for a client without the forced path, and what the client raises,
+        leaving everything as it was.
+        """
+        client = self._client
+        if not isinstance(client, RereadingSummarySource):
+            raise TypeError("this client cannot read a day again")
+        reread = await client.reread_daily_summary(day, today=self._today)
+        keeps = self._keeps(day)
+        if reread.summary is not None:
+            if keeps:
+                self._write(day, reread.summary)
+            return RereadDay(reread.summary, kept=False)
+        # Read only now, after the answer: a summary needs no look at the store, and a request
+        # that fails leaves everything as it was without one.
+        stored: StoredGazetteDay | None = None
+        if keeps:
+            found = await self._bounded(self._store.read_gazette_days([day]), "read")
+            stored = (found or {}).get(day)
+        held = reread.held if reread.held is not None else (stored.summary if stored else None)
+        if held is not None:
+            if keeps and (stored is None or stored.summary is None):
+                self._write(day, held)
+            elif stored is not None:
+                self._note_read(day, stored)
+            return RereadDay(held, kept=True)
+        # Held as issued nowhere that could be seen: the 404 counts as a normal read's. If the
+        # store hid an issue (busy just now), ``keep_issue`` lets the write itself keep it.
+        await client.remember_no_summary(day, today=self._today)
+        if keeps and absence_is_settled(day, self._today):
+            self._write(day, None, keep_issue=True)
+        return RereadDay(None, kept=False)
+
+    def finish(self) -> None:
+        """Queue the one move of the last-read stamps this call earned, and drop what it holds.
+
+        Synchronous and never blocking, so a ``finally`` can call it when the call is cancelled.
+        """
+        if self._due and self._holder is not None:
+            self._holder.touch_gazette_days_later(self._due, self._fetched_at, today=self._today)
+        self._due = set()
+        self._chunk = {}
+        self._cached = {}
+
+    def _keeps(self, day: date) -> bool:
+        """Whether the store is used for ``day``: on for this call and a past day of the archive."""
+        return self._reads and FIRST_SUMMARY_DAY <= day < self._today
+
+    async def _ensure_prepared(self, day: date) -> None:
+        """Run the presence check for ``day`` alone when the caller did not prepare it."""
+        if day not in self._asked:
+            await self.prepare([day])
+
+    async def _stored(self, day: date) -> StoredGazetteDay | None:
+        """The stored copy of ``day``, reading its chunk when the lookup does not hold it.
+
+        A chunk is the next ``store.GAZETTE_READ_CHUNK`` stored days in the call's reading order,
+        from ``day`` on, in one operation; the previous chunk is dropped first, so a long read
+        never holds more than a month of items. A day whose read failed is not tried again.
+        """
+        if day in self._chunk:
+            return self._chunk[day]
+        if day not in self._place or day in self._tried or not self._reads:
+            return None
+        # Read at call time, not bound at import, so tests can shrink it.
+        size = stores.GAZETTE_READ_CHUNK
+        part = [each for each in self._order[self._place[day] :] if each not in self._tried][:size]
+        self._tried.update(part)
+        self._chunk = {}
+        found = await self._bounded(self._store.read_gazette_days(part), "read")
+        if found:
+            self._chunk = {each: found[each] for each in part if each in found}
+        return self._chunk.get(day)
+
+    def _keep(self, day: date, found: DailySummary | None, entry: GazetteDayEntry | None) -> None:
+        """Queue ``day`` for the store if it is new to it and final, or note it as read."""
+        if found is not None:
+            if entry is None or not entry.has_issue:
+                # New to the store, or stored as "no issue" and now read with one.
+                self._write(day, found)
+            else:
+                self._note_read(day, entry)
+        elif absence_is_settled(day, self._today):
+            if entry is None:
+                # ``keep_issue``: the presence check may have missed an issue (a busy file), or
+                # another call or process may store one before this write runs.
+                self._write(day, None, keep_issue=True)
+            else:
+                self._note_read(day, entry)
+        # A "no issue" of the last week is not kept: it may be a late publication or a failure,
+        # and the HTTP cache already remembers it for a day only.
+
+    def _write(self, day: date, summary: DailySummary | None, *, keep_issue: bool = False) -> None:
+        """Queue the store write of ``day`` at once, so that a cancelled call keeps it."""
+        if self._holder is not None:
+            self._holder.write_gazette_day_later(
+                day, summary, fetched_at=self._fetched_at, today=self._today, keep_issue=keep_issue
+            )
+
+    def _note_read(self, day: date, stored: GazetteDayEntry | StoredGazetteDay) -> None:
+        """Count ``day`` for the call's touch, unless its stamp is already of today."""
+        # At most once per calendar day (Madrid, the calendar of ``today``): a day whose stamp
+        # is today's, or whose touch this process already queued today, is left alone.
+        if madrid_today(stored.last_read_at) >= self._today:
+            return
+        if self._holder is not None and self._holder.read_today(day, self._today):
+            return
+        self._due.add(day)
+
+    async def _bounded(self, operation: Awaitable[_T], what: str) -> _T | None:
+        """Await one store operation for at most ``GAZETTE_READ_LIMIT`` seconds.
+
+        ``None`` when it timed out or raised; the store is then left alone for the rest of the
+        call (a store that hangs once would hang again, and the call must not pay twice).
+        """
+        try:
+            # Cancelling the operation at the limit is safe: the store withdraws it, or lets it
+            # finish on its own thread (see ``AnalysisLookup.look_up``).
+            return await asyncio.wait_for(operation, GAZETTE_READ_LIMIT)
+        except TimeoutError:
+            _LOG.info("store gazette %s cut short; reading without the store", what)
+        except Exception:
+            # ``Store`` promises never to raise; one that does is read as holding nothing.
+            _LOG.warning("store gazette %s failed; reading without the store", what, exc_info=True)
+        self._reads = False
+        return None

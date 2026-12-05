@@ -109,6 +109,7 @@ _INVALID_QUERY_ADVICE = {
     "most_amended_laws": "Simplify the text filter or check subject_code, then try again.",
     # The gazette tools send the BOE nothing but a date, which the arguments already constrain.
     "get_daily_summary": "Check the date, then try again.",
+    "recheck_gazette_day": "Check the date, then try again.",
     "scan_gazette": "Check the dates, then try again.",
     "verify_citation": "Check the law references, the article wordings and the ISO dates, then "
     "try again.",

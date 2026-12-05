@@ -11,7 +11,7 @@ never replaced by one with an older stamp. The gazette days (``gazette_days`` an
 had no issue, each with when it was fetched and when a tool last read it. They are kept for good:
 nothing evicts them, but they can be deleted by that last-read stamp. Whether a day is final
 enough to store is the caller's decision, not this module's; a day written again replaces the
-stored one.
+stored one, unless the caller asks a "no issue" to keep a stored issue (``keep_issue``).
 
 It sits beside the HTTP cache (``cache``) and the saved-searches file (``searchstore``) and
 replaces neither. It is a cache: losing it costs requests, never data. Everything about it is
@@ -24,7 +24,8 @@ pure on/off rule and :func:`create_store` the factory the ``server`` lifespan ca
 ``settings`` (and ``storechoice.StoreSwitch`` when the store is switched on at run time).
 ``duckdb`` is an optional extra, so it is imported lazily and only here. The server uses the store
 through ``storework``: the catalogue table is filled after each download, and
-``most_amended_laws`` and ``explore_amendment_chain`` read and fill the analyses. Every DuckDB
+``most_amended_laws`` and ``explore_amendment_chain`` read and fill the analyses, and the
+gazette tools read and fill the gazette days (``storework.GazetteLookup``). Every DuckDB
 access of the process must go through this module (see ``_Lane``), including any SQL run over the
 tables later.
 
@@ -386,15 +387,22 @@ class Store(Protocol):
         ...
 
     async def write_gazette_day(
-        self, day: date, summary: DailySummary | None, *, fetched_at: datetime
+        self,
+        day: date,
+        summary: DailySummary | None,
+        *,
+        fetched_at: datetime,
+        keep_issue: bool = False,
     ) -> bool:
         """Store ``day`` with ``summary`` (``None``: no issue), replacing whatever was stored.
 
         All or nothing, in one transaction. The last-read stamp starts at ``fetched_at``. A
         summary of another day than ``day``, or one without an issue (store "no issue" as
-        ``None``), stores nothing (counted as failed). Returns whether
-        it was stored; ``False`` for a write that had already started when its caller stopped
-        waiting does not exclude that it still lands afterwards (whole, never half).
+        ``None``), stores nothing (counted as failed). With ``keep_issue``, "no issue" does not
+        replace a day stored with an issue: nothing is written, and that is not a failure.
+        Returns whether it was stored; ``False`` for a write that had already started when its
+        caller stopped waiting does not exclude that it still lands afterwards (whole, never
+        half).
         """
         ...
 
@@ -555,7 +563,12 @@ class NullStore:
         return {}
 
     async def write_gazette_day(
-        self, day: date, summary: DailySummary | None, *, fetched_at: datetime
+        self,
+        day: date,
+        summary: DailySummary | None,
+        *,
+        fetched_at: datetime,
+        keep_issue: bool = False,
     ) -> bool:
         """Store nothing; ``False``."""
         return False
@@ -1031,9 +1044,28 @@ _NOTHING_COUNTED = _Counts()
 
 
 def _write_gazette_day(
-    connection: Connection, day: date, row: list[object], columns: list[list[object]]
-) -> None:
-    """Replace whatever is stored for ``day`` by ``row`` and its item ``columns``."""
+    connection: Connection,
+    day: date,
+    row: list[object],
+    columns: list[list[object]],
+    keep_issue: bool,
+) -> bool:
+    """Replace whatever is stored for ``day`` by ``row`` and its item ``columns``.
+
+    Returns whether it was written: with ``keep_issue``, a day without an issue does not replace
+    one stored with an issue.
+    """
+    if keep_issue and not row[1]:
+        # A 404 cannot be told from a temporary failure (api-notes, fourth probe), and the
+        # caller's own look at the store may have found nothing only because the file was busy.
+        # Checked in the write's own transaction, which holds the file's only write lock, so no
+        # issue another call or process stored can slip in between (as in ``_write_analysis``).
+        connection.execute(
+            "SELECT count(*) FROM main.gazette_days WHERE day = ? AND has_issue", [day]
+        )
+        (issued,) = connection.fetchone()
+        if issued:
+            return False
     # Items first, then the day row, then both back in: all in the operation's one transaction, so
     # a reader elsewhere sees the old day or the new one, never a day without its items.
     connection.execute("DELETE FROM main.gazette_items WHERE day = ?", [day])
@@ -1041,6 +1073,7 @@ def _write_gazette_day(
     connection.execute(_INSERT_DAY, row)
     if columns:
         connection.execute(_INSERT_ITEMS, [day, *columns])
+    return True
 
 
 def _read_gazette_days(connection: Connection, days: list[date]) -> dict[date, StoredGazetteDay]:
@@ -1668,7 +1701,12 @@ class DuckDBStore:
         return {} if result is _SKIPPED else result
 
     async def write_gazette_day(
-        self, day: date, summary: DailySummary | None, *, fetched_at: datetime
+        self,
+        day: date,
+        summary: DailySummary | None,
+        *,
+        fetched_at: datetime,
+        keep_issue: bool = False,
     ) -> bool:
         """Store ``day``, replacing what was stored for it; see :class:`Store`."""
         if self._off is not None:
@@ -1692,10 +1730,12 @@ class DuckDBStore:
         row, columns = _day_row(day, summary, fetched_at)
         result = await self._run(
             "write",
-            lambda connection: _write_gazette_day(connection, day, row, columns),
-            absent=None,
+            lambda connection: _write_gazette_day(connection, day, row, columns, keep_issue),
+            absent=False,
         )
-        return result is not _SKIPPED
+        # ``False`` from the body is an issue kept by ``keep_issue``: not written, and not a
+        # failure (nothing is counted as skipped).
+        return result is True
 
     async def touch_gazette_days(self, days: Collection[date], read_at: datetime) -> bool:
         """Move the last-read stamp of the stored ``days`` forward; see :class:`Store`."""

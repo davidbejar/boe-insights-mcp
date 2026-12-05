@@ -8,10 +8,10 @@ Two wire formats share one request path: the JSON endpoints and the XML-only blo
 (api-notes 6).
 
 Public names: ``BoeClient`` (the endpoint methods), the ``*_TTL`` cache lifetimes,
-``ClientStats`` and ``FetchedAnalysis``. Layering: ``legislation`` calls this module; this module
-composes ``cache`` (raw bodies), ``ratelimit`` (spacing and concurrency) and ``httpx``, and parses
-into the ``models`` types. Response quirks that explain the code here are written up in
-``docs/api-notes.md`` (cited below as "api-notes").
+``ClientStats``, ``FetchedAnalysis`` and ``SummaryReread``. Layering: ``legislation`` calls this
+module; this module composes ``cache`` (raw bodies), ``ratelimit`` (spacing and concurrency)
+and ``httpx``, and parses into the ``models`` types. Response quirks that explain the code here
+are written up in ``docs/api-notes.md`` (cited below as "api-notes").
 """
 
 from __future__ import annotations
@@ -79,6 +79,7 @@ __all__ = [
     "BoeClient",
     "ClientStats",
     "FetchedAnalysis",
+    "SummaryReread",
     "absence_is_settled",
 ]
 
@@ -220,6 +221,16 @@ class FetchedAnalysis:
             return False
         text = self.age.strip()
         return not (text.isdigit() and int(text) == 0)
+
+
+@dataclass(frozen=True)
+class SummaryReread:
+    """What a forced re-read of a day found (see ``BoeClient.reread_daily_summary``)."""
+
+    summary: DailySummary | None
+    """What the BOE answered now: the day's summary, or ``None`` for a 404."""
+    held: DailySummary | None = None
+    """After a 404 only: the issue the cache held for the day, which was left in place."""
 
 
 @dataclass(frozen=True)
@@ -611,11 +622,7 @@ class BoeClient:
         ``ValueError`` before any request when ``day`` is before ``FIRST_SUMMARY_DAY`` or after
         ``today``; other errors are the usual ``BoeError`` subclasses.
         """
-        if day < FIRST_SUMMARY_DAY or day > today:
-            raise ValueError(
-                f"date must be between {FIRST_SUMMARY_DAY.isoformat()} and "
-                f"{today.isoformat()}, got {day.isoformat()}"
-            )
+        self._check_summary_day(day, today)
         # Why ``today`` is a parameter: the client never reads the clock (the use cases own it,
         # which is how tests fix time), and the cache lifetime below depends on the answer.
         path = f"boe/sumario/{day:%Y%m%d}"
@@ -630,30 +637,93 @@ class BoeClient:
         # Why a provisional key for today: a copy read at 23:30 would otherwise still be cached at
         # 00:15, when the day is past, and be taken as the final one, losing whatever the BOE
         # added in between (api-notes, summaries). A past day never sees a provisional entry.
-        final = day < today
         try:
             return await self._resolve(
                 cached,
                 key,
                 f"{self._base_url}{path}",
                 None,
-                SUMMARY_PAST_TTL if final else SUMMARY_TODAY_TTL,
+                SUMMARY_PAST_TTL if day < today else SUMMARY_TODAY_TTL,
                 lambda body: parse_summary(body, day),
                 _XML,
             )
         except BoeNotFoundError:
-            # Sunday, holiday and future date all answer 404 and cannot be told apart (api-notes,
-            # fourth probe). Only a past day's absence is remembered, for a day when the day is
-            # recent and for a month once it is settled.
-            if final:
-                await self._cache.set(
-                    key,
-                    _NO_SUMMARY,
-                    SUMMARY_PAST_TTL
-                    if absence_is_settled(day, today)
-                    else SUMMARY_RECENT_ABSENCE_TTL,
-                )
+            await self._remember_absence(key, day, today)
             return None
+
+    async def reread_daily_summary(self, day: date, *, today: date) -> SummaryReread:
+        """Ask the BOE for ``day``'s summary again, whatever the cache holds: one fetch.
+
+        A summary that comes back replaces the cache entry, under the same key and lifetime as
+        :meth:`get_daily_summary` would use (today's provisional hour included). A 404 writes
+        nothing: the issue the cache held, if any, stays and is handed back as ``held``, and
+        whether to remember the absence is the caller's decision (:meth:`remember_no_summary`).
+        Raises ``ValueError`` before any request for a day out of range, and the usual
+        ``BoeError`` subclasses otherwise, leaving the cache as it was.
+        """
+        # Why the caller decides about the absence: it may hold the day as issued somewhere the
+        # client cannot see (the optional store). Remembering "no issue" here would then put a
+        # marker in front of that issue, and a 404 cannot be told from a temporary failure
+        # (api-notes, fourth probe), so nothing read as issued is ever overwritten by one.
+        self._check_summary_day(day, today)
+        key = self._summary_key(day, today)
+
+        def build(body: bytes) -> DailySummary:
+            """``day``'s summary from a body (raises ``ValueError`` when it is not one)."""
+            return parse_summary(body, day)
+
+        try:
+            # Shared with a fetch of the same key already in flight: that one is a request to
+            # the BOE made now too, so joining it spends no second request on the same answer.
+            # ``_fetch`` caches the body only after it parsed, so a failure leaves the entry.
+            body, _ = await self._fetch_shared(
+                key,
+                f"{self._base_url}boe/sumario/{day:%Y%m%d}",
+                None,
+                SUMMARY_PAST_TTL if day < today else SUMMARY_TODAY_TTL,
+                build,
+                _XML,
+            )
+        except BoeNotFoundError:
+            cached = await self._cache.get(key)
+            held: DailySummary | None = None
+            if cached is not None and cached != _NO_SUMMARY:
+                try:
+                    held = _parse(cached, build)
+                except BoeResponseError:
+                    held = None  # an unreadable entry holds nothing worth keeping
+            return SummaryReread(None, held=held)
+        return SummaryReread(_parse(body, build))
+
+    async def remember_no_summary(self, day: date, *, today: date) -> None:
+        """Remember that the BOE answered 404 for ``day``, as :meth:`get_daily_summary` does.
+
+        Today's absence is never remembered; a past day's is, for a day while the day is
+        recent and for ``SUMMARY_PAST_TTL`` once it is settled. Sends no request.
+        """
+        self._check_summary_day(day, today)
+        await self._remember_absence(self._summary_key(day, today), day, today)
+
+    async def _remember_absence(self, key: str, day: date, today: date) -> None:
+        """Cache the "no issue" marker under ``key`` when ``day`` is past (see the TTLs)."""
+        # Sunday, holiday and future date all answer 404 and cannot be told apart (api-notes,
+        # fourth probe). Only a past day's absence is remembered, for a day when the day is
+        # recent and for a month once it is settled.
+        if day < today:
+            await self._cache.set(
+                key,
+                _NO_SUMMARY,
+                SUMMARY_PAST_TTL if absence_is_settled(day, today) else SUMMARY_RECENT_ABSENCE_TTL,
+            )
+
+    @staticmethod
+    def _check_summary_day(day: date, today: date) -> None:
+        """Raise ``ValueError`` for a day before ``FIRST_SUMMARY_DAY`` or after ``today``."""
+        if day < FIRST_SUMMARY_DAY or day > today:
+            raise ValueError(
+                f"date must be between {FIRST_SUMMARY_DAY.isoformat()} and "
+                f"{today.isoformat()}, got {day.isoformat()}"
+            )
 
     async def has_cached_summary(self, day: date, *, today: date) -> bool:
         """Whether ``get_daily_summary(day, today=today)`` would be served from the cache.

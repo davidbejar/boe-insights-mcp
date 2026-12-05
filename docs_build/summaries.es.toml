@@ -70,11 +70,15 @@ source_hash = "a022b1117afb"
 
 [tools.get_daily_summary]
 summary = "Devuelve todo lo que el BOE publicó un día (disposiciones, nombramientos, subvenciones y anuncios) por sección y departamento. Abarca todo el diario oficial desde el 1 de septiembre de 1960, no solo la legislación consolidada; sin fecha, da el último número."
-source_hash = "9ff8f2cfd7cf"
+source_hash = "b07bc8b223df"
 
 [tools.scan_gazette]
 summary = "Busca, en un intervalo de hasta 31 días, las publicaciones del BOE cuyo título contenga las palabras indicadas (palabras completas; el singular y el plural coinciden) o que pertenezcan a una sección o departamento. Solo compara títulos; si el resultado no está completo, hay que repetir la llamada."
 source_hash = "6b3f3ce8a897"
+
+[tools.recheck_gazette_day]
+summary = "Vuelve a leer del BOE el sumario de un día en lugar de una copia guardada. Cuesta una petición al BOE, así que solo conviene cuando el usuario duda de un día guardado."
+source_hash = "06dd6a6acedc"
 
 [tools.verify_citation]
 summary = "Comprueba citas de normas españolas con el texto consolidado: si existen la norma y el artículo, en qué estado estaban en una fecha y si las palabras citadas coinciden con el texto vigente o con una versión anterior. Compara palabras, no significado, y no se pronuncia sobre la corrección jurídica."

@@ -132,7 +132,8 @@ _INSTRUCTIONS_HEAD = (
     "table of contents with each article's block_id. legislation_over_time, top_departments, "
     "compare_topics, explain_spike, most_amended_laws and explore_amendment_chain download the "
     "collection on first use (about 30 seconds). Repeat most_amended_laws, "
-    "explore_amendment_chain and scan_gazette while complete is false. "
+    "explore_amendment_chain and scan_gazette while complete is false. recheck_gazette_day "
+    "re-reads one day from the BOE when the user doubts a stored copy. "
 )
 # The one sentence about saved searches, kept apart so the instructions of a server without
 # saved searches are the same text minus exactly this.
@@ -993,13 +994,21 @@ async def get_daily_summary(
     limit: Annotated[
         int, Field(ge=1, le=gazette.MAX_LIMIT, description="Items per page.")
     ] = gazette.DEFAULT_LIMIT,
+    refresh: Annotated[
+        bool,
+        Field(
+            description="Read the day again from the BOE instead of a stored copy (one BOE "
+            "request); only when the user doubts it."
+        ),
+    ] = False,
 ) -> DailySummaryResult:
     """Everything the BOE published on one day: dispositions, appointments, grants and
     announcements, by section and department. Covers the whole gazette since 1960-09-01, not just
     consolidated laws. Without a date it gives the latest issue.
     """
     # The parameter is called ``date`` because that is the name the model sees; the use case
-    # calls it ``day`` so that it does not hide the ``date`` type.
+    # calls it ``day`` so that it does not hide the ``date`` type. ``refresh`` does what
+    # ``recheck_gazette_day`` does, for a model that already has this tool's arguments in hand.
     return await _guard(
         gazette.daily_summary(
             _client(ctx),
@@ -1009,8 +1018,27 @@ async def get_daily_summary(
             words=words,
             offset=offset,
             limit=limit,
+            refresh=refresh,
+            data_store=_data_store(ctx),
         ),
         "get_daily_summary",
+    )
+
+
+async def recheck_gazette_day(
+    ctx: Context,
+    date: Annotated[date, Field(description="Day to re-read, ISO format, e.g. 2020-03-14.")],
+) -> DailySummaryResult:
+    """Read one day's BOE summary again from the BOE instead of a stored copy; it costs one BOE
+    request, so use it only when the user doubts a stored day.
+    """
+    # The same forced re-read as ``get_daily_summary(refresh=True)`` with the tool's defaults
+    # (no filter, first page): it skips the HTTP cache and the store, and a 404 for a day held
+    # as issued shows the held copy with ``gazette.REREAD_KEPT_NOTE`` instead of erasing it.
+    # Read-only like every reading tool: replacing a cached or stored copy is internal caching.
+    return await _guard(
+        gazette.daily_summary(_client(ctx), day=date, refresh=True, data_store=_data_store(ctx)),
+        "recheck_gazette_day",
     )
 
 
@@ -1059,6 +1087,7 @@ async def scan_gazette(
             offset=offset,
             limit=limit,
             progress=ctx.report_progress,
+            data_store=_data_store(ctx),
         ),
         "scan_gazette",
     )
@@ -1237,6 +1266,7 @@ async def check_saved_searches(
             since=since,
             limit=limit,
             progress=ctx.report_progress,
+            data_store=_data_store(ctx),
         ),
     )
 
@@ -1320,6 +1350,7 @@ _TOOLS: tuple[tuple[Callable[..., Awaitable[Any]], str], ...] = (
     (most_amended_laws, "Find the most amended laws"),
     (get_daily_summary, "Get a day's BOE summary"),
     (scan_gazette, "Scan the BOE over several days"),
+    (recheck_gazette_day, "Re-read a day of the BOE"),
     (verify_citation, "Verify citations of laws"),
     (explore_amendment_chain, "Explore an amendment chain"),
 )

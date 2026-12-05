@@ -6,7 +6,8 @@ module decides which items match the filters, how a day or a range is chosen, ho
 call may do, and how results are presented as ``schemas``. Title word matching is the trend
 tools' (``analytics.title_matcher``).
 
-Layering: ``server`` calls these functions (one per tool) -> ``client`` for data -> ``schemas``
+Layering: ``server`` calls these functions (one per tool) -> ``storework.GazetteLookup`` for
+data (the HTTP cache, then the optional store, then the BOE through ``client``) -> ``schemas``
 for the results. Like the other use-case modules, ``now`` and ``today`` exist so that tests can
 fix the clock, and the scan's time budget takes an injected monotonic clock.
 """
@@ -36,12 +37,14 @@ from boe_insights_mcp.schemas import (
     ScanGazetteResult,
     ScannedEntry,
 )
+from boe_insights_mcp.storework import GazetteLookup, StoreHolder
 
 __all__ = [
     "DEFAULT_LIMIT",
     "LOOKBACK_DAYS",
     "MAX_LIMIT",
     "MAX_SCAN_DAYS",
+    "REREAD_KEPT_NOTE",
     "SCAN_TIME_LIMIT",
     "TODAY_MISSING_NOTE",
     "GazetteFilter",
@@ -69,6 +72,12 @@ _TIME_MARGIN = 5.0
 # The sentence a scan adds when today's summary was not there; ``saved_searches`` repeats it.
 TODAY_MISSING_NOTE = (
     "No issue for today when scanned: none is published on most Sundays, or it is not out yet."
+)
+
+# The sentence a forced re-read adds when the BOE answered 404 for a day held as issued.
+REREAD_KEPT_NOTE = (
+    "The re-read found no issue, which can be a temporary BOE failure; the copy read earlier was "
+    "kept and is shown."
 )
 
 
@@ -236,43 +245,30 @@ async def daily_summary(
     limit: int = DEFAULT_LIMIT,
     now: datetime | None = None,
     today: date | None = None,
+    refresh: bool = False,
+    data_store: StoreHolder | None = None,
 ) -> DailySummaryResult:
     """Summarise one day's gazette, with the items that match the filters paged.
 
     Without ``day`` it gives the latest issue found within ``LOOKBACK_DAYS`` days before today
-    (Madrid) and says which day was asked when it had to fall back. Raises ``ValueError`` for
-    paging outside its bounds or a date outside 1960-09-01..today; client errors propagate.
+    (Madrid) and says which day was asked when it had to fall back. Days come from the HTTP
+    cache, then the store held by ``data_store`` (if any), then the BOE. ``refresh`` reads
+    ``day`` again from the BOE whatever either holds (``GazetteLookup.reread``). Raises
+    ``ValueError`` for paging outside its bounds, a date outside 1960-09-01..today or
+    ``refresh`` without ``day``; client errors propagate.
     """
     _check_paging(offset, limit)
+    if refresh and day is None:
+        raise ValueError("refresh needs a date")
     moment = utc_now(now)
     # ``today`` is computed here, once, and handed to the client: the cache lifetime of a summary
     # depends on whether its day is today, and one call must not straddle midnight in the middle.
     current = madrid_today(moment, today)
-    note: str | None = None
-    if day is not None:
-        shown, found = day, await client.get_daily_summary(day, today=current)
-        if found is None:
-            note = (
-                f"No BOE issue on {day.isoformat()}: no publication that day, or not yet published."
-            )
-    else:
-        shown, found = current, None
-        # Newest first: the first day that has an issue wins. Today's 404 is not cached by the
-        # client, so on a Monday morning before publication this re-asks for today every call.
-        for back in range(LOOKBACK_DAYS + 1):
-            candidate = current - timedelta(days=back)
-            found = await client.get_daily_summary(candidate, today=current)
-            if found is not None:
-                shown = candidate
-                break
-        if found is None:
-            earliest = (current - timedelta(days=LOOKBACK_DAYS)).isoformat()
-            note = f"No BOE issue found from {earliest} to {current.isoformat()}."
-        elif shown != current:
-            note = (
-                f"No BOE issue on {current.isoformat()} (no publication that day, or not yet "
-                f"published): showing the latest issue, {shown.isoformat()}."
-            )
+    lookup = GazetteLookup(client, data_store, today=current, fetched_at=moment)
+    try:
+        shown, found, note = await _find_day(lookup, day, current, refresh=refresh)
+    finally:
+        lookup.finish()
     if found is None:
         return DailySummaryResult(
             date=shown,
@@ -320,6 +316,45 @@ async def daily_summary(
         note=note,
         provenance=_provenance(moment, shown),
     )
+
+
+async def _find_day(
+    lookup: GazetteLookup, day: date | None, current: date, *, refresh: bool
+) -> tuple[date, DailySummary | None, str | None]:
+    """The day to show, its summary (``None``: no issue) and the note that goes with it."""
+    if day is not None:
+        if refresh:
+            reread = await lookup.reread(day)
+            if reread.kept:
+                return day, reread.summary, REREAD_KEPT_NOTE
+            found = reread.summary
+        else:
+            await lookup.prepare([day])
+            found = await lookup.get_daily_summary(day, today=current)
+        if found is None:
+            absent = (
+                f"No BOE issue on {day.isoformat()}: no publication that day, or not yet published."
+            )
+            return day, None, absent
+        return day, found, None
+    candidates = [current - timedelta(days=back) for back in range(LOOKBACK_DAYS + 1)]
+    # One presence check for the whole lookback, in the order the days are tried.
+    await lookup.prepare(candidates)
+    # Newest first: the first day that has an issue wins. Today's 404 is not cached by the
+    # client, so on a Monday morning before publication this re-asks for today every call.
+    for candidate in candidates:
+        found = await lookup.get_daily_summary(candidate, today=current)
+        if found is not None:
+            if candidate == current:
+                return candidate, found, None
+            return (
+                candidate,
+                found,
+                f"No BOE issue on {current.isoformat()} (no publication that day, or not yet "
+                f"published): showing the latest issue, {candidate.isoformat()}.",
+            )
+    earliest = candidates[-1].isoformat()
+    return current, None, f"No BOE issue found from {earliest} to {current.isoformat()}."
 
 
 # --- scan_gazette ------------------------------------------------------------------------------
@@ -380,14 +415,15 @@ async def scan_gazette(
     today: date | None = None,
     clock: Callable[[], float] = time.monotonic,
     time_limit: float = SCAN_TIME_LIMIT,
+    data_store: StoreHolder | None = None,
 ) -> ScanGazetteResult:
     """Find the items matching the filters over up to ``MAX_SCAN_DAYS`` days, newest day first.
 
-    One request per day not already cached; no fresh request starts once ``time_limit`` seconds
-    minus a 5 s margin have passed since the call began, which leaves the older days pending
-    (calling again continues, because read days are cached). A day that fails with a retryable
-    error stays pending; one that fails for good is counted in ``days_failed``. Raises
-    ``ValueError`` when no filter is given or the range is invalid.
+    One request per day neither cached nor held by the store of ``data_store``; no fresh request
+    starts once ``time_limit`` seconds minus a 5 s margin have passed since the call began, which
+    leaves the older days pending (calling again continues, because read days are cached). A day
+    that fails with a retryable error stays pending; one that fails for good is counted in
+    ``days_failed``. Raises ``ValueError`` when no filter is given or the range is invalid.
     """
     # The clock starts before anything else for the same reason as in ``most_amended_laws``:
     # the client bounds the whole call, so time spent before the loop is time not available to it.
@@ -399,23 +435,49 @@ async def scan_gazette(
     moment = utc_now(now)
     current = madrid_today(moment, today)
     start, end = _resolve_range(from_date, to_date, current)
-    total_days = (end - start).days + 1
+    lookup = GazetteLookup(client, data_store, today=current, fetched_at=moment)
+    try:
+        return await _scan(
+            lookup, wanted, start, end, current, moment, offset, limit, progress, clock, deadline
+        )
+    finally:
+        # Also on cancellation: the stamps of the stored days read so far are queued, not lost.
+        lookup.finish()
 
+
+async def _scan(
+    lookup: GazetteLookup,
+    wanted: GazetteFilter,
+    start: date,
+    end: date,
+    current: date,
+    moment: datetime,
+    offset: int,
+    limit: int,
+    progress: ProgressCallback | None,
+    clock: Callable[[], float],
+    deadline: float,
+) -> ScanGazetteResult:
+    """The loop of :func:`scan_gazette` over ``start..end``, newest first, and its result."""
+    total_days = (end - start).days + 1
+    days = [end - timedelta(days=step) for step in range(total_days)]
+    # One presence check for the range, in reading order; the stored days are then read a
+    # chunk at a time as the loop reaches them.
+    await lookup.prepare(days)
     matches: list[ScannedEntry] = []
     by_day: list[DayMatches] = []
     scanned = with_issue = failed = unavailable = 0
     today_missing = False
     newest_issue: date | None = None
-    for step in range(total_days):
-        day = end - timedelta(days=step)
-        cached = await client.has_cached_summary(day, today=current)
-        # A cached day costs nothing, so it never counts against the budget; the first uncached
-        # day after the deadline ends the loop and every older day waits for the next call.
+    for step, day in enumerate(days):
+        cached = await lookup.has_cached_summary(day, today=current)
+        # A cached or stored day costs nothing, so it never counts against the budget; the first
+        # day that needs a request after the deadline ends the loop and every older day waits.
         if not cached and clock() >= deadline:
             break
         found: DailySummary | None
         try:
-            found = await client.get_daily_summary(day, today=current)
+            found = await lookup.get_daily_summary(day, today=current)
         except BoeError as error:
             # One bad day must not sink the scan. A retryable failure says nothing about the
             # day, so it stays pending and is asked again next call; a permanent one (the body

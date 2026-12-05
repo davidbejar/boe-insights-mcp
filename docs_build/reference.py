@@ -106,7 +106,7 @@ _TOOL_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "most_amended_laws",
         ),
     ),
-    ("gazette", ("get_daily_summary", "scan_gazette")),
+    ("gazette", ("get_daily_summary", "scan_gazette", "recheck_gazette_day")),
     ("citations", ("verify_citation",)),
     (
         "saved",
@@ -389,7 +389,7 @@ async def collect_components_async() -> list[Component]:
     create the BOE client, never runs, so there is no network access.
     """
     # Stdio settings stated here, not read from the environment (``create_server`` reads it when
-    # given none), so the pages always show the fully featured local server, all 37 entries,
+    # given none), so the pages always show the fully featured local server, all 38 entries,
     # whatever the shell exports; ``Settings()`` only computes default paths. With no client and
     # no ``data_store`` injected it builds its own store, so ``store_settings`` is listed too
     # (nothing is built: the lifespan never runs).

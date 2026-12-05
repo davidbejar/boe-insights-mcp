@@ -15,7 +15,8 @@ it, so a result lost in transit is recovered only with ``since``, which re-reads
 nothing.
 
 Layering: ``server`` calls these functions with the owner from ``owner`` -> ``searchstore`` for
-the rows, ``client`` for BOE data -> ``schemas`` for the results. Like the other use-case
+the rows, ``client`` for BOE data (gazette days through ``storework.GazetteLookup``, which also
+reads and fills the optional store) -> ``schemas`` for the results. Like the other use-case
 modules, ``now`` and ``today`` exist so that tests can fix the clock, and the time budget of a
 check takes an injected monotonic clock. Errors a caller can fix are ``ValueError``, which the
 server turns into an "Invalid argument" tool error.
@@ -40,6 +41,7 @@ from boe_insights_mcp.gazette import (
     MAX_SCAN_DAYS,
     TODAY_MISSING_NOTE,
     GazetteFilter,
+    SummaryClient,
     scanned_entry,
 )
 from boe_insights_mcp.identifiers import normalise_identifier
@@ -72,6 +74,7 @@ from boe_insights_mcp.searchstore import (
     SearchLimitError,
     SearchNotFoundError,
 )
+from boe_insights_mcp.storework import GazetteLookup, StoreHolder
 
 __all__ = [
     "CHECK_TIME_LIMIT",
@@ -603,6 +606,7 @@ async def check_saved_searches(
     today: date | None = None,
     clock: Callable[[], float] = time.monotonic,
     time_limit: float = CHECK_TIME_LIMIT,
+    data_store: StoreHolder | None = None,
 ) -> CheckSearchesResult:
     """Report what is new for the owner's saved searches and remember what was delivered.
 
@@ -611,7 +615,8 @@ async def check_saved_searches(
     metadata read each, only for the date). The result's ``data_updated_at`` is the newest of
     what was read (the stamps and the gazette's latest issue day), not a promise that every
     part is at least that fresh. No uncached request starts once ``time_limit`` seconds minus a
-    5 s margin have passed; a search that could not be finished is ``partial`` and a later call
+    5 s margin have passed (a day cached, or held by the store of ``data_store``, is no
+    request); a search that could not be finished is ``partial`` and a later call
     continues from what it remembers, while a stamp left unread costs no search anything. At
     most ``limit`` items per search and ``MAX_TOTAL_ITEMS`` in all are delivered per call,
     searches being served in list order. With ``since`` gazette searches are re-read from that
@@ -658,7 +663,14 @@ async def check_saved_searches(
     laws = [] if since is not None else [search for search in searches if search.kind == "law"]
     tally = _Tally(len(laws) + len(union), progress, clock, deadline)
     analyses = {search.name: await _read_law(client, search, tally) for search in laws}
-    reading = await _read_days(client, union, current, tally)
+    days = GazetteLookup(client, data_store, today=current, fetched_at=moment)
+    try:
+        # One presence check for every day the searches need, in the order they are read.
+        await days.prepare(union)
+        reading = await _read_days(days, union, current, tally)
+    finally:
+        # Also on cancellation: the stamps of the stored days read so far are queued, not lost.
+        days.finish()
     # The stamps come last, after every analysis and day: they only date the answer, so they
     # may use what is left of the budget but never take it from a search's own reading.
     read_laws = [
@@ -935,7 +947,7 @@ def _range(search: SavedSearch, since: date | None, today: date) -> _Range:
 
 
 async def _read_days(
-    client: SavedSearchClient, days: list[date], today: date, tally: _Tally
+    client: SummaryClient, days: list[date], today: date, tally: _Tally
 ) -> _Reading:
     """Read ``days`` (oldest first) once, stopping only when the time budget is spent.
 

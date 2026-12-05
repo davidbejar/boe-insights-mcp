@@ -32,6 +32,7 @@ from boe_insights_mcp.clock import utc_now
 from boe_insights_mcp.guard import guarded, guarded_for_owner, invalid_argument
 from boe_insights_mcp.legislation import CODE_TABLES
 from boe_insights_mcp.schemas import Provenance, SavedSearchList
+from boe_insights_mcp.storework import StoreHolder
 
 __all__ = ["CodeEntry", "CodeTable", "register"]
 
@@ -81,6 +82,11 @@ def _client(ctx: Context) -> BoeClient:
     return ctx.lifespan_context["client"]
 
 
+def _data_store(ctx: Context) -> StoreHolder | None:
+    """Return the holder of the optional store from the request context, if the lifespan set one."""
+    return ctx.lifespan_context.get("data_store")
+
+
 def _parse_day(day: str) -> date:
     """Parse an ISO ``YYYY-MM-DD`` day, raising a curated ``ResourceError`` otherwise."""
     # Taken as a string, not ``date``: a pydantic failure on a typed parameter is masked to a
@@ -117,7 +123,13 @@ async def _gazette_day(day: str, ctx: Context) -> str:
     """One day's gazette summary with as many items as one page may hold."""
     return _as_json(
         await _guard(
-            gazette.daily_summary(_client(ctx), day=_parse_day(day), limit=gazette.MAX_LIMIT),
+            # The same days as the tool: the store is read and filled the same way.
+            gazette.daily_summary(
+                _client(ctx),
+                day=_parse_day(day),
+                limit=gazette.MAX_LIMIT,
+                data_store=_data_store(ctx),
+            ),
             "get_daily_summary",
         )
     )
