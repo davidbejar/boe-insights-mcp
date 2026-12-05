@@ -1290,7 +1290,7 @@ class StoredGazette(_Output):
 
 
 class GazetteDeletionReport(_Output):
-    """Stored gazette days that no tool has read since read_before."""
+    """Gazette days no tool had read since read_before: to delete, or deleted."""
 
     read_before: _Day
     deleted: bool = Field(
@@ -1329,7 +1329,8 @@ class StoreSettingsResult(_Output):
         default=None, description="Stored gazette days; null when off or unreadable."
     )
     file_bytes: int | None = Field(
-        default=None, description="Size of the store's file now; null when off or unreadable."
+        default=None,
+        description="Size of the store's file now, in bytes; null when off or unreadable.",
     )
     gazette_deletion: GazetteDeletionReport | None = Field(
         default=None, description="The preview or deletion asked for; null when none was made."

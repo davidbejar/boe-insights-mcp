@@ -1350,9 +1350,7 @@ async def store_settings(
     ] = None,
     confirm: Annotated[
         bool,
-        Field(
-            description="True to delete what a preview with that date showed, once the user agrees."
-        ),
+        Field(description="True to delete them, after a preview and the user's agreement."),
     ] = False,
 ) -> StoreSettingsResult:
     """Show the local store that keeps downloaded BOE data (the catalogue, amendment data and

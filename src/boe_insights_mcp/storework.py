@@ -325,7 +325,11 @@ class StoreHolder:
         self._read_days.update(days)
 
     async def flush(self) -> None:
-        """Wait until every queued write has run (tests; the server uses :meth:`flush_within`)."""
+        """Wait until every queued write has run (tests).
+
+        The server waits with :meth:`flush_within` before a deletion and with :meth:`aclose` at
+        shutdown, both bounded.
+        """
         await self._queue.join()
 
     async def flush_within(self, seconds: float) -> bool:

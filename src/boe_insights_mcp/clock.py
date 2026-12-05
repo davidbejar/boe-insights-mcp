@@ -2,8 +2,9 @@
 
 Kept apart from ``schemas`` (which stamps results with them) so that use cases and tests can
 import the time logic without pulling in the output models. ``legislation`` and ``articles`` take
-``now`` and ``today`` arguments and pass them through these two functions, which is how tests fix
-the clock.
+``now`` and ``today`` arguments and pass them through ``utc_now`` and ``madrid_today``, which is how
+tests fix the clock. ``madrid_day_start`` turns a Madrid date into the instant it begins (the
+cut-off of ``store_settings``).
 """
 
 from __future__ import annotations

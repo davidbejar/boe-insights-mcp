@@ -110,7 +110,7 @@ source_hash = "c625dcb1830f"
 
 [tools.store_settings]
 summary = "Muestra el almacén local en el que el servidor conserva entre sesiones los datos descargados del BOE (el catálogo, los datos de modificaciones y los días pasados del diario oficial), lo activa o desactiva, o borra los días del diario que ninguna herramienta ha leído desde una fecha (en hora de Madrid). Desactivarlo no borra nada. Para borrar, primero muestra lo que se borraría y solo borra al repetir la llamada con `confirm`; el catálogo y los datos de modificaciones no se borran nunca. La elección de activarlo o desactivarlo se recuerda para los siguientes arranques, salvo que `BOE_INSIGHTS_STORE` la fije."
-source_hash = "7d8902e7e18e"
+source_hash = "f1a87876de65"
 
 # --- Recursos -----------------------------------------------------------------------------------
 
