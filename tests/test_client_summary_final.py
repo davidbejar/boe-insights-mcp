@@ -162,7 +162,9 @@ async def test_a_copy_made_after_madrid_midnight_is_final(
     await assert_final(client, cache, route, day, today)
 
 
-@pytest.mark.parametrize("age", ["abc", "-5", "1.5", ""])
+# b"\xb2" reaches us as "²" (httpx falls back on latin-1), which passes ``str.isdigit`` but not
+# ``int``; the huge one is a number, but would overflow a ``timedelta``.
+@pytest.mark.parametrize("age", ["abc", "-5", "1.5", "", b"\xb2", "99999999999999"])
 @pytest.mark.parametrize("day", [WINTER_DAY, date(2026, 10, 1)])
 async def test_an_unreadable_age_is_never_final(
     router: respx.MockRouter,
@@ -170,12 +172,12 @@ async def test_an_unreadable_age_is_never_final(
     cache: RecordingCache,
     xml_response: Xml,
     body: bytes,
-    age: str,
+    age: str | bytes,
     day: date,
 ) -> None:
     # Nothing proves such a copy fresh, however old the day: the rule is one comparison.
     route = router.get(url(day)).mock(
-        return_value=xml_response(body, 200, headers("Sat, 21 Nov 2026 09:00:00 GMT", age))
+        return_value=xml_response(body, 200, {"Date": "Sat, 21 Nov 2026 09:00:00 GMT", "Age": age})
     )
 
     fetched = await client.fetch_daily_summary(day, today=WINTER_TODAY)

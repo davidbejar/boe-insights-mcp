@@ -185,6 +185,8 @@ _JITTER_FRACTION = 0.25
 # the catalogue crawl well inside it.
 _MAX_LIMIT = 5000
 _RETRY_AFTER_SECONDS = re.compile(r"[0-9]+")
+# A whole number of seconds in ASCII digits, as the ``Age`` header must be.
+_DIGITS = re.compile(r"[0-9]+")
 # Only the shape ``<status>...<text>MESSAGE</text>`` is read from error bodies (api-notes 2, 9).
 _ERROR_TEXT = re.compile(r"<status>.*?<text>([^<]*)</text>", re.DOTALL)
 _SERVER_ERROR_CODE = re.compile(r"Code:\s*([0-9]+)")
@@ -280,7 +282,9 @@ def _age_seconds(age: str | None) -> int | None:
     if age is None:
         return 0
     text = age.strip()
-    return int(text) if text.isdigit() else None
+    # ASCII digits only: ``str.isdigit`` also accepts "²", which ``int`` refuses, and httpx
+    # decodes a header that is not UTF-8 as latin-1, so such a character can arrive.
+    return int(text) if _DIGITS.fullmatch(text) else None
 
 
 def _received_at(date_header: str | None, today: date) -> datetime:
@@ -319,8 +323,10 @@ def _made_after(day: date, today: date, download: _Download) -> bool:
     seconds = _age_seconds(download.age)
     if seconds is None or day >= today:
         return False
-    made = _received_at(download.date, today) - timedelta(seconds=seconds)
-    return made >= madrid_day_start(day + timedelta(days=1))
+    # Compared in seconds rather than by subtracting a ``timedelta`` of ``Age``: an absurd ``Age``
+    # would overflow one, and must simply fail the test.
+    after_end = _received_at(download.date, today) - madrid_day_start(day + timedelta(days=1))
+    return after_end.total_seconds() >= seconds
 
 
 @dataclass

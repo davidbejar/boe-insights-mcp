@@ -179,6 +179,8 @@ async def test_a_remembered_failure_is_raised_again_without_a_request(
         ({"Age": "0"}, "0", False),
         ({"Age": "107"}, "107", True),
         ({"Age": "a while"}, "a while", True),
+        # Not UTF-8, so httpx reads it as latin-1 "²": not a number of seconds, and no crash.
+        ({"Age": b"\xb2"}, "\u00b2", True),
     ],
 )
 async def test_a_fresh_analysis_carries_the_age_of_its_response(
@@ -186,7 +188,7 @@ async def test_a_fresh_analysis_carries_the_age_of_its_response(
     client: BoeClient,
     analysis_body: bytes,
     json_response: JsonResponse,
-    headers: dict[str, str],
+    headers: dict[str, str | bytes],
     age: str | None,
     front_cached: bool,
 ) -> None:
