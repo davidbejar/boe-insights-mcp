@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import UTC, date, datetime
 
 import pytest
@@ -17,8 +17,15 @@ import pytest
 from boe_insights_mcp import storework
 from boe_insights_mcp.catalogue import Catalogue
 from boe_insights_mcp.client import FetchedAnalysis
-from boe_insights_mcp.models import LawAnalysis, LawSummary
-from boe_insights_mcp.store import NullStore, StoredAnalysis, StoreStatus
+from boe_insights_mcp.models import DailySummary, LawAnalysis, LawSummary
+from boe_insights_mcp.store import (
+    GazetteDayEntry,
+    GazetteDeletion,
+    NullStore,
+    StoredAnalysis,
+    StoredGazetteDay,
+    StoreStatus,
+)
 from boe_insights_mcp.storework import AnalysisLookup, StoreHolder
 from tests.laws import make_law
 
@@ -82,6 +89,28 @@ class RecordingStore:
 
     async def status(self) -> StoreStatus:
         return StoreStatus(active=True, path=None, reason=None)
+
+    # The gazette operations are not used by ``storework`` yet: present for the ``Store``
+    # protocol only, and holding nothing.
+    async def read_gazette_days(self, days: Collection[date]) -> dict[date, StoredGazetteDay]:
+        return {}
+
+    async def stored_gazette_days(self, days: Collection[date]) -> dict[date, GazetteDayEntry]:
+        return {}
+
+    async def write_gazette_day(
+        self, day: date, summary: DailySummary | None, *, fetched_at: datetime
+    ) -> bool:
+        return False
+
+    async def touch_gazette_days(self, days: Collection[date], read_at: datetime) -> bool:
+        return False
+
+    async def preview_gazette_deletion(self, read_before: datetime) -> GazetteDeletion | None:
+        return None
+
+    async def delete_gazette_days(self, read_before: datetime) -> GazetteDeletion | None:
+        return None
 
 
 class RaisingStore(RecordingStore):

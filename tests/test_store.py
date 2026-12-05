@@ -714,7 +714,8 @@ async def test_an_older_version_this_program_never_wrote_is_left_untouched(tmp_p
         path,
         [
             "CREATE TABLE store_meta (key VARCHAR PRIMARY KEY, value VARCHAR NOT NULL)",
-            f"INSERT INTO store_meta VALUES ('schema_version', '{SCHEMA_VERSION - 1}')",
+            # Version 0 never existed: 1 was the first this program wrote.
+            "INSERT INTO store_meta VALUES ('schema_version', '0')",
             "CREATE TABLE analyses (law_id VARCHAR, blob VARCHAR)",
             "CREATE TABLE someone_elses (x INTEGER)",
         ],

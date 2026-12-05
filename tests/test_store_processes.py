@@ -274,3 +274,37 @@ def test_the_store_works_in_a_forked_child(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     assert result.stdout.split("\n")[:2] == ["PARENT True True", "CHILD True True"]
+
+
+async def test_two_processes_upgrading_a_version_1_file_at_once(tmp_path: Path) -> None:
+    from .test_store_gazette import law_data, schema_version, write_v1_file
+
+    path = write_v1_file(tmp_path)
+    before = law_data(path)
+    count = 10
+    # Both processes' first operation is a write that finds version 1: exactly one may upgrade,
+    # and the other must then see version 2 and use it as it is.
+    async with child(WRITER, str(path.parent), "CHILD", str(count)) as writer:
+        store = DuckDBStore(path.parent)
+        assert writer.stdin is not None
+        assert writer.stdout is not None
+        writer.stdin.write("go\n")
+        writer.stdin.flush()
+        written = 0
+        for i in range(count):
+            written += await store.write_analysis(
+                f"PARENT-{i}", STAMP, analysis(i), fetched_at=FETCHED
+            )
+        child_line = await asyncio.wait_for(asyncio.to_thread(writer.stdout.readline), 30)
+        release(writer)
+
+    assert (written, int(child_line)) == (count, count)
+    assert schema_version(path) == "2"
+    after = law_data(path)
+    assert after[0] == before[0]  # the catalogue
+    # The analyses kept, the new ones beside them.
+    assert [row for row in after[1] if row[0] == "BOE-A-2015-10566"] == before[1]
+    assert after[3:] == before[3:]  # metadata other than the version, and the user's table
+    status = await store.status()
+    assert status.laws_with_analysis == 1 + 2 * count
+    assert status.gazette_days == 0
