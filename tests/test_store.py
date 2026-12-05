@@ -12,6 +12,7 @@ files before a connection closes, and count how many connections are open at onc
 from __future__ import annotations
 
 import asyncio
+import gc
 import hashlib
 import json
 import logging
@@ -20,6 +21,7 @@ import stat
 import sys
 import threading
 import time
+import weakref
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
@@ -259,6 +261,20 @@ async def wait_for_event(event: threading.Event) -> None:
     assert await asyncio.to_thread(event.wait, 10)
 
 
+async def freed_without_the_collector(kept: weakref.ref[Any]) -> bool:
+    """Whether the object behind ``kept`` is freed within a second; the caller disables ``gc``.
+
+    A short wait rather than none: the store's thread drops its own references to a finished
+    operation just after it has woken the caller, so the caller can look a moment too early. An
+    object held by a reference cycle is never freed while the collector is off, however long.
+    """
+    for _ in range(200):
+        if kept() is None:
+            return True
+        await asyncio.sleep(0.005)
+    return False
+
+
 async def timed(awaitable: Any) -> tuple[Any, float]:
     """The result of ``awaitable`` and the seconds it took."""
     started = time.monotonic()
@@ -454,6 +470,22 @@ async def test_a_batch_of_hundreds_of_laws(tmp_path: Path) -> None:
 
     assert len(found) == 120
     assert found["L119"].analysis == small_analysis("119")
+
+
+async def test_a_batch_read_is_freed_as_soon_as_the_caller_drops_it(tmp_path: Path) -> None:
+    opened = make(tmp_path)
+    await opened.write_analysis(LAW, STAMP, small_analysis(), fetched_at=FETCHED)
+
+    # Off before the read, so that no collection can free a cycle between the read and the check:
+    # a long ranking reads chunk after chunk, and none may wait for the collector to be freed.
+    gc.disable()
+    try:
+        found = await opened.read_analyses([(LAW, STAMP)])
+        kept = weakref.ref(found[LAW])
+        del found
+        assert await freed_without_the_collector(kept)
+    finally:
+        gc.enable()
 
 
 async def test_a_failing_batch_read_never_reaches_the_caller(tmp_path: Path) -> None:

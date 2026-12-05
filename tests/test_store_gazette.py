@@ -43,6 +43,7 @@ from .test_store import (  # noqa: E402
     catalogue_fixture,
     duckdb_errors,
     file_digest,
+    freed_without_the_collector,
     make,
     query,
     small_analysis,
@@ -516,19 +517,25 @@ async def test_a_year_is_read_with_the_stored_days_in_it(tmp_path: Path) -> None
     assert all(found[day].summary == synthetic_day(day, 3) for day in stored)
 
 
-async def test_days_read_are_freed_as_soon_as_the_caller_drops_them(tmp_path: Path) -> None:
+@pytest.mark.parametrize("presence_only", [False, True])
+async def test_days_read_are_freed_as_soon_as_the_caller_drops_them(
+    tmp_path: Path, presence_only: bool
+) -> None:
     opened = make(tmp_path)
     day = date(2024, 1, 1)
     await opened.write_gazette_day(day, synthetic_day(day, 3), fetched_at=FETCHED)
-    found = await opened.read_gazette_days([day])
-    kept = weakref.ref(found[day])
 
-    # Without the cyclic collector: a chunk of days must not wait for it to be freed (a long
-    # scan would otherwise hold every chunk it read, a month of items each).
+    # Without the cyclic collector, off before the read so that none can run in between: a chunk
+    # of days must not wait for it to be freed (a long scan would otherwise hold every chunk it
+    # read, a month of items each).
     gc.disable()
     try:
+        found: dict[date, Any] = await (
+            opened.stored_gazette_days([day]) if presence_only else opened.read_gazette_days([day])
+        )
+        kept = weakref.ref(found[day])
         del found
-        assert kept() is None
+        assert await freed_without_the_collector(kept)
     finally:
         gc.enable()
 

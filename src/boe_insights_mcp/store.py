@@ -1455,19 +1455,27 @@ class _Lane:
             job = jobs.get()
             if job is None:
                 return
-            future, work = job
-            # False when the caller withdrew it while it waited: it never runs.
-            if not future.set_running_or_notify_cancel():
-                continue
-            try:
-                result = work()
-            except BaseException as error:
-                future.set_exception(error)
-            else:
-                future.set_result(result)
-            with self._lock:
-                if self._stuck is future:
-                    self._stuck = None
+            self._run_job(*job)
+            # Dropped before waiting for the next job: held here, the job (its future, and so its
+            # result) would stay alive for as long as the lane is idle, after its caller let go.
+            del job
+
+    def _run_job(self, future: Future[Any], work: Callable[[], Any]) -> None:
+        """Run one job into ``future``, unless it was withdrawn; never raises."""
+        # A method of its own so that its locals (the future, the result, an exception and its
+        # traceback) go when it returns, instead of lingering in ``_serve``'s loop.
+        # False when the caller withdrew it while it waited: it never runs.
+        if not future.set_running_or_notify_cancel():
+            return
+        try:
+            result = work()
+        except BaseException as error:
+            future.set_exception(error)
+        else:
+            future.set_result(result)
+        with self._lock:
+            if self._stuck is future:
+                self._stuck = None
 
     def _finished(self, generation: int) -> None:
         """Count one operation as out of the line (of the lane it was submitted to)."""
@@ -1497,22 +1505,27 @@ def _waiter(future: Future[_T]) -> asyncio.Future[_T]:
     loop = asyncio.get_running_loop()
     waiter: asyncio.Future[_T] = loop.create_future()
 
-    def settle() -> None:
-        """Copy the outcome of ``future`` (on the loop)."""
+    # ``settle`` and ``done`` are handed the future as an argument and never capture it. A
+    # ``concurrent.futures.Future`` keeps its done-callbacks for good, so a closure over the
+    # future would close a reference cycle (future, ``done``, ``settle``, future), and every
+    # result would then live until the cyclic collector ran, however soon its caller dropped it:
+    # 60 batch reads of 100 analyses, each dropped at once, held 21.8 MB (0.1 MB without it).
+    def settle(finished: Future[_T]) -> None:
+        """Copy the outcome of ``finished`` (on the loop)."""
         if waiter.done():
             return
-        if future.cancelled():
+        if finished.cancelled():
             waiter.cancel()
-        elif (error := future.exception()) is not None:
+        elif (error := finished.exception()) is not None:
             waiter.set_exception(error)
         else:
-            waiter.set_result(future.result())
+            waiter.set_result(finished.result())
 
-    def done(_: Future[_T]) -> None:
+    def done(finished: Future[_T]) -> None:
         """Hand the outcome to the loop (on the store's thread)."""
         # A RuntimeError means the loop has closed: the caller is long gone, nobody to tell.
         with contextlib.suppress(RuntimeError):
-            loop.call_soon_threadsafe(settle)
+            loop.call_soon_threadsafe(settle, finished)
 
     future.add_done_callback(done)
     return waiter
@@ -1736,11 +1749,6 @@ class DuckDBStore:
             )
             if result is not _SKIPPED:
                 found.update(result)
-                # The dict the worker thread returned stays reachable from the operation's
-                # futures, which sit in a reference cycle that only the cyclic collector frees.
-                # Emptied, it no longer keeps a month of items alive after the caller drops them:
-                # a 366-day scan otherwise held every chunk it read (about 160 MB) until then.
-                result.clear()
         return found
 
     async def stored_gazette_days(self, days: Collection[date]) -> dict[date, GazetteDayEntry]:
