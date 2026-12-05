@@ -72,7 +72,7 @@ Los ajustes de HTTP se describen en [Ejecutar por HTTP](http.md). Por stdio no t
 
 ## Opcional: el almacén local
 
-El servidor puede guardar los datos que descarga en un archivo local de DuckDB entre sesiones, de modo que `most_amended_laws` y `explore_amendment_chain` necesiten menos llamadas repetidas. Para ello hace falta el extra opcional `duckdb`:
+El servidor puede guardar los datos que descarga en un archivo local de DuckDB entre sesiones, de modo que `most_amended_laws` y `explore_amendment_chain` necesiten menos llamadas repetidas y los días pasados del diario oficial no se pidan dos veces al BOE. Para ello hace falta el extra opcional `duckdb`:
 
 ```bash
 uvx --from "boe-insights-mcp[duckdb]" boe-insights-mcp
