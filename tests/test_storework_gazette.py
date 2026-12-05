@@ -8,7 +8,9 @@ needs ``duckdb``, nothing sleeps longer than a few milliseconds, and nothing rea
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Collection
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -16,7 +18,9 @@ from boe_insights_mcp import store, storework
 from boe_insights_mcp.client import SummaryReread
 from boe_insights_mcp.errors import BoeUnavailableError
 from boe_insights_mcp.models import DailySummary
+from boe_insights_mcp.settings import Settings
 from boe_insights_mcp.store import NullStore, Store
+from boe_insights_mcp.storechoice import StoreSwitch, store_settings
 from boe_insights_mcp.storework import GazetteLookup, StoreHolder
 from tests.gazette_stores import (
     BusyGazetteStore,
@@ -839,4 +843,213 @@ async def test_a_bounded_flush_says_whether_everything_queued_landed() -> None:
     gate.set()
     assert await holder.flush_within(1.0) is True
     assert holder.pending == 0
+    await holder.aclose()
+
+
+# --- a stamp the store did not take -------------------------------------------------------------
+
+
+class RefusingGazetteStore(MemoryGazetteStore):
+    """Refuses (``False``) or fails (raises) its first ``refusals`` writes and touches.
+
+    A refusal is what the DuckDB store answers on a lock timeout or during its cooldown after
+    repeated ones; a failure breaks the store's promise never to raise. While ``gate`` is set to
+    an event, every touch waits for it first, so that a test can hold one in the worker.
+    """
+
+    def __init__(self, refusals: int = 1, *, raises: bool = False) -> None:
+        super().__init__()
+        self.refusals = refusals
+        self.raises = raises
+        self.gate: asyncio.Event | None = None
+
+    def _refuse(self) -> bool:
+        """Use up one refusal: ``False`` (not done), or raise when the store fails."""
+        self.refusals -= 1
+        if self.raises:
+            raise RuntimeError("broken store")
+        return False
+
+    async def write_gazette_day(
+        self,
+        day: date,
+        summary: DailySummary | None,
+        *,
+        fetched_at: datetime,
+        keep_issue: bool = False,
+    ) -> bool:
+        if self.refusals > 0:
+            self.writes.append(Write(day, summary, fetched_at, keep_issue))
+            return self._refuse()
+        return await super().write_gazette_day(
+            day, summary, fetched_at=fetched_at, keep_issue=keep_issue
+        )
+
+    async def touch_gazette_days(self, days: Collection[date], read_at: datetime) -> bool:
+        if self.gate is not None:
+            await self.gate.wait()
+        if self.refusals > 0:
+            self.touches.append((sorted(set(days)), read_at))
+            return self._refuse()
+        return await super().touch_gazette_days(days, read_at)
+
+
+async def read_at(holder: StoreHolder, days: list[date], when: datetime, today: date) -> None:
+    """One call that reads ``days`` at ``when`` on the Madrid day ``today``, through ``holder``."""
+    lookup = GazetteLookup(FakeBoe(), holder, today=today, fetched_at=when)  # type: ignore[arg-type]
+    await lookup.prepare(days)
+    try:
+        for day in days:
+            await lookup.get_daily_summary(day, today=today)
+    finally:
+        lookup.finish()
+
+
+@pytest.mark.parametrize("raises", [False, True])
+async def test_a_touch_the_store_did_not_take_is_retried_by_the_next_read_that_day(
+    raises: bool,
+) -> None:
+    kept = RefusingGazetteStore(raises=raises)
+    kept.seed(ago(1), issue(ago(1)), last_read_at=YESTERDAY_MORNING)
+    holder = StoreHolder(kept)
+
+    await read_at(holder, [ago(1)], EARLIER_TODAY, TODAY)
+    await holder.flush()
+    assert kept.days[ago(1)].last_read_at == YESTERDAY_MORNING
+    assert not holder.read_today(ago(1), TODAY)
+
+    await read_at(holder, [ago(1)], NOW, TODAY)
+    await holder.flush()
+
+    assert kept.touches == [([ago(1)], EARLIER_TODAY), ([ago(1)], NOW)]
+    assert kept.days[ago(1)].last_read_at == NOW
+    assert holder.read_today(ago(1), TODAY)
+    await holder.aclose()
+
+
+async def test_a_touch_dropped_on_a_full_queue_is_retried_by_the_next_read_that_day(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(storework, "MAX_PENDING_WRITES", 1)
+    kept = RefusingGazetteStore(refusals=0)
+    for back in (1, 2, 3):
+        kept.seed(ago(back), issue(ago(back)), last_read_at=YESTERDAY_MORNING)
+    kept.gate = asyncio.Event()
+    holder = StoreHolder(kept)
+
+    await read_at(holder, [ago(1)], NOW, TODAY)
+    await asyncio.sleep(0)  # the worker takes this touch and waits in it
+    await read_at(holder, [ago(2)], NOW, TODAY)  # fills the queue
+    await read_at(holder, [ago(3)], NOW, TODAY)  # dropped: no room
+
+    assert not holder.read_today(ago(3), TODAY)
+    kept.gate.set()
+    await holder.flush()
+    await read_at(holder, [ago(3)], NOW, TODAY)
+    await holder.flush()
+
+    assert [days for days, _ in kept.touches] == [[ago(1)], [ago(2)], [ago(3)]]
+    assert kept.days[ago(3)].last_read_at == NOW
+    await holder.aclose()
+
+
+async def test_a_write_the_store_did_not_take_leaves_the_day_unmarked() -> None:
+    kept = RefusingGazetteStore()
+    holder = StoreHolder(kept)
+
+    lookup = GazetteLookup(FakeBoe({ago(1): issue(ago(1))}), holder, today=TODAY, fetched_at=NOW)  # type: ignore[arg-type]
+    await read_all(lookup, [ago(1)])
+    await holder.flush()
+    assert ago(1) not in kept.days
+    assert not holder.read_today(ago(1), TODAY)
+
+    # Another process stores the day meanwhile, last read long ago; reading it today stamps it.
+    kept.seed(ago(1), issue(ago(1)), last_read_at=YESTERDAY_MORNING)
+    await read_at(holder, [ago(1)], NOW, TODAY)
+    await holder.flush()
+
+    assert kept.touches == [([ago(1)], NOW)]
+    await holder.aclose()
+
+
+async def test_reads_while_a_touch_is_queued_add_none_and_a_refusal_lets_one_more_in() -> None:
+    kept = RefusingGazetteStore()
+    kept.seed(ago(1), issue(ago(1)), last_read_at=YESTERDAY_MORNING)
+    kept.gate = asyncio.Event()
+    holder = StoreHolder(kept)
+
+    for _ in range(3):
+        await read_at(holder, [ago(1)], NOW, TODAY)
+    assert holder.pending == 1  # the first call's touch, held; the others queued nothing
+
+    kept.gate.set()
+    await holder.flush()  # refused
+    for _ in range(3):
+        await read_at(holder, [ago(1)], NOW, TODAY)
+    await holder.flush()
+
+    assert kept.touches == [([ago(1)], NOW), ([ago(1)], NOW)]
+    assert kept.days[ago(1)].last_read_at == NOW
+    await holder.aclose()
+
+
+async def test_a_day_read_today_after_a_refused_touch_is_not_deleted_as_unread(
+    tmp_path: Path,
+) -> None:
+    kept = RefusingGazetteStore()
+    kept.seed(ago(1), issue(ago(1)), last_read_at=YESTERDAY_MORNING)
+    holder = StoreHolder(kept)
+    switch = StoreSwitch(Settings(store_dir=tmp_path / "store"), holder, remembered=None)
+
+    for when in (EARLIER_TODAY, NOW):
+        await read_at(holder, [ago(1)], when, TODAY)
+        await holder.flush()
+    preview = await store_settings(
+        switch, None, delete_gazette_read_before=TODAY, confirm=False, now=NOW
+    )
+    deleted = await store_settings(
+        switch, None, delete_gazette_read_before=TODAY, confirm=True, now=NOW
+    )
+
+    assert preview.gazette_deletion is not None and preview.gazette_deletion.days == 0
+    assert deleted.gazette_deletion is not None and deleted.gazette_deletion.days == 0
+    assert ago(1) in kept.days
+    await holder.aclose()
+
+
+async def test_a_call_of_an_earlier_day_finishing_late_does_not_reset_the_memo() -> None:
+    kept = MemoryGazetteStore()
+    for back in (1, 2):
+        kept.seed(ago(back), issue(ago(back)), last_read_at=YESTERDAY_MORNING - timedelta(days=1))
+    holder = StoreHolder(kept)
+
+    await read_at(holder, [ago(1)], NOW, TODAY)
+    # A call that began yesterday (Madrid) and finishes only now.
+    await read_at(holder, [ago(2)], YESTERDAY_MORNING, TODAY - timedelta(days=1))
+    await holder.flush()
+    await read_at(holder, [ago(1)], NOW, TODAY)
+    await holder.flush()
+
+    assert holder.read_today(ago(1), TODAY)
+    assert kept.touches == [([ago(1)], NOW), ([ago(2)], YESTERDAY_MORNING)]
+    await holder.aclose()
+
+
+async def test_a_refusal_after_the_memo_started_afresh_leaves_the_new_marks_alone() -> None:
+    kept = RefusingGazetteStore()
+    kept.seed(ago(1), issue(ago(1)), last_read_at=YESTERDAY_MORNING)
+    kept.gate = asyncio.Event()
+    holder = StoreHolder(kept)
+    holder.touch_gazette_days_later([ago(1)], NOW, today=TODAY)
+    await asyncio.sleep(0)  # the worker holds this touch
+
+    holder.forget_reads()  # as after a deletion
+    holder.touch_gazette_days_later([ago(1)], NOW, today=TODAY)
+    kept.gate.set()
+    await holder.flush()
+
+    # The first touch was refused, the second landed: the day is stamped today, and marked.
+    assert len(kept.touches) == 2
+    assert kept.days[ago(1)].last_read_at == NOW
+    assert holder.read_today(ago(1), TODAY)
     await holder.aclose()

@@ -130,10 +130,14 @@ class _Memo:
 
 @dataclass(frozen=True)
 class _Job:
-    """One queued write: what it is (for the log) and how to run it against a store."""
+    """One queued write: its label (for the log), how to run it, and what to undo if not done.
+
+    ``undo`` runs when the write is dropped, refused, failed or cut short; most writes have none.
+    """
 
     label: str
     run: Callable[[Store], Awaitable[bool]]
+    undo: Callable[[], None] | None = None
 
 
 class StoreHolder:
@@ -155,9 +159,11 @@ class StoreHolder:
         self._memo: OrderedDict[str, _Memo] = OrderedDict()
         self._memo_weight = 0
         # Gazette days whose last-read stamp this process has queued to move (or written) on
-        # ``_read_on``, a Madrid day: see :meth:`read_today`.
+        # ``_read_on``, a Madrid day, and not seen fail: see :meth:`read_today`. ``_read_epoch``
+        # changes whenever the memo starts afresh, so that a late undo cannot touch the new one.
         self._read_on: date | None = None
         self._read_days: set[date] = set()
+        self._read_epoch = 0
 
     @property
     def current(self) -> Store:
@@ -173,8 +179,7 @@ class StoreHolder:
         self._memo.clear()
         self._memo_weight = 0
         # The stamps were queued for the previous store; the new one keeps its own.
-        self._read_on = None
-        self._read_days = set()
+        self._reset_reads(None)
 
     def remembered(self, law_id: str, stamp: datetime) -> LawAnalysis | None:
         """The analysis the store confirmed for ``law_id`` under exactly ``stamp``, if remembered.
@@ -278,12 +283,12 @@ class StoreHolder:
         ``today`` is the caller's Madrid day: the write starts the day's last-read stamp at
         ``fetched_at``, so the day counts as read today (:meth:`read_today`).
         """
-        self._mark_read([day], today)
         self._enqueue(
             f"gazette day {day.isoformat()}",
             lambda store: store.write_gazette_day(
                 day, summary, fetched_at=fetched_at, keep_issue=keep_issue
             ),
+            self._mark_read([day], today),
         )
 
     def touch_gazette_days_later(
@@ -296,14 +301,17 @@ class StoreHolder:
         wanted = sorted(set(days))
         if not wanted:
             return
-        self._mark_read(wanted, today)
         self._enqueue(
             f"last-read stamp of {len(wanted)} gazette days",
             lambda store: store.touch_gazette_days(wanted, read_at),
+            self._mark_read(wanted, today),
         )
 
     def read_today(self, day: date, today: date) -> bool:
-        """Whether this process has already queued ``day``'s stamp (or its write) on ``today``."""
+        """Whether this process has queued ``day``'s stamp (or its write) on ``today``.
+
+        A stamp or write that was dropped, or that the store did not take, no longer counts.
+        """
         # Why a memo: a call learns a day's stamp from the store, but its touch lands later, in
         # the background. Without this, every call made before the first touch lands would find
         # the old stamp and queue a touch of its own, and the "at most once a day" would not hold.
@@ -314,15 +322,46 @@ class StoreHolder:
         # A deleted day the memo still held would never be touched again today: stored again
         # with an older stamp (another process's copy), it would look unread to the next
         # deletion. Forgetting costs at most one extra touch per day read again today.
-        self._read_on = None
-        self._read_days = set()
+        self._reset_reads(None)
 
-    def _mark_read(self, days: Iterable[date], today: date) -> None:
-        """Remember ``days`` as stamped on ``today``; a new day forgets the previous one's."""
+    def _reset_reads(self, on: date | None) -> None:
+        """Start the memo of days stamped afresh, for the Madrid day ``on``."""
+        self._read_on = on
+        self._read_days = set()
+        self._read_epoch += 1
+
+    def _mark_read(self, days: Iterable[date], today: date) -> Callable[[], None] | None:
+        """Remember ``days`` as stamped on ``today``; a new day forgets the previous one's.
+
+        Returns the undo to run if the job carrying the stamp is not done, or ``None`` when
+        nothing was marked: ``today`` is older than the memo's day.
+        """
+        # Why marked when queued and undone when not done, rather than marked once done: while a
+        # touch waits in the queue (seconds behind a locked file), every call reading the same
+        # day would otherwise queue a touch of its own, one per call. Marked at once, the calls
+        # behind it queue nothing; undone, the next read of the day queues one again. A store
+        # that keeps refusing therefore costs one queued touch per day at a time, never a flood,
+        # and a stamp it refused is retried the same Madrid day instead of being taken for
+        # done, which would let a deletion "not read since today" take a day read today.
+        if self._read_on is not None and today < self._read_on:
+            # A call that began on an earlier Madrid day and finished after one of a later day:
+            # its stamp is of that earlier day (the store only moves stamps forward), so it says
+            # nothing about today, and it must not throw away what the later day's calls marked.
+            return None
         if self._read_on != today:
-            self._read_on = today
-            self._read_days = set()
-        self._read_days.update(days)
+            self._reset_reads(today)
+        epoch = self._read_epoch
+        # Only the days this job adds are its to undo: a day already marked belongs to an earlier
+        # job, which undoes it itself if it fails.
+        added = [day for day in dict.fromkeys(days) if day not in self._read_days]
+        self._read_days.update(added)
+
+        def undo() -> None:
+            """Forget the days this job marked, unless the memo started afresh since."""
+            if self._read_epoch == epoch:
+                self._read_days.difference_update(added)
+
+        return undo
 
     async def flush(self) -> None:
         """Wait until every queued write has run (tests).
@@ -385,15 +424,27 @@ class StoreHolder:
         self._pending -= 1
         self._queue.task_done()
 
-    def _enqueue(self, label: str, run: Callable[[Store], Awaitable[bool]]) -> None:
-        """Queue one write for the worker, or drop it when there is no point or no room."""
+    def _enqueue(
+        self,
+        label: str,
+        run: Callable[[Store], Awaitable[bool]],
+        undo: Callable[[], None] | None = None,
+    ) -> None:
+        """Queue one write for the worker, or drop it when there is no point or no room.
+
+        ``undo`` runs when the write is dropped here, or later when it is not done.
+        """
         if self._closed or not self._current.active:
             # Off (``NullStore``) or switched itself off: nothing to do, not even a task.
+            if undo is not None:
+                undo()
             return
         try:
-            self._queue.put_nowait(_Job(label, run))
+            self._queue.put_nowait(_Job(label, run, undo))
         except asyncio.QueueFull:
             _LOG.info("store %s dropped: %d writes already waiting", label, MAX_PENDING_WRITES)
+            if undo is not None:
+                undo()
             return
         self._pending += 1
         if self._worker is None or self._worker.done():
@@ -410,8 +461,10 @@ class StoreHolder:
         # the store and the tail of it would run out of time and be dropped.
         while True:
             job = await self._queue.get()
+            done = False
             try:
-                if not await job.run(self._current):
+                done = await job.run(self._current)
+                if not done:
                     # Not an error: the store already logged and counted why (locked, off...).
                     _LOG.debug("store %s not done", job.label)
             except Exception:
@@ -419,6 +472,9 @@ class StoreHolder:
                 # not stop the writes queued behind this one.
                 _LOG.warning("store %s failed", job.label, exc_info=True)
             finally:
+                # Also when the worker is cancelled at shutdown: the job may not have landed.
+                if not done and job.undo is not None:
+                    job.undo()
                 self._done()
 
 
