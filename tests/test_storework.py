@@ -99,7 +99,12 @@ class RecordingStore:
         return {}
 
     async def write_gazette_day(
-        self, day: date, summary: DailySummary | None, *, fetched_at: datetime
+        self,
+        day: date,
+        summary: DailySummary | None,
+        *,
+        fetched_at: datetime,
+        keep_issue: bool = False,
     ) -> bool:
         return False
 

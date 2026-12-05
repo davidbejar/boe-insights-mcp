@@ -78,10 +78,10 @@ async def test_the_instructions_mention_the_gazette_tools(boe_client: BoeClient)
         instructions
     )
     assert "resolve_reference turns a name" in instructions
-    # Every tool is named once the server has 23 of them, and the text stays short.
-    assert len(names) == 23
+    # Every tool is named once the server has 24 of them, and the text stays short.
+    assert len(names) == 24
     assert all(name in instructions for name in names)
-    assert len(instructions) <= 1760
+    assert len(instructions) <= 1840
 
 
 async def test_the_tools_carry_the_agreed_descriptions_and_schemas(mcp: Client[Any]) -> None:
@@ -113,6 +113,7 @@ async def test_the_tools_carry_the_agreed_descriptions_and_schemas(mcp: Client[A
         "words",
         "offset",
         "limit",
+        "refresh",
     }
     assert set(scan.input_schema["properties"]) == {
         "words",

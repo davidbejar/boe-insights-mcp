@@ -364,6 +364,54 @@ async def test_a_day_can_change_between_an_issue_and_none(tmp_path: Path) -> Non
     assert query(opened.path, "SELECT count(*) FROM gazette_items") == [(0,)]
 
 
+async def test_an_absence_written_with_keep_issue_never_replaces_an_issue(tmp_path: Path) -> None:
+    # A 404 cannot be told from a temporary failure: the caller asks the write itself to keep a
+    # stored issue, because only the write's own transaction can see what is stored right then.
+    day = date(2026, 11, 20)
+    opened = make(tmp_path)
+    await opened.write_gazette_day(day, synthetic_day(day, 5), fetched_at=FETCHED)
+
+    written = await opened.write_gazette_day(day, None, fetched_at=LATER, keep_issue=True)
+
+    assert written is False
+    assert (await opened.read_gazette_days([day]))[day] == StoredGazetteDay(
+        day, synthetic_day(day, 5), FETCHED, FETCHED
+    )
+    # Not a failure: nothing is counted, and the store stays on.
+    assert (await opened.status()).counters == StoreCounters()
+
+
+async def test_an_absence_written_with_keep_issue_still_fills_or_replaces_an_absence(
+    tmp_path: Path,
+) -> None:
+    day, other = date(2026, 11, 15), date(2026, 11, 8)
+    opened = make(tmp_path)
+    await opened.write_gazette_day(other, None, fetched_at=FETCHED)
+
+    assert await opened.write_gazette_day(day, None, fetched_at=LATER, keep_issue=True) is True
+    assert await opened.write_gazette_day(other, None, fetched_at=LATER, keep_issue=True) is True
+
+    found = await opened.read_gazette_days([day, other])
+    assert found == {
+        day: StoredGazetteDay(day, None, LATER, LATER),
+        other: StoredGazetteDay(other, None, LATER, LATER),
+    }
+
+
+async def test_keep_issue_does_not_stop_an_issue_replacing_anything(tmp_path: Path) -> None:
+    day = date(2026, 11, 20)
+    opened = make(tmp_path)
+    await opened.write_gazette_day(day, None, fetched_at=FETCHED)
+
+    assert (
+        await opened.write_gazette_day(
+            day, synthetic_day(day, 3), fetched_at=LATER, keep_issue=True
+        )
+        is True
+    )
+    assert (await opened.read_gazette_days([day]))[day].summary == synthetic_day(day, 3)
+
+
 async def test_a_summary_of_another_day_is_refused(tmp_path: Path) -> None:
     summary = two_issues()
     opened = make(tmp_path)

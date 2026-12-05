@@ -50,7 +50,7 @@ TREND_TOOL_NAMES = {
     "most_amended_laws",
 }
 STRUCTURE_TOOL_NAMES = {"get_law_structure"}
-GAZETTE_TOOL_NAMES = {"get_daily_summary", "scan_gazette"}
+GAZETTE_TOOL_NAMES = {"get_daily_summary", "scan_gazette", "recheck_gazette_day"}
 VERIFY_TOOL_NAMES = {"verify_citation", "explore_amendment_chain"}
 SAVED_SEARCH_TOOL_NAMES = {
     "save_search",
