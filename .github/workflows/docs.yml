@@ -46,7 +46,7 @@ jobs:
       # from a cache may reach the published site.
       # uv is pinned and its checksum required; see the note on setup-uv in release.yml.
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.9"
           require-checksums: true
