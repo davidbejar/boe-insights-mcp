@@ -534,7 +534,11 @@ def store_questions_file(tmp_path: Path) -> Path:
     )
 
 
-def test_the_plan_counts_the_cases_that_run_with_the_store(cassette: Path, tmp_path: Path) -> None:
+def test_the_plan_counts_the_cases_that_run_with_the_store(
+    cassette: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A dry run builds no session, so duckdb only has to look installed.
+    monkeypatch.setattr(run, "duckdb_installed", lambda: True)
     args, lines = command(cassette, store_questions_file(tmp_path), tmp_path, "--dry-run")
 
     code = main(args, model_client_factory=Calls(), out=lines.append)
@@ -570,6 +574,7 @@ def test_without_duckdb_questions_with_the_store_off_still_run(
 
 
 def test_run_json_lists_the_cases_that_ran_with_the_store(cassette: Path, tmp_path: Path) -> None:
+    pytest.importorskip("duckdb")  # the store case opens a real store session
     args, lines = command(cassette, store_questions_file(tmp_path), tmp_path, "--yes")
 
     code = main(

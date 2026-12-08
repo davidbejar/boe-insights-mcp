@@ -7,6 +7,7 @@ no BOE are ever reached.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 import subprocess
 import sys
@@ -788,6 +789,7 @@ def long_scan() -> dict[str, Any]:
 async def test_a_store_session_uses_a_duckdb_store_in_its_own_temporary_directory(
     cassette: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    pytest.importorskip("duckdb")  # a real store session
     stores = spy_on_data_stores(monkeypatch)
     factory = open_replay_session(cassette)
     directories: list[Path] = []
@@ -826,6 +828,7 @@ async def test_a_session_without_the_store_flag_keeps_the_store_off(
 async def test_the_tools_and_instructions_are_the_same_with_the_store_on_and_off(
     cassette: Path,
 ) -> None:
+    pytest.importorskip("duckdb")  # a real store session
     # The plan hashes the arm text from a session with the store off; a store case must be shown
     # exactly the same instructions and tools, or run.json would describe it wrongly.
     factory = open_replay_session(cassette)
@@ -840,6 +843,7 @@ async def test_the_tools_and_instructions_are_the_same_with_the_store_on_and_off
 async def test_a_long_scan_continues_with_the_store_on_until_complete(
     gazette_cassette: Path,
 ) -> None:
+    pytest.importorskip("duckdb")  # a real store session
     async with open_replay_session(gazette_cassette)(store=True) as session:
         first = json.loads(
             (await session.server.call_tool("scan_gazette", long_scan())).content[0].text
@@ -885,8 +889,10 @@ async def test_a_store_case_asks_the_factory_for_the_store_and_others_do_not(
     @asynccontextmanager
     async def factory(*, store: bool = False) -> AsyncIterator[Session]:
         asked.append(store)
-        async with real(store=store) as session:
-            yield session
+        # Store off underneath, whatever was asked: this test is about what the runner asks the
+        # factory, so it must not need duckdb. The session only reports the store as on.
+        async with real(store=False) as session:
+            yield dataclasses.replace(session, store_on=store)
 
     for case in (question("q-off"), question("q-on", store=True)):
         transcript = await run_question(
@@ -930,6 +936,8 @@ async def test_a_store_that_switches_itself_off_fails_the_case_instead_of_runnin
 ) -> None:
     import evals.runner
 
+    # Pretend duckdb is installed so the store itself, not the missing package, is what fails.
+    monkeypatch.setattr(evals.runner, "duckdb_installed", lambda: True)
     monkeypatch.setattr(evals.runner, "DuckDBStore", lambda directory: NullStore())
 
     with pytest.raises(StoreUnavailable, match="off"):
