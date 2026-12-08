@@ -541,7 +541,7 @@ The article tools add three pieces: an XML parser for the BOE's text blocks (`te
 - **Polite by default.** The BOE publishes no rate limit, so the server imposes its own: at least one second between requests and at most two at a time.
 - **Typed, structured results.** Every tool returns a pydantic model with a declared output schema, not free text.
 - **Actionable errors.** Failures say what happened, whether retrying makes sense and what to do next (for example, "use `resolve_reference` to find the correct identifier").
-- **Provenance everywhere.** Each result states its source, the required attribution, when the result was assembled (`generated_at`; the data itself may come from the cache), the API's last-update stamp and the informational-only notice.
+- **Provenance everywhere.** Each result states its source, the required attribution, when the result was assembled (`generated_at`; the data itself may come from the cache or the local store), the API's last-update stamp and the informational-only notice.
 
 ## Data source, attribution and legal notice
 
