@@ -129,7 +129,7 @@ class Provenance(_Output):
     source_url: str = "https://www.boe.es"
     generated_at: datetime = Field(
         description="When this result was assembled (UTC). The underlying data may come from a "
-        "cache and be up to 7 days old; see data_updated_at for the BOE's own stamp."
+        "cache or the local store; see data_updated_at for the BOE's own stamp."
     )
     data_updated_at: datetime | None = Field(
         default=None,

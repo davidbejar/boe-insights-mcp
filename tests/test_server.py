@@ -432,7 +432,8 @@ async def test_provenance_fields_are_described_in_the_output_schema(tools: dict[
     assert schema is not None
     fields = schema["properties"]["provenance"]["properties"]
 
-    assert "cache" in fields["generated_at"]["description"]
+    assert "cache or the local store" in fields["generated_at"]["description"]
+    assert "7 days" not in fields["generated_at"]["description"]
     assert "own last-update" in fields["data_updated_at"]["description"]
 
 
