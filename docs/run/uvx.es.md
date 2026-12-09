@@ -43,7 +43,7 @@ En la configuración de un cliente, usa `"command": "uvx"` con estos argumentos:
 Puedes pedir una versión exacta, para que un cliente no se encuentre con una nueva por sorpresa:
 
 ```bash
-uvx boe-insights-mcp@0.2.1
+uvx boe-insights-mcp@0.3.0
 ```
 
 ## Ajustes
