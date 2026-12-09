@@ -72,7 +72,7 @@ The HTTP settings are described in [Run over HTTP](http.md). Over stdio they hav
 
 ## Optional: the local store
 
-The server can keep the data it downloads in a local DuckDB file between sessions, so that `most_amended_laws` and `explore_amendment_chain` need fewer repeated calls. This needs the optional `duckdb` extra:
+The server can keep the data it downloads in a local DuckDB file between sessions, so that `most_amended_laws` and `explore_amendment_chain` need fewer repeated calls, and so that past days of the daily gazette are not asked of the BOE twice. This needs the optional `duckdb` extra:
 
 ```bash
 uvx --from "boe-insights-mcp[duckdb]" boe-insights-mcp

@@ -2,16 +2,17 @@
 
 Kept apart from ``schemas`` (which stamps results with them) so that use cases and tests can
 import the time logic without pulling in the output models. ``legislation`` and ``articles`` take
-``now`` and ``today`` arguments and pass them through these two functions, which is how tests fix
-the clock.
+``now`` and ``today`` arguments and pass them through ``utc_now`` and ``madrid_today``, which is how
+tests fix the clock. ``madrid_day_start`` turns a Madrid date into the instant it begins (the
+cut-off of ``store_settings``).
 """
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from zoneinfo import ZoneInfo
 
-__all__ = ["madrid_today", "midnight_utc", "utc_now"]
+__all__ = ["madrid_day_start", "madrid_today", "midnight_utc", "utc_now"]
 
 # Calendar days of Spanish legislation are Madrid days.
 _MADRID = ZoneInfo("Europe/Madrid")
@@ -33,3 +34,11 @@ def madrid_today(moment: datetime, today: date | None = None) -> date:
 def midnight_utc(day: date | None) -> datetime | None:
     """The given day as a UTC midnight datetime (the shape of ``Provenance``), or ``None``."""
     return datetime(day.year, day.month, day.day, tzinfo=UTC) if day is not None else None
+
+
+def madrid_day_start(day: date) -> datetime:
+    """The UTC instant at which ``day`` begins in Madrid (its local midnight)."""
+    # Madrid midnight is never skipped or repeated: Spain changes its clocks at 01:00 UTC, which
+    # is 02:00 or 03:00 local time, so ``fold`` plays no part. Every ``date`` works, the extremes
+    # included (before 1901 the zone database gives Madrid's local mean time, -0:14:44).
+    return datetime.combine(day, time(), tzinfo=_MADRID).astimezone(UTC)

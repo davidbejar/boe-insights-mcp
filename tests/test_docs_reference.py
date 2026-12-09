@@ -418,13 +418,13 @@ def shared_collection(monkeypatch: pytest.MonkeyPatch, server_components: list[C
     monkeypatch.setattr(reference, "collect_components", lambda: server_components)
 
 
-def test_the_full_server_has_24_tools_5_resources_and_8_prompts(
+def test_the_full_server_has_25_tools_5_resources_and_8_prompts(
     real_components: list[Component],
 ) -> None:
     kinds = [c.kind for c in real_components]
-    assert (kinds.count("tools"), kinds.count("resources"), kinds.count("prompts")) == (24, 5, 8)
-    assert len(real_components) == 37
-    assert len({c.key for c in real_components}) == 37
+    assert (kinds.count("tools"), kinds.count("resources"), kinds.count("prompts")) == (25, 5, 8)
+    assert len(real_components) == 38
+    assert len({c.key for c in real_components}) == 38
 
 
 def test_the_resources_split_into_one_static_and_four_templates(
@@ -468,7 +468,7 @@ def test_every_real_component_has_a_fresh_spanish_summary(
     assert reference.check_summaries(real_components, reference.load_summaries()) == []
 
 
-def test_the_real_pages_cover_all_37_entries_in_both_languages(
+def test_the_real_pages_cover_all_38_entries_in_both_languages(
     real_components: list[Component],
 ) -> None:
     for language in ("en", "es"):

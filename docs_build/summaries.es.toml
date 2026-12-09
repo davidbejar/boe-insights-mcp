@@ -70,11 +70,15 @@ source_hash = "a022b1117afb"
 
 [tools.get_daily_summary]
 summary = "Devuelve todo lo que el BOE publicó un día (disposiciones, nombramientos, subvenciones y anuncios) por sección y departamento. Abarca todo el diario oficial desde el 1 de septiembre de 1960, no solo la legislación consolidada; sin fecha, da el último número."
-source_hash = "9ff8f2cfd7cf"
+source_hash = "b07bc8b223df"
 
 [tools.scan_gazette]
-summary = "Busca, en un intervalo de hasta 31 días, las publicaciones del BOE cuyo título contenga las palabras indicadas (palabras completas; el singular y el plural coinciden) o que pertenezcan a una sección o departamento. Solo compara títulos; si el resultado no está completo, hay que repetir la llamada."
-source_hash = "6b3f3ce8a897"
+summary = "Busca, en un intervalo de hasta 31 días (366 con el almacén local activado), las publicaciones del BOE cuyo título contenga las palabras indicadas (palabras completas; el singular y el plural coinciden) o que pertenezcan a una sección o departamento. Solo compara títulos; si el resultado no está completo, hay que repetir la llamada."
+source_hash = "516b6ea2f8f2"
+
+[tools.recheck_gazette_day]
+summary = "Vuelve a leer del BOE el sumario de un día en lugar de una copia guardada. Cuesta una petición al BOE, así que solo conviene cuando el usuario duda de un día guardado."
+source_hash = "06dd6a6acedc"
 
 [tools.verify_citation]
 summary = "Comprueba citas de normas españolas con el texto consolidado: si existen la norma y el artículo, en qué estado estaban en una fecha y si las palabras citadas coinciden con el texto vigente o con una versión anterior. Compara palabras, no significado, y no se pronuncia sobre la corrección jurídica."
@@ -93,8 +97,8 @@ summary = "Muestra las búsquedas guardadas con sus filtros y la fecha de su úl
 source_hash = "479db1ec4826"
 
 [tools.check_saved_searches]
-summary = "Muestra las novedades de las búsquedas guardadas desde la última comprobación y marca como visto lo que muestra. Abarca como máximo los últimos 31 días y 60 elementos por llamada, así que hay que repetirla mientras el resultado no esté completo. Con `since` vuelve a leer las búsquedas del diario hasta 90 días atrás sin marcar nada."
-source_hash = "f31d336bd08b"
+summary = "Muestra las novedades de las búsquedas guardadas desde la última comprobación y marca como visto lo que muestra. Abarca como máximo los últimos 31 días y 60 elementos por llamada, así que hay que repetirla mientras el resultado no esté completo. Con `since` vuelve a leer las búsquedas del diario hasta 90 días atrás (366 con el almacén local activado) sin marcar nada."
+source_hash = "c1d0316f0cb6"
 
 [tools.edit_saved_search]
 summary = "Cambia el nombre de una búsqueda guardada o sus filtros del diario oficial; conserva el marcador de la última comprobación."
@@ -105,8 +109,8 @@ summary = "Elimina una búsqueda guardada. No se puede deshacer."
 source_hash = "c625dcb1830f"
 
 [tools.store_settings]
-summary = "Muestra el almacén local en el que el servidor conserva entre sesiones los datos descargados del BOE (el catálogo y los datos de modificaciones), o lo activa o desactiva. Desactivarlo no borra nada. La elección se recuerda para los siguientes arranques, salvo que `BOE_INSIGHTS_STORE` la fije."
-source_hash = "77d2c32bfb93"
+summary = "Muestra el almacén local en el que el servidor conserva entre sesiones los datos descargados del BOE (el catálogo, los datos de modificaciones y los días pasados del diario oficial), lo activa o desactiva, o borra los días del diario que ninguna herramienta ha leído desde una fecha (en hora de Madrid). Desactivarlo no borra nada. Para borrar, primero muestra lo que se borraría y solo borra al repetir la llamada con `confirm`; el catálogo y los datos de modificaciones no se borran nunca. La elección de activarlo o desactivarlo se recuerda para los siguientes arranques, salvo que `BOE_INSIGHTS_STORE` la fije."
+source_hash = "f1a87876de65"
 
 # --- Recursos -----------------------------------------------------------------------------------
 

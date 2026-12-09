@@ -568,5 +568,365 @@
    "law_id": "BOE-A-2015-10566",
    "article": "66"
   }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-02"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-03"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-04"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-05"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-06"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-07"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-08"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-09"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-10"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-11"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-12"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-13"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-14"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-15"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-16"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-17"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-18"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-19"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-20"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-21"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-22"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-23"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-24"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-25"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-26"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-27"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-28"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-29"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-09-30"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-01"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-02"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-03"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-04"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-05"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-06"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-07"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-08"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-09"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-10"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-11"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-12"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-13"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-14"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-15"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-16"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-17"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-18"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-19"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-20"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-21"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-22"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-23"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-24"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-25"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-26"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-27"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-28"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-29"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-30"
+  }
+ },
+ {
+  "tool": "get_daily_summary",
+  "arguments": {
+   "date": "1960-10-31"
+  }
  }
 ]

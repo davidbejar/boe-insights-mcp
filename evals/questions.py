@@ -2,7 +2,8 @@
 
 A question is a prompt with a machine-checkable answer. The graders (``evals.graders``) read
 ``expected`` and ``match`` to score the ``ANSWER:`` line of a transcript; ``tools_expected`` is
-diagnostic only and is checked against the real server by ``unknown_tools``.
+diagnostic only and is checked against the real server by ``unknown_tools``. ``store`` tells the
+runner (``evals.runner``) whether the case runs with the optional DuckDB store on.
 """
 
 from __future__ import annotations
@@ -63,6 +64,10 @@ class Question(BaseModel):
     forbidden: list[NonEmptyText] = Field(default_factory=list)
     evidence: str
     stable_because: str
+    # "on": the runner gives this case a DuckDB store of its own, in a fresh temporary directory
+    # (``evals.runner.open_replay_session``). "off", the default, is the ``NullStore`` every case
+    # had before the store existed, so cases that do not name it replay exactly as they did.
+    store: Literal["off", "on"] = "off"
 
     @model_validator(mode="after")
     def _polarity_uses_exact(self) -> Question:

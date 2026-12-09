@@ -77,13 +77,13 @@ With GitHub login on, the host and origin of `BOE_INSIGHTS_BASE_URL` are accepte
 
 ## What is available over open HTTP
 
-Open HTTP means HTTP without GitHub login. Every analytical tool is there: law search, article reading and history, amendments, citation checks, the daily gazette and the trend tools. There are 18 tools, and listing them on a running open server confirmed that.
+Open HTTP means HTTP without GitHub login. Every analytical tool is there: law search, article reading and history, amendments, citation checks, the daily gazette and the trend tools. There are 19 tools.
 
 The five saved-search tools are **not** there: `save_search`, `list_saved_searches`, `check_saved_searches`, `edit_saved_search` and `delete_saved_search`. The saved-searches resource and the sentence about saved searches in the server instructions are left out too, and the gazette briefing prompts no longer suggest saving the search. The eight prompts themselves stay. Reason: a saved search belongs to a person, and without a sign-in the server cannot tell people apart. Rather than let strangers share one list, it offers none.
 
 To get saved searches over HTTP, turn on [GitHub login](github-login.md). Over stdio they always work, because there is one person.
 
-`store_settings`, which shows or switches the optional local store, is not there either, with or without GitHub login. It exists only when the server runs in local (stdio) mode: a caller over HTTP must not be able to write a file on the server's host or to switch a store that other people share. The store itself can still be on over HTTP, decided by `BOE_INSIGHTS_STORE` (or, unset, by whether the `duckdb` extra is installed); the choice that `store_settings` remembers is not read there. With GitHub login the server offers 23 tools, without it 18, and a local one 24. See [Security and operations](../operating.md#a-local-server-behind-an-http-gateway) for a warning about gateways, and [the optional local store](../operating.md#the-optional-local-store).
+`store_settings`, which shows or switches the optional local store, is not there either, with or without GitHub login. It exists only when the server runs in local (stdio) mode: a caller over HTTP must not be able to write a file on the server's host or to switch a store that other people share. The store itself can still be on over HTTP, decided by `BOE_INSIGHTS_STORE` (or, unset, by whether the `duckdb` extra is installed); the choice that `store_settings` remembers is not read there. Gazette days kept by the store (see [Gazette days](../operating.md#gazette-days)) can be read and filled over HTTP, but there is no delete action for them: the operator deletes the store file. `recheck_gazette_day` and `refresh` on `get_daily_summary` work over HTTP, and each costs one BOE request. With GitHub login the server offers 24 tools, without it 19, and a local one 25. See [Security and operations](../operating.md#a-local-server-behind-an-http-gateway) for a warning about gateways, and [the optional local store](../operating.md#the-optional-local-store).
 
 ## Call limit
 

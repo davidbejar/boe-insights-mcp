@@ -9,13 +9,13 @@ from __future__ import annotations
 import logging
 import subprocess
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
 
 from boe_insights_mcp import store
-from boe_insights_mcp.models import LawAnalysis
+from boe_insights_mcp.models import DailySummary, GazetteIssue, LawAnalysis
 from boe_insights_mcp.settings import Settings, StoreChoice
 from boe_insights_mcp.store import (
     STORE_FILE_NAME,
@@ -31,6 +31,21 @@ from boe_insights_mcp.store import (
 
 STAMP = datetime(2026, 11, 30, 10, 41, 19, tzinfo=UTC)
 FETCHED = datetime(2026, 11, 30, 11, 0, 0, tzinfo=UTC)
+DAY = date(2020, 3, 14)
+SUMMARY = DailySummary(
+    day=DAY, issues=(GazetteIssue(number="67", identifier="BOE-S-2020-67"),), items=()
+)
+
+
+async def assert_no_gazette_data(off: Store) -> None:
+    """Every gazette operation of ``off`` finds and does nothing, without raising."""
+    assert await off.read_gazette_days([DAY]) == {}
+    assert await off.stored_gazette_days([DAY]) == {}
+    assert await off.write_gazette_day(DAY, SUMMARY, fetched_at=FETCHED) is False
+    assert await off.write_gazette_day(DAY, None, fetched_at=FETCHED) is False
+    assert await off.touch_gazette_days([DAY], FETCHED) is False
+    assert await off.preview_gazette_deletion(FETCHED) is None
+    assert await off.delete_gazette_days(FETCHED) is None
 
 
 @pytest.fixture
@@ -106,12 +121,15 @@ async def test_the_null_store_stores_nothing_and_says_it_is_off(tmp_path: Path) 
     assert await null.read_analysis("BOE-A-2015-10566", STAMP) is None
     assert await null.read_analyses([("BOE-A-2015-10566", STAMP)]) == {}
     assert await null.replace_catalogue([]) is False
+    await assert_no_gazette_data(null)
     status = await null.status()
     assert status.active is False
     assert status.path == tmp_path / STORE_FILE_NAME
     assert status.reason == "switched off by BOE_INSIGHTS_STORE"
     assert status.laws_with_analysis is None
     assert status.catalogue_rows is None
+    assert status.gazette_days is None
+    assert status.gazette_items is None
     assert status.counters == StoreCounters()
     assert not tmp_path.joinpath(STORE_FILE_NAME).exists()
 
@@ -201,10 +219,12 @@ async def test_a_duckdb_store_built_without_duckdb_is_off_and_never_raises(
         is False
     )
     assert await built.replace_catalogue([]) is False
+    await assert_no_gazette_data(built)
     status = await built.status()
     assert status.active is False
     assert status.reason is not None
     assert "duckdb" in status.reason
+    assert status.gazette_days is None
     assert not (tmp_path / "store").exists()
 
 

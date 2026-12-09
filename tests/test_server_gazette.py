@@ -78,10 +78,10 @@ async def test_the_instructions_mention_the_gazette_tools(boe_client: BoeClient)
         instructions
     )
     assert "resolve_reference turns a name" in instructions
-    # Every tool is named once the server has 23 of them, and the text stays short.
-    assert len(names) == 23
+    # Every tool is named once the server has 24 of them, and the text stays short.
+    assert len(names) == 24
     assert all(name in instructions for name in names)
-    assert len(instructions) <= 1760
+    assert len(instructions) <= 1840
 
 
 async def test_the_tools_carry_the_agreed_descriptions_and_schemas(mcp: Client[Any]) -> None:
@@ -94,9 +94,10 @@ async def test_the_tools_carry_the_agreed_descriptions_and_schemas(mcp: Client[A
         "not just consolidated laws. Without a date it gives the latest issue."
     )
     assert " ".join((scan.description or "").split()) == (
-        "Find items published in the BOE over a range of up to 31 days whose title has given "
-        "words, or that belong to a section or department. Matches titles only, whole words; "
-        "singular and plural forms both match. When complete is false, call again to continue."
+        "Find items published in the BOE over a range of up to 31 days (366 with the store on) "
+        "whose title has given words, or that belong to a section or department. Matches titles "
+        "only, whole words; singular and plural forms both match. When complete is false, call "
+        "again to continue."
     )
     for tool in (summary, scan):
         assert tool.input_schema["properties"]["words"]["description"] == (
@@ -113,6 +114,7 @@ async def test_the_tools_carry_the_agreed_descriptions_and_schemas(mcp: Client[A
         "words",
         "offset",
         "limit",
+        "refresh",
     }
     assert set(scan.input_schema["properties"]) == {
         "words",

@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <sumario>
+      <metadatos>
+        <publicacion>BOE</publicacion>
+        <fecha_publicacion>19600930</fecha_publicacion>
+      </metadatos>
+      <diario numero="235">
+        <sumario_diario>
+          <identificador>BOE-S-1960-235</identificador>
+          <url_pdf szBytes="350079" szKBytes="342">https://www.boe.es/boe/dias/1960/09/30/pdfs/BOE-S-1960-235.pdf</url_pdf>
+        </sumario_diario>
+        <seccion codigo="1" nombre="I. Disposiciones generales">
+          <departamento codigo="4410" nombre="MINISTERIO DE TRABAJO">
+            <epigrafe nombre="Representantes de comercio">
+              <item>
+                <identificador>BOE-A-1960-14025</identificador>
+                <titulo>Orden de 23 de septiembre de 1960 por la que se prorroga el plazo concedido a las Empresas y a los Organismos correspondientes de la Seguridad Social para la ejecución de los dispuesto en el artículo quinto de la Orden de 27 de junio de 1960.</titulo>
+                <url_pdf szBytes="133769" szKBytes="131" pagina_inicial="13627" pagina_final="13627">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13627-13627.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14025</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14025</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Reglamentaciones de Trabajo">
+              <item>
+                <identificador>BOE-A-1960-14026</identificador>
+                <titulo>Orden de 24 de septiembre de 1960 por la que se acuerda el abono de una gratificación de una mensualidad en el mes de octubre del corriente año a los empleados de las Empresas de Producción y Distribución de Gas y grupos D) y «Pequeñas Empresas eléctricas».</titulo>
+                <url_pdf szBytes="133769" szKBytes="131" pagina_inicial="13627" pagina_final="13627">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13627-13627.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14026</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14026</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="2A" nombre="II. Autoridades y personal. - Nombramientos, situaciones e incidencias">
+          <departamento codigo="7786" nombre="PRESIDENCIA DEL GOBIERNO">
+            <epigrafe nombre="Becas">
+              <item>
+                <identificador>BOE-A-1960-14013</identificador>
+                <titulo>Orden de 27 de septiembre de 1960 por la que causa baja en la Agrupación Temporal Militar para Servicios Civiles el personal que se relaciona.</titulo>
+                <url_pdf szBytes="120843" szKBytes="118" pagina_inicial="13628" pagina_final="13628">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13628-13628.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14013</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14013</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4255" nombre="MINISTERIO DE EDUCACIÓN NACIONAL">
+            <epigrafe nombre="Nombramientos">
+              <item>
+                <identificador>BOE-A-1960-14022</identificador>
+                <titulo>Orden de 27 de agosto de 1960 por la que se nombra Catedrático de la Universidad de Madrid a don Adolfo Muñoz Alonso, en virtud de concurso de traslado.</titulo>
+                <url_pdf szBytes="120843" szKBytes="118" pagina_inicial="13628" pagina_final="13628">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13628-13628.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14022</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14022</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="2B" nombre="II. Autoridades y personal. - Oposiciones y concursos">
+          <departamento codigo="4810" nombre="MINISTERIO DE JUSTICIA">
+            <epigrafe nombre="Notarios">
+              <item>
+                <identificador>BOE-A-1960-14014</identificador>
+                <titulo>Resolución de la Dirección General de los Registros y del Notariado por la que se señala día, hora y local para celebrar el sorteo de oposiciones y dar comienzo a los ejercicios de las oposiciones libres a Notarías en los Colegios Notariales de Valladolid, Burgos y Cáceres.</titulo>
+                <url_pdf szBytes="120843" szKBytes="118" pagina_inicial="13628" pagina_final="13628">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13628-13628.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14014</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14014</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="7330" nombre="MINISTERIO DE LA GOBERNACIÓN">
+            <epigrafe nombre="Auxiliares Farmacéuticos del Gran Hospital de la Beneficencia General del Estado">
+              <item>
+                <identificador>BOE-A-1960-14017</identificador>
+                <titulo>Orden de 19 de septiembre de 1960 por la que se nombra el Tribunal de la oposición a tres plazas de Auxiliares Farmacéuticos del Gran Hospital de la Benificencia General del Estado.</titulo>
+                <url_pdf szBytes="242851" szKBytes="237" pagina_inicial="13628" pagina_final="13629">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13628-13629.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14017</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14017</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4255" nombre="MINISTERIO DE EDUCACIÓN NACIONAL">
+            <epigrafe nombre="Cátedras de Escuelas de Comercio">
+              <item>
+                <identificador>BOE-A-1960-14021</identificador>
+                <titulo>Orden de 30 de junio de 1960 (rectificada) por la que se nombra el Tribunal que ha de juzgar las oposiciones a cátedras de «Matemáticas comerciales», de Escuelas de Comercio.</titulo>
+                <url_pdf szBytes="129137" szKBytes="126" pagina_inicial="13629" pagina_final="13629">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13629-13629.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14021</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14021</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Profesores adjuntos de Universidad">
+              <item>
+                <identificador>BOE-A-1960-14023</identificador>
+                <titulo>Resolución del Tribunal del concurso-oposición convocado para proveer una plaza de Profesor adjunto, vacante en la Facultad de Medicina de la Universidad de Valladolid, por la que se señala lugar, día y hora del comienzo de las pruebas correspondientes.</titulo>
+                <url_pdf szBytes="129137" szKBytes="126" pagina_inicial="13629" pagina_final="13629">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13629-13629.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14023</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14023</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Profesores numerarios de Escuelas del Magisterio">
+              <item>
+                <identificador>BOE-A-1960-14024</identificador>
+                <titulo>Resolución del Tribunal del concurso a plazas de Profesores numerarios de Historia Natural, Fisiología e HIgiene y Agricultura, de Escuelas del Magisterio, por la que se señalan lugar, fecha y hora para el comienzo de las pruebas correspondientes.</titulo>
+                <url_pdf szBytes="129137" szKBytes="126" pagina_inicial="13629" pagina_final="13629">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13629-13629.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14024</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14024</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="3" nombre="III. Otras disposiciones">
+          <departamento codigo="4810" nombre="MINISTERIO DE JUSTICIA">
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-14015</identificador>
+                <titulo>Resolución del Patronato de Protección a la Mujer por la que se convoca subasta pública para adjudicar la ejecución de las obras de construcción de un edificio para el Patronato de Protección a la Mujer en Albacete.</titulo>
+                <url_pdf szBytes="249552" szKBytes="244" pagina_inicial="13629" pagina_final="13630">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13629-13630.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14015</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14015</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="6190" nombre="MINISTERIO DE MARINA">
+            <epigrafe nombre="Expropiaciones">
+              <item>
+                <identificador>BOE-A-1960-14016</identificador>
+                <titulo>Resolución de la Comisión de Expropiación de Terrenos para la instalación de la estación «Loran», en Estaca de Bares (La Coruña), por la que se señalan lugar, fecha y hora para el levantamiento del acta previa a la ocupación de las fincas que se citan.</titulo>
+                <url_pdf szBytes="229262" szKBytes="224" pagina_inicial="13630" pagina_final="13631">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13630-13631.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14016</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14016</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="3220" nombre="MINISTERIO DE OBRAS PÚBLICAS">
+            <epigrafe nombre="Aprovechamientos hidroeléctricos">
+              <item>
+                <identificador>BOE-A-1960-14018</identificador>
+                <titulo>Resolución de la dirección General de Obras Hidráulicas por la que se hace pública la concesión de un caudal de 1.750 litros por segundo de aguas del río Tielve, y 750 litros por segundo del río Bulnes, a favor de «Electra de Viesgo, S. A.», con destino a producción de energía eléctrica.</titulo>
+                <url_pdf szBytes="170779" szKBytes="167" pagina_inicial="13632" pagina_final="13632">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13632-13632.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14018</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14018</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-14019</identificador>
+                <titulo>Resolución de la Dirección General de Obras Hidráulicas por la que se hace pública la adjudicación definitiva de las obras de «Saneamiento de San Vicente del Raspeig (Alicante)» a «Construcciones Ziros, S. A.».</titulo>
+                <url_pdf szBytes="170779" szKBytes="167" pagina_inicial="13632" pagina_final="13632">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13632-13632.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14019</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14019</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Expropiaciones">
+              <item>
+                <identificador>BOE-A-1960-14020</identificador>
+                <titulo>Resolución de la Confederación Hidrográfica del Júcar por la que se señala lugar, fecha y hgora para el levantamiento del acta previa a la ocupación de las fincas que se citan.</titulo>
+                <url_pdf szBytes="1255607" szKBytes="1226" pagina_inicial="13632" pagina_final="13641">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13632-13641.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14020</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14020</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5210" nombre="MINISTERIO DE COMERCIO">
+            <epigrafe nombre="Cupos globales">
+              <item>
+                <identificador>BOE-A-1960-14027</identificador>
+                <titulo>Resolución de la Dirección General de Comercio Exterior por la que se anuncia segunda convocatoria del cupo global número 12 (Pieles para peletería).</titulo>
+                <url_pdf szBytes="126704" szKBytes="124" pagina_inicial="13641" pagina_final="13641">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13641-13641.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14027</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14027</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14028</identificador>
+                <titulo>Resolución de la Dirección General de Comercio Exterior por la que se abre, en segunda convocatoria, el cupo global número 28 («Materias primas plásticas y productos químicos de base para su fabricación, no liberados»).</titulo>
+                <url_pdf szBytes="275438" szKBytes="269" pagina_inicial="13641" pagina_final="13642">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13641-13642.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14028</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14028</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14029</identificador>
+                <titulo>Resolución de la Dirección General de Comercio Exterior por la que se abre, en segunda convocatoria, el cupo global número 37 («Otros productos químicos para uso industrial, no liberados»).</titulo>
+                <url_pdf szBytes="156114" szKBytes="152" pagina_inicial="13642" pagina_final="13642">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13642-13642.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14029</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14029</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="3265" nombre="MINISTERIO DE LA VIVIENDA">
+            <epigrafe nombre="Casas baratas">
+              <item>
+                <identificador>BOE-A-1960-14030</identificador>
+                <titulo>Orden de 26 de septiembre de 1960 por la que se desclasifica la casa barata número 2 de la calle de Ramón y Cajal, de Madrid, solicitada por doña María de los Angeles Palacio Cobo.</titulo>
+                <url_pdf szBytes="156114" szKBytes="152" pagina_inicial="13642" pagina_final="13642">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13642-13642.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14030</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14030</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14031</identificador>
+                <titulo>Orden de 26 de septiembre de 1960 por la que se víncula la casa barata número 6 de la calle de Mistral, de Valencia, a don Daniel Micó Gassó.</titulo>
+                <url_pdf szBytes="156114" szKBytes="152" pagina_inicial="13642" pagina_final="13642">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13642-13642.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14031</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14031</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5210" nombre="MINISTERIO DE COMERCIO">
+            <epigrafe nombre="Mercado de Divisas">
+              <item>
+                <identificador>BOE-A-1960-30078</identificador>
+                <titulo>Cambios publicados</titulo>
+                <url_pdf szBytes="156114" szKBytes="152" pagina_inicial="13642" pagina_final="13642">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13642-13642.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-30078</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-30078</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="4" nombre="IV. Administración de Justicia">
+          <departamento codigo="" nombre="">
+            <item>
+              <identificador>BOE-B-1960-31235</identificador>
+              <titulo>Anuncios de Audiencias, Tribunales, Juzgados y Requisitorias</titulo>
+              <url_pdf szBytes="424930" szKBytes="415" pagina_inicial="13643" pagina_final="13645">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13643-13645.pdf</url_pdf>
+            </item>
+          </departamento>
+        </seccion>
+        <seccion codigo="5" nombre="V. Anuncios">
+          <departamento codigo="" nombre="">
+            <item>
+              <identificador>BOE-B-1960-30235</identificador>
+              <titulo>Subastas y concursos de obras y servicios</titulo>
+              <url_pdf szBytes="422518" szKBytes="413" pagina_inicial="13645" pagina_final="13647">https://www.boe.es/boe/dias/1960/09/30/pdfs/A13645-13647.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-1960-30235</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-1960-30235</url_xml>
+            </item>
+          </departamento>
+        </seccion>
+      </diario>
+    </sumario>
+  </data>
+</response>

@@ -1,0 +1,632 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <sumario>
+      <metadatos>
+        <publicacion>BOE</publicacion>
+        <fecha_publicacion>19601013</fecha_publicacion>
+      </metadatos>
+      <diario numero="246">
+        <sumario_diario>
+          <identificador>BOE-S-1960-246</identificador>
+          <url_pdf szBytes="606022" szKBytes="592">https://www.boe.es/boe/dias/1960/10/13/pdfs/BOE-S-1960-246.pdf</url_pdf>
+        </sumario_diario>
+        <seccion codigo="2A" nombre="II. Autoridades y personal. - Nombramientos, situaciones e incidencias">
+          <departamento codigo="4810" nombre="MINISTERIO DE JUSTICIA">
+            <epigrafe nombre="Excedencias">
+              <item>
+                <identificador>BOE-A-1960-14769</identificador>
+                <titulo>Resolución de la Dirección General de Justicia por la que se concede la excedencia voluntaria al Agente Judicial tercero don Justo Miranda Ramírez.</titulo>
+                <url_pdf szBytes="110667" szKBytes="108" pagina_inicial="14237" pagina_final="14237">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14237-14237.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14769</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14769</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Nombramientos">
+              <item>
+                <identificador>BOE-A-1960-14773</identificador>
+                <titulo>Resolución de la Dirección General de Prisiones por la que se nombra Administrador de la Prisión Provincial de Salamanca a don Dioclecio Adrián Ortega.</titulo>
+                <url_pdf szBytes="232682" szKBytes="227" pagina_inicial="14237" pagina_final="14238">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14237-14238.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14773</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14773</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4255" nombre="MINISTERIO DE EDUCACIÓN NACIONAL">
+            <epigrafe nombre="Prórroga de nombramientos">
+              <item>
+                <identificador>BOE-A-1960-14796</identificador>
+                <titulo>Orden de 19 de septiembre de 1960 por la que se prorrogan por el curso 1960-61 los nombramientos de alumnos y médicos internos que prestan sus servicios en las Universidades con carácter provisional.</titulo>
+                <url_pdf szBytes="129381" szKBytes="126" pagina_inicial="14238" pagina_final="14238">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14238-14238.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14796</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14796</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Ascensos">
+              <item>
+                <identificador>BOE-A-1960-14803</identificador>
+                <titulo>Resolución de la Dirección General de Enseñanza Primaria por la que se concede ascenso por quinquenio a doña Luisa Hortelano Martínez, Progesora especial de «Corte y Confección» para la enseñanza de adultas de Valladolid.</titulo>
+                <url_pdf szBytes="129381" szKBytes="126" pagina_inicial="14238" pagina_final="14238">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14238-14238.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14803</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14803</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5240" nombre="MINISTERIO DE INDUSTRIA">
+            <epigrafe nombre="Excedencias">
+              <item>
+                <identificador>BOE-A-1960-14812</identificador>
+                <titulo>Resolución de la Subsecretaría por la que se declara en la situación de excedencia voluntaria al Auxiliar Mayor de tercera clase del Cuerpo Auxiliar de Administración Civil, con destino en la Delegación de Industria de Navarra, doña María de la Concepción de la Cruz Herranz.</titulo>
+                <url_pdf szBytes="129381" szKBytes="126" pagina_inicial="14238" pagina_final="14238">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14238-14238.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14812</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14812</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Jubilaciones">
+              <item>
+                <identificador>BOE-A-1960-14813</identificador>
+                <titulo>Resolución de la Subsecretaría por la que se declara jubilado, por cumplir la edad reglamentaria, a don José Quesada Tomé.</titulo>
+                <url_pdf szBytes="129381" szKBytes="126" pagina_inicial="14238" pagina_final="14238">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14238-14238.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14813</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14813</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5210" nombre="MINISTERIO DE COMERCIO">
+            <epigrafe nombre="Licencias">
+              <item>
+                <identificador>BOE-A-1960-14821</identificador>
+                <titulo>Resolución de la Subsecretaría de Comercio por la que se conceden tres meses de licencia reglamentaria para asuntos propios, sin sueldo, al Ayudante Comerical del Estado, Mayor de segunda clase, don Antonio Domínguez Brune.</titulo>
+                <url_pdf szBytes="129381" szKBytes="126" pagina_inicial="14238" pagina_final="14238">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14238-14238.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14821</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14821</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="2B" nombre="II. Autoridades y personal. - Oposiciones y concursos">
+          <departamento codigo="7786" nombre="PRESIDENCIA DEL GOBIERNO">
+            <epigrafe nombre="Asesor Jurídico de la Provincia de Ifni">
+              <item>
+                <identificador>BOE-A-1960-14766</identificador>
+                <titulo>Resolución de la Dirección General de Plazas y Provincias Africanas por la que se anuncia concurso para la provisión de la plaza de Asesor Jurídico, vacante en el Gobierno General de la Provincia de Ifni.</titulo>
+                <url_pdf szBytes="132444" szKBytes="129" pagina_inicial="14239" pagina_final="14239">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14239-14239.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14766</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14766</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Capitán de la Guardia Provincial de la Provincia de Sahara Español">
+              <item>
+                <identificador>BOE-A-1960-14767</identificador>
+                <titulo>Resolución de la Dirección General de Plazas y Provincias Africanas por la que se anuncia concurso para la provisión de tres plazas de Capitán, vacantes en la Guardia Provincial de la Provincia de Sahara Español.</titulo>
+                <url_pdf szBytes="132444" szKBytes="129" pagina_inicial="14239" pagina_final="14239">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14239-14239.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14767</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14767</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Sargentos de la Guardia Provincial de la Provincia de Sahara Español">
+              <item>
+                <identificador>BOE-A-1960-14768</identificador>
+                <titulo>Resolución de la Dirección General de Plazas y Provincias Africanas por la que se anuncia concurso para la provisión de quince plazas de Sargentos, vacantes en la Guardia Provincial de la Provincia de Sahara Español.</titulo>
+                <url_pdf szBytes="245893" szKBytes="240" pagina_inicial="14239" pagina_final="14240">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14239-14240.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14768</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14768</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4810" nombre="MINISTERIO DE JUSTICIA">
+            <epigrafe nombre="Auxiliares de la Justicia Municipal">
+              <item>
+                <identificador>BOE-A-1960-14770</identificador>
+                <titulo>Resolución de la Dirección General de Justicia por la que se anuncia concurso de traslado entre Auxiliares de la Justicia Municipal de cualquier categoría que se hallen en servicio activo o estén en situación de excedencia voluntaria y tengan autorizado el reingreso para la provisión de las plazas vacantes que se relacionan.</titulo>
+                <url_pdf szBytes="120769" szKBytes="118" pagina_inicial="14240" pagina_final="14240">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14240-14240.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14770</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14770</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Oficiales de la Administración de Justicia">
+              <item>
+                <identificador>BOE-A-1960-14771</identificador>
+                <titulo>Resolución de la Dirección General de Justicia por la que se anuncia concurso para la provisión de vacantes entre Oficiales de la Administración de Justicia, Rama de Juzgados.</titulo>
+                <url_pdf szBytes="307541" szKBytes="300" pagina_inicial="14240" pagina_final="14241">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14240-14241.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14771</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14771</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14772</identificador>
+                <titulo>Resolución de la Dirección General de Justicia por la que se anuncia concurso para la provisión de vacantes entre Oficiales de la Administración de Justicia pertenecientes a la Rama de Tribunales.</titulo>
+                <url_pdf szBytes="194126" szKBytes="190" pagina_inicial="14241" pagina_final="14241">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14241-14241.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14772</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14772</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="7330" nombre="MINISTERIO DE LA GOBERNACIÓN">
+            <epigrafe nombre="Policía Armada">
+              <item>
+                <identificador>BOE-A-1960-14778</identificador>
+                <titulo>Orden de 27 de septiembre de 1960 por la que se convoca concurso-oposición para proveer 400 plazas de Policías armados, vacantes en el cuerpo de Policía Armada.</titulo>
+                <url_pdf szBytes="371069" szKBytes="362" pagina_inicial="14241" pagina_final="14243">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14241-14243.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14778</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14778</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Médicos-Residentes de Sanatorios del Patronato Nacional de Asistencia Psiquiátrica">
+              <item>
+                <identificador>BOE-A-1960-14779</identificador>
+                <titulo>Resolución del Patronato Nacional de Asistencia Psiquiátrica por la que se hace público el Tribunal que juzgará el concurso-oposición para cubrir seis plazas de Médicos Residentes de diversos Sanatorios.</titulo>
+                <url_pdf szBytes="139617" szKBytes="136" pagina_inicial="14244" pagina_final="14244">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14244-14244.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14779</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14779</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4255" nombre="MINISTERIO DE EDUCACIÓN NACIONAL">
+            <epigrafe nombre="Profesores de Escuelas de Artes y Oficios">
+              <item>
+                <identificador>BOE-A-1960-14802</identificador>
+                <titulo>Resolución de la Dirección General de Bellas Artes por la que se declara admitida a la oposición restringida a la plaza de Profesor de término de «Concepto del Arte e Historia de las Artes decorativas», de la Escuela d Artes y Oficios de Sevilla, a doña María Pemán Medina.</titulo>
+                <url_pdf szBytes="139617" szKBytes="136" pagina_inicial="14244" pagina_final="14244">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14244-14244.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14802</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14802</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Profesores de Escuelas del Magisterio">
+              <item>
+                <identificador>BOE-A-1960-14804</identificador>
+                <titulo>Resolución de la Dirección General de Enseñanza Primaria por la que se anuncia concurso de traslado entre Profesores especiales de «Música», de Escuelas del Magisterio.</titulo>
+                <url_pdf szBytes="139617" szKBytes="136" pagina_inicial="14244" pagina_final="14244">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14244-14244.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14804</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14804</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14805</identificador>
+                <titulo>Resolución de la Dirección General de Enseñanza Primaria por la que se anuncia concurso de traslado entre Profesores especiales de «Dibujo» de Escuelas del Magisterio.</titulo>
+                <url_pdf szBytes="139617" szKBytes="136" pagina_inicial="14244" pagina_final="14244">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14244-14244.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14805</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14805</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Profesores de Escuelas de Artes y Oficios">
+              <item>
+                <identificador>BOE-A-1960-14807</identificador>
+                <titulo>Resolución del Tribunal de la oposición libre a las plazas de Profesores de entrada de «Dibujo artístico», de las Escuelas de Artes y Oficios de Barcelona, Madrid, Málaga, Sevilla, Ubeda y Valencia, por la que se señalan lugar, día y hora para la presentación de opositores.</titulo>
+                <url_pdf szBytes="188066" szKBytes="184" pagina_inicial="14245" pagina_final="14245">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14245-14245.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14807</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14807</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Cátedras de Universidad">
+              <item>
+                <identificador>BOE-A-1960-14808</identificador>
+                <titulo>Resolución del Tribunal de oposiciones a la cátedra de «Historia de España de las Edades Moderna y Contemporánea, de Historia general de España (moderna y contemporánea) y de Historia de América e Historia de la colonización española», de la Facultad de Filosofía y Letras de la Universidad de Santiago, por la que se convoca a los opositores para hacer su presentación.</titulo>
+                <url_pdf szBytes="188066" szKBytes="184" pagina_inicial="14245" pagina_final="14245">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14245-14245.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14808</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14808</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Profesores adjuntos de Universidad">
+              <item>
+                <identificador>BOE-A-1960-14809</identificador>
+                <titulo>Resolución del Tribunal que ha de juzgar las oposiciones del concurso-oposición convocado para proveer una plaza de Profesor adjunto de la cátedra de «Técnica física», en la Facultad de Farmacia de la Universidad de Barcelona, por la que se señala lugar, día y hora del comienzo de las pruebas correspondientes.</titulo>
+                <url_pdf szBytes="188066" szKBytes="184" pagina_inicial="14245" pagina_final="14245">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14245-14245.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14809</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14809</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Profesores de Escuelas de Artes y Oficios">
+              <item>
+                <identificador>BOE-A-1960-14810</identificador>
+                <titulo>Resolución del Tribunal de la oposición restringida a la plaza de Profesor de término de «Artes del libro», de la Escuela de Artes y Oficios de Barcelona, por la que se señala lugar, día y hora para la presentación de opositores.</titulo>
+                <url_pdf szBytes="188066" szKBytes="184" pagina_inicial="14245" pagina_final="14245">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14245-14245.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14810</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14810</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="3110" nombre="MINISTERIO DE AGRICULTURA">
+            <epigrafe nombre="Operadores Simples del Servicio de Concentración Parcelaria">
+              <item>
+                <identificador>BOE-A-1960-14815</identificador>
+                <titulo>Resolución del Servicio de Concentración Parcelaria por el que se nombra el Tribunal que ha de juzgar el concurso-oposición para proveer plazas de Operadores Simples y se cita a los señores concursantes para reconocimiento médico.</titulo>
+                <url_pdf szBytes="188066" szKBytes="184" pagina_inicial="14245" pagina_final="14245">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14245-14245.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14815</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14815</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Guardas Forestales del Estado">
+              <item>
+                <identificador>BOE-A-1960-14816</identificador>
+                <titulo>Resolución del Distrito Forestal de Albacete referente a las oposiciones a ingreso en el Cuerpo de Guardería Forestal del Estado.</titulo>
+                <url_pdf szBytes="320388" szKBytes="313" pagina_inicial="14245" pagina_final="14246">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14245-14246.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14816</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14816</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14817</identificador>
+                <titulo>Resolución del Distrito Forestal de Burgos referente a las oposiciones a ingreso en el Cuerpo de Guardería Forestal del Estado.</titulo>
+                <url_pdf szBytes="139485" szKBytes="136" pagina_inicial="14246" pagina_final="14246">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14246-14246.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14817</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14817</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14818</identificador>
+                <titulo>Resolulción del Distrito Forestal de Jaén por la que se convocan exámenes para cubrir seis plazas vacantes de Guardas del Cuerpo de Guardería Forestal del Estado.</titulo>
+                <url_pdf szBytes="268620" szKBytes="262" pagina_inicial="14246" pagina_final="14247">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14246-14247.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14818</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14818</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9525" nombre="ADMINISTRACIÓN LOCAL">
+            <epigrafe nombre="Almacenero del Cuerpo de Bomberos del Ayuntamiento de Bilbao">
+              <item>
+                <identificador>BOE-A-1960-14823</identificador>
+                <titulo>Resolución del Ayuntamiento de Bilbao por la que se hace público el Tribunal que ha de juzgar el concurso-oposición convocado por esta Corporación para proveer una plaza vacante de Almacenero del Cuerpo de Bomberos.</titulo>
+                <url_pdf szBytes="136292" szKBytes="133" pagina_inicial="14247" pagina_final="14247">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14247-14247.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14823</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14823</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Oficial Mayor del Ayuntamiento de Gijón">
+              <item>
+                <identificador>BOE-A-1960-14824</identificador>
+                <titulo>Resolución del Ayuntamiento de Gijón por la que se convoca concurso para la provisión de la plaza de Oficial Mayor.</titulo>
+                <url_pdf szBytes="136292" szKBytes="133" pagina_inicial="14247" pagina_final="14247">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14247-14247.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14824</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14824</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Oficial de la Escala Técnico-administrativa del Ayuntamiento de Las Palmas de Gran Ganaria">
+              <item>
+                <identificador>BOE-A-1960-14825</identificador>
+                <titulo>Resolulción del Ayuntamiento de Las Palmas de Gran Canaria por la que se hace público el Tribunal que ha de juzgar la oposición convocada para cubrir en propiedad y en turno libre una plaza de Oficial de la Escala Técnico-administrativa y la fecha en que dará comienzo dicha oposición.</titulo>
+                <url_pdf szBytes="136292" szKBytes="133" pagina_inicial="14247" pagina_final="14247">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14247-14247.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14825</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14825</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Médicos del Sanatorio Psiquiátrico de la Mancomunidad Interinsular de Santa Cruz de Tenerife">
+              <item>
+                <identificador>BOE-A-1960-14829</identificador>
+                <titulo>Resolución de la Mancomunidad Provincial Interinsular de Santa Cruz de Tenerife por la que se transcribe relación de aspirantes admitidos y excluidos a la oposición para dos plazas de Médicos en el Sanatorio Psiquiátrico Provincial.</titulo>
+                <url_pdf szBytes="136292" szKBytes="133" pagina_inicial="14247" pagina_final="14247">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14247-14247.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14829</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14829</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Médicos de la Beneficencia de la Diputación Provincial de Madrid">
+              <item>
+                <identificador>BOE-A-1960-14830</identificador>
+                <titulo>Resolución del Tribunal de oposiciones para diez plazas de Médicos de Madrid, especialidad Dermatología y Sifiliografía, por la que se señala lugar, fecha y hora para el comienzo de los ejercicios.</titulo>
+                <url_pdf szBytes="136292" szKBytes="133" pagina_inicial="14247" pagina_final="14247">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14247-14247.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14830</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14830</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="3" nombre="III. Otras disposiciones">
+          <departamento codigo="5140" nombre="MINISTERIO DE HACIENDA">
+            <epigrafe nombre="Rifas">
+              <item>
+                <identificador>BOE-A-1960-14774</identificador>
+                <titulo>Resolución de la Dirección General de Tributos Especiales referente a la autorización concedida a Cáritas Diocesana de Acción Católica de la Diócesis de Palencia para celebrar una rifa benéfica.</titulo>
+                <url_pdf szBytes="121809" szKBytes="119" pagina_inicial="14248" pagina_final="14248">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14248-14248.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14774</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14774</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Tómbolas">
+              <item>
+                <identificador>BOE-A-1960-14775</identificador>
+                <titulo>Resolución de la Dirección General de Tributos Especiales por la que se hace pública la exención del pago del impuesto de la tómbola que se cita.</titulo>
+                <url_pdf szBytes="121809" szKBytes="119" pagina_inicial="14248" pagina_final="14248">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14248-14248.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14775</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14775</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Sanciones">
+              <item>
+                <identificador>BOE-A-1960-14776</identificador>
+                <titulo>Resolución del Tribunal de Contrabando y Defruadación de Algeciras por la que se hace pública la sanción que se cita.</titulo>
+                <url_pdf szBytes="121809" szKBytes="119" pagina_inicial="14248" pagina_final="14248">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14248-14248.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14776</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14776</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14777</identificador>
+                <titulo>Resoluciones del Tribunal Provincial de Contrabando y Defraudación de Barcelona por las que se hacen públicas diversas sanciones.</titulo>
+                <url_pdf szBytes="121809" szKBytes="119" pagina_inicial="14248" pagina_final="14248">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14248-14248.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14777</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14777</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="7330" nombre="MINISTERIO DE LA GOBERNACIÓN">
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-14780</identificador>
+                <titulo>Resolución de la Comisión Provincial de Servicios Técnicos de Cuenca por la que se anuncia la subasta de las obras para el abastecimiento de aguas a Huete.</titulo>
+                <url_pdf szBytes="285901" szKBytes="279" pagina_inicial="14248" pagina_final="14249">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14248-14249.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14780</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14780</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14781</identificador>
+                <titulo>Resolución de la Comisión Provincial de Servicios Técnicos de Guipúzcoa por la que se anuncia subasta para la contratación de las obras de construcción de una Casa de Médico y Centro Primario de Sanidad en Cestona (Guipúzcoa).</titulo>
+                <url_pdf szBytes="171308" szKBytes="167" pagina_inicial="14249" pagina_final="14249">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14249-14249.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14781</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14781</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14782</identificador>
+                <titulo>Resolución de la Comisión Provincial de Servicios Técnicos de Murcia por la que se anuncian las subastas de las obras que se citan.</titulo>
+                <url_pdf szBytes="171308" szKBytes="167" pagina_inicial="14249" pagina_final="14249">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14249-14249.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14782</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14782</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14783</identificador>
+                <titulo>Resolución de la Comisión Provincial de Servicios Técnicos de Pontevedra por la que se anuncia segunda subasta de las obras de «Relleno de la marisma de Santa Marina, Redondela, rías de Vigo».</titulo>
+                <url_pdf szBytes="171308" szKBytes="167" pagina_inicial="14249" pagina_final="14249">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14249-14249.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14783</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14783</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="3220" nombre="MINISTERIO DE OBRAS PÚBLICAS">
+            <epigrafe nombre="Devolución de terrenos">
+              <item>
+                <identificador>BOE-A-1960-14784</identificador>
+                <titulo>Decreto 1938/1960, de 21 de septiembre, sobre devolución de los terrenos que ocupaban los ferrocarriles Flassá a Palamós, Gerona a Bañolas y Gerona a Flassá a los Ayuntamientos que los aportaron.</titulo>
+                <url_pdf szBytes="308021" szKBytes="301" pagina_inicial="14249" pagina_final="14250">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14249-14250.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14784</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14784</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Adquisiciones">
+              <item>
+                <identificador>BOE-A-1960-14785</identificador>
+                <titulo>Decreto 1939/1960, de 6 de octubre, por el que se adjudica a la «Sociedad Española de Construcciones Metálicas, Talleres Zorroza» el concurso para la adquisición de ocho grúas automóviles con destino a los servicios del puerto de Bilbao.</titulo>
+                <url_pdf szBytes="143926" szKBytes="141" pagina_inicial="14250" pagina_final="14250">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14250-14250.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14785</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14785</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Legalizaciones">
+              <item>
+                <identificador>BOE-A-1960-14786</identificador>
+                <titulo>Decreto 1940/1960, de 6 de octubre, por el que se dispone la legalización del cambio de afectación de determinados terrenos de la zona marítimo-terrestre del Mar Menor, del Ministerio de Obras Públicas al del Aire.</titulo>
+                <url_pdf szBytes="277861" szKBytes="271" pagina_inicial="14250" pagina_final="14251">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14250-14251.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14786</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14786</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-14787</identificador>
+                <titulo>Decreto 1941/1960, de 6 de octubre, por el que se autoriza el concierto directo del proyecto de barca de paso en la desviación de la carretera de Albacete a Guadalajara por Cuenca.</titulo>
+                <url_pdf szBytes="141134" szKBytes="138" pagina_inicial="14251" pagina_final="14251">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14251-14251.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14787</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14787</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14788</identificador>
+                <titulo>Decreto 1942/1960, de 6 de octubre, por el que se autoriza al Ministro de Obras Públicas para contratar, mediante concurso público, la «Modernización de las dos grúas eléctricas de 15 toneladas del muelle del Arenal, en el puerto de Vigo».</titulo>
+                <url_pdf szBytes="141134" szKBytes="138" pagina_inicial="14251" pagina_final="14251">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14251-14251.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14788</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14788</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14789</identificador>
+                <titulo>Decreto 1943/1960, de 6 de octubre, por el que se autoriza la contratación directa de las obras de reparación del gánguil número 12 del puerto de Sevilla.</titulo>
+                <url_pdf szBytes="141134" szKBytes="138" pagina_inicial="14251" pagina_final="14251">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14251-14251.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14789</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14789</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14790</identificador>
+                <titulo>Decreto 1944/1960, de 6 de octubre por el que se reconoce la urgencia de ejecutar las obras de «Reparación del gánguil número 11 del puerto de Sevilla» y se autoriza al Ministro de Obras Públicas pra proceder a la contratación directa de las mismas.</titulo>
+                <url_pdf szBytes="141134" szKBytes="138" pagina_inicial="14251" pagina_final="14251">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14251-14251.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14790</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14790</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Transportes por carretera">
+              <item>
+                <identificador>BOE-A-1960-14791</identificador>
+                <titulo>Resolución de la Dirección General de Ferrocarriles, Tranvías y Transportes por Carretera por la que se autoriza el cambio de titularidad de la concesión de los servicios públicos regulares de transporte de viajeros por carretera entre Palencia de Negrilla-Tropas y Palencia de Negrilla-Salamanca, con Hijuela.</titulo>
+                <url_pdf szBytes="235333" szKBytes="230" pagina_inicial="14251" pagina_final="14252">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14251-14252.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14791</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14791</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Ocupación de terrenos">
+              <item>
+                <identificador>BOE-A-1960-14792</identificador>
+                <titulo>Resolución de la Dirección General de Puertos y Señales Marítimas por la que se hace pública la autorización concedida a don Sebastián Covas Coll para ocupar una parcela de la zona marítimo-terrestre de la bahía de Palma de Mallorca, con destino a la construcción de determinadas obras.</titulo>
+                <url_pdf szBytes="101412" szKBytes="99" pagina_inicial="14252" pagina_final="14252">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14252-14252.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14792</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14792</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14793</identificador>
+                <titulo>Resolución de la Dirección General de Puertos y Señales Marítimas por la que se hace pública la autorización concedida a doña Stella Barella Sabatés para ocupar una parcela de la zona marítimo-terrestre del puerto de Andraitx para construir determinadas obras.</titulo>
+                <url_pdf szBytes="101412" szKBytes="99" pagina_inicial="14252" pagina_final="14252">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14252-14252.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14793</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14793</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Expropiaciones">
+              <item>
+                <identificador>BOE-A-1960-14794</identificador>
+                <titulo>Resolución de la Jefatura de Obras Públicas de Valencia por la que se declara la necesidad de ocupación de los bienes y derechos que se citan, afectados, en el término municipal de Calles, por las obras de construcción del trozo segundo de la sección de Chelva a Villar de Olmos en la C. L. de Chelva a Requena.</titulo>
+                <url_pdf szBytes="158682" szKBytes="155" pagina_inicial="14252" pagina_final="14253">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14252-14253.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14794</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14794</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Amortización de obligaciones">
+              <item>
+                <identificador>BOE-A-1960-14795</identificador>
+                <titulo>Resolución de la Junta de Obras del Puerto de Pasajes por la que se anuncia sorteo para amortización de obligaciones.</titulo>
+                <url_pdf szBytes="135677" szKBytes="132" pagina_inicial="14254" pagina_final="14254">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14254-14254.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14795</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14795</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4255" nombre="MINISTERIO DE EDUCACIÓN NACIONAL">
+            <epigrafe nombre="Escuelas nacionales">
+              <item>
+                <identificador>BOE-A-1960-14797</identificador>
+                <titulo>Orden de 29 de septiembre de 1960 por el que se dejan sin efecto el traslado de Escuelas en Madrid (capital).</titulo>
+                <url_pdf szBytes="135677" szKBytes="132" pagina_inicial="14254" pagina_final="14254">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14254-14254.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14797</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14797</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14798</identificador>
+                <titulo>Orden de 29 de septiembre de 1960 por la que se trasladan las Escuelas nacionales que se citan a nuevos locales.</titulo>
+                <url_pdf szBytes="266430" szKBytes="260" pagina_inicial="14254" pagina_final="14255">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14254-14255.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14798</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14798</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14799</identificador>
+                <titulo>Orden de 29 de septiembre de 1960 por la que se dispone la supresión del Grupo escolar «Angel de la Guarda», de Córdoba.</titulo>
+                <url_pdf szBytes="138336" szKBytes="135" pagina_inicial="14255" pagina_final="14255">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14255-14255.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14799</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14799</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14800</identificador>
+                <titulo>Orden de 29 de septiembre de 1960 sobre creación y supresión de Escuelas nacionales dependientes del Consejo Escolar Primario «Auxilio Social».</titulo>
+                <url_pdf szBytes="138336" szKBytes="135" pagina_inicial="14255" pagina_final="14255">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14255-14255.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14800</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14800</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14801</identificador>
+                <titulo>Orden de 29 de septiembre de 1960 sobre supresión de Escuela dependiente del Patronato Diocesano de Educación Primaria de Palma de Mallorca.</titulo>
+                <url_pdf szBytes="138336" szKBytes="135" pagina_inicial="14255" pagina_final="14255">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14255-14255.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14801</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14801</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-14806</identificador>
+                <titulo>Resolución de la Dirección General de Enseñanza Media por la que se hace pública la aprobación del expediente de revisión de precios del proyecto de obras de adaptación de edificio para diversos Centros de Bellas Artes en Cádiz.</titulo>
+                <url_pdf szBytes="277133" szKBytes="271" pagina_inicial="14255" pagina_final="14256">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14255-14256.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14806</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14806</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Becas">
+              <item>
+                <identificador>BOE-A-1960-14811</identificador>
+                <titulo>Resolución del Patronato «Marcelino Menéndez Pelayo» del Consejo Superior de Investigaciones Científicas, por la que se convocan becas durante el año 1961 para los Institutos que integran el mismo.</titulo>
+                <url_pdf szBytes="146168" szKBytes="143" pagina_inicial="14256" pagina_final="14256">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14256-14256.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14811</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14811</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="3110" nombre="MINISTERIO DE AGRICULTURA">
+            <epigrafe nombre="Declaración de Interés social">
+              <item>
+                <identificador>BOE-A-1960-14814</identificador>
+                <titulo>Decreto 1945/1960, de 21 de septiembre, por el que se aplica la Ley de 3 de diciembre de 1053 a la finca denominada «Zorrilla», situada en el término municipal de Mérida (Badajoz)</titulo>
+                <url_pdf szBytes="280939" szKBytes="274" pagina_inicial="14256" pagina_final="14257">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14256-14257.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14814</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14814</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="6180" nombre="MINISTERIO DEL AIRE">
+            <epigrafe nombre="Expropiaciones">
+              <item>
+                <identificador>BOE-A-1960-14819</identificador>
+                <titulo>Resolución de la Jefatura de Propiedades de la Región Aérea Central por la que se señala lugar, fecha y hora para el levantamiento del acta previa a la ocupación de los terrenos que se citan.</titulo>
+                <url_pdf szBytes="141983" szKBytes="139" pagina_inicial="14257" pagina_final="14257">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14257-14257.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14819</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14819</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14820</identificador>
+                <titulo>Resolución de la Jefatura de Propiedades de la Región Aérea Central por la que se señala lugar, fecha y hora para el levantamiento del acta previa a la ocupación de los terrenos que se citan.</titulo>
+                <url_pdf szBytes="141983" szKBytes="139" pagina_inicial="14257" pagina_final="14257">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14257-14257.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14820</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14820</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5210" nombre="MINISTERIO DE COMERCIO">
+            <epigrafe nombre="Cupos globales">
+              <item>
+                <identificador>BOE-A-1960-14822</identificador>
+                <titulo>Resolución de la Dirección General de Comercio Exterior por la que se anuncia segunda convocatoria del cupo global número 6 (lino en rama, incluso rastrillado).</titulo>
+                <url_pdf szBytes="141983" szKBytes="139" pagina_inicial="14257" pagina_final="14257">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14257-14257.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14822</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14822</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9525" nombre="ADMINISTRACIÓN LOCAL">
+            <epigrafe nombre="Subastas">
+              <item>
+                <identificador>BOE-A-1960-14826</identificador>
+                <titulo>Resolución del Ayuntamiento de Laspaúles (Huesca) por la que se anuncia subasta de madera.</titulo>
+                <url_pdf szBytes="141983" szKBytes="139" pagina_inicial="14257" pagina_final="14257">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14257-14257.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14826</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14826</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-14827</identificador>
+                <titulo>Resolución del Ayuntamiento de Montijo (Badajoz) por la que se anuncia segunda subasta para la construcción de un campo de deportes en Montijo (Badajoz).</titulo>
+                <url_pdf szBytes="131388" szKBytes="128" pagina_inicial="14258" pagina_final="14258">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14258-14258.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14827</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14827</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-14828</identificador>
+                <titulo>Resolución del Ayuntamiento de Tarifa por la que se anuncia la subasta de las obras que se citan.</titulo>
+                <url_pdf szBytes="131388" szKBytes="128" pagina_inicial="14258" pagina_final="14258">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14258-14258.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-14828</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-14828</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="4" nombre="IV. Administración de Justicia">
+          <departamento codigo="" nombre="">
+            <item>
+              <identificador>BOE-B-1960-31246</identificador>
+              <titulo>Anuncios de Audiencias, Tribunales, Juzgados y Requisitorias</titulo>
+              <url_pdf szBytes="2751239" szKBytes="2687" pagina_inicial="14259" pagina_final="14273">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14259-14273.pdf</url_pdf>
+            </item>
+          </departamento>
+        </seccion>
+        <seccion codigo="5" nombre="V. Anuncios">
+          <departamento codigo="" nombre="">
+            <item>
+              <identificador>BOE-B-1960-30246</identificador>
+              <titulo>Subastas y concursos de obras y servicios</titulo>
+              <url_pdf szBytes="845817" szKBytes="826" pagina_inicial="14273" pagina_final="14279">https://www.boe.es/boe/dias/1960/10/13/pdfs/A14273-14279.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-1960-30246</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-1960-30246</url_xml>
+            </item>
+          </departamento>
+        </seccion>
+      </diario>
+    </sumario>
+  </data>
+</response>

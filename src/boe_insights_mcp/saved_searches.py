@@ -15,7 +15,8 @@ it, so a result lost in transit is recovered only with ``since``, which re-reads
 nothing.
 
 Layering: ``server`` calls these functions with the owner from ``owner`` -> ``searchstore`` for
-the rows, ``client`` for BOE data -> ``schemas`` for the results. Like the other use-case
+the rows, ``client`` for BOE data (gazette days through ``storework.GazetteLookup``, which also
+reads and fills the optional store) -> ``schemas`` for the results. Like the other use-case
 modules, ``now`` and ``today`` exist so that tests can fix the clock, and the time budget of a
 check takes an injected monotonic clock. Errors a caller can fix are ``ValueError``, which the
 server turns into an "Invalid argument" tool error.
@@ -23,6 +24,7 @@ server turns into an "Invalid argument" tool error.
 
 from __future__ import annotations
 
+import asyncio
 import time
 from collections import Counter
 from collections.abc import Callable, Mapping
@@ -31,6 +33,7 @@ from datetime import date, datetime, timedelta
 from enum import Enum
 from typing import Protocol
 
+from boe_insights_mcp import gazette
 from boe_insights_mcp.catalogue import ProgressCallback
 from boe_insights_mcp.chains import AMENDING_KINDS, RelationKind, relation_kind
 from boe_insights_mcp.client import absence_is_settled
@@ -38,8 +41,11 @@ from boe_insights_mcp.clock import madrid_today, midnight_utc, utc_now
 from boe_insights_mcp.errors import BoeError, BoeNotFoundError
 from boe_insights_mcp.gazette import (
     MAX_SCAN_DAYS,
+    MAX_STORE_SCAN_DAYS,
     TODAY_MISSING_NOTE,
     GazetteFilter,
+    SummaryClient,
+    longer_with_the_store,
     scanned_entry,
 )
 from boe_insights_mcp.identifiers import normalise_identifier
@@ -72,6 +78,7 @@ from boe_insights_mcp.searchstore import (
     SearchLimitError,
     SearchNotFoundError,
 )
+from boe_insights_mcp.storework import GazetteLookup, StoreHolder
 
 __all__ = [
     "CHECK_TIME_LIMIT",
@@ -80,6 +87,7 @@ __all__ = [
     "MAX_ITEMS",
     "MAX_SEARCHES",
     "MAX_SINCE_DAYS",
+    "MAX_STORE_SINCE_DAYS",
     "MAX_TOTAL_ITEMS",
     "REPORTED_KINDS",
     "SavedSearchClient",
@@ -93,6 +101,12 @@ __all__ = [
 MAX_SEARCHES = 20
 DEFAULT_CHECK_DAYS = 31
 MAX_SINCE_DAYS = 90
+# With the store on, ``since`` may reach a year back, as a scan may cover a year
+# (``gazette.MAX_STORE_SCAN_DAYS``). The default window does not grow: a check without ``since``
+# still reads at most ``DEFAULT_CHECK_DAYS`` days. Like a scan, a check requests at most
+# ``gazette.MAX_REQUESTED_DAYS`` days that are neither cached nor stored, and a later call
+# continues.
+MAX_STORE_SINCE_DAYS = 366
 # Like ``gazette.SCAN_TIME_LIMIT``: no uncached request starts when under ``_TIME_MARGIN``
 # seconds remain, because a request that starts late can still take several seconds to answer.
 CHECK_TIME_LIMIT = 40.0
@@ -484,27 +498,30 @@ def _is_quiet_day(day: date, today: date) -> bool:
     return day.weekday() == _SUNDAY or absence_is_settled(day, today)
 
 
+@dataclass(frozen=True)
+class _Issued:
+    """A day that had an issue. Its items are not kept: each search took what it needs."""
+
+    several_issues: bool
+    """Whether the BOE printed more than one issue that day (the entries then name theirs)."""
+
+
 @dataclass
 class _Reading:
     """The days read once for all gazette searches of one check, each in one of three states."""
 
-    days: dict[date, DailySummary | _Gap] = field(default_factory=dict)
-    """What each attempted day gave: its issue, or why it has none. Unattempted days are absent."""
-
-    def issue(self, day: date) -> DailySummary | None:
-        """The day's summary, or ``None`` when it had no issue, failed or was not read."""
-        state = self.days.get(day)
-        return None if isinstance(state, _Gap) else state
+    days: dict[date, _Issued | _Gap] = field(default_factory=dict)
+    """What each attempted day gave: an issue, or why it has none. Unattempted days are absent."""
 
     def has_several_issues(self, day: date) -> bool:
         """Whether the BOE printed more than one issue on ``day``."""
-        found = self.issue(day)
-        return found is not None and len(found.issues) > 1
+        state = self.days.get(day)
+        return isinstance(state, _Issued) and state.several_issues
 
     def latest_issue_day(self) -> date | None:
         """The most recent day that had an issue, or ``None``."""
         return max(
-            (day for day, state in self.days.items() if isinstance(state, DailySummary)),
+            (day for day, state in self.days.items() if isinstance(state, _Issued)),
             default=None,
         )
 
@@ -528,6 +545,44 @@ class _Reading:
         if state is _Gap.UNREADABLE:
             return absence_is_settled(day, today)
         return state is not _Gap.ABSENT or _is_quiet_day(day, today)
+
+
+@dataclass
+class _Found:
+    """What one gazette search found in the days read: how many new matches each day had, and
+    the first of them in delivery order.
+
+    Filled while the days are read, so that no day's summary has to be held until the end: a
+    ``since`` of a year over a full store otherwise kept every day's items (about 200 MB
+    measured) to deliver at most ``MAX_ITEMS``. Delivery order is oldest day first and document
+    order within a day, the order :func:`_read_days` reads in, so the first ``keep`` matches seen
+    are the first ``keep`` delivered; a search is never given more than its ``limit``
+    (``allowance`` is at most that), so ``keep`` is the limit.
+    """
+
+    wanted: GazetteFilter
+    span: _Range
+    known: Mapping[date, frozenset[str]]
+    """The identifiers already delivered per day; they are not new (empty with ``since``)."""
+    keep: int
+    fresh: dict[date, int] = field(default_factory=dict)
+    """New matches per day, for the days of the span that were read and had any."""
+    first: list[tuple[date, GazetteItem]] = field(default_factory=list)
+    """The first ``keep`` new matches with their days, in delivery order."""
+
+    def add(self, day: date, found: DailySummary) -> None:
+        """Count (and keep the first of) the new matches of ``day``, if it is in the span."""
+        if not self.span.start <= day <= self.span.end:
+            return
+        known = self.known.get(day, frozenset())
+        count = 0
+        for item in found.items:
+            if self.wanted.matches(item) and item.identifier not in known:
+                if len(self.first) < self.keep:
+                    self.first.append((day, item))
+                count += 1
+        if count:
+            self.fresh[day] = count
 
 
 @dataclass(frozen=True)
@@ -580,14 +635,23 @@ class _Tally:
             )
 
 
-def _validate_since(since: date | None, today: date) -> None:
-    """Raise ``ValueError`` for a ``since`` in the future or more than 90 days back."""
+def _validate_since(since: date | None, today: date, *, store_on: bool, store_tool: bool) -> None:
+    """Raise ``ValueError`` for a ``since`` in the future or too far back.
+
+    Too far is more than ``MAX_STORE_SINCE_DAYS`` days with ``store_on``, else more than
+    ``MAX_SINCE_DAYS``; a refusal with the store off says what the store would allow, naming
+    ``store_settings`` only when the caller has it (``store_tool``).
+    """
     if since is None:
         return
     if since > today:
         raise ValueError("since is in the future")
-    if (today - since).days > MAX_SINCE_DAYS:
-        raise ValueError(f"since may be at most {MAX_SINCE_DAYS} days back")
+    furthest = MAX_STORE_SINCE_DAYS if store_on else MAX_SINCE_DAYS
+    if (today - since).days > furthest:
+        longer = (
+            "" if store_on else longer_with_the_store(MAX_STORE_SINCE_DAYS, store_tool=store_tool)
+        )
+        raise ValueError(f"since may be at most {furthest} days back{longer}")
 
 
 async def check_saved_searches(
@@ -603,6 +667,8 @@ async def check_saved_searches(
     today: date | None = None,
     clock: Callable[[], float] = time.monotonic,
     time_limit: float = CHECK_TIME_LIMIT,
+    data_store: StoreHolder | None = None,
+    store_tool: bool = False,
 ) -> CheckSearchesResult:
     """Report what is new for the owner's saved searches and remember what was delivered.
 
@@ -611,19 +677,29 @@ async def check_saved_searches(
     metadata read each, only for the date). The result's ``data_updated_at`` is the newest of
     what was read (the stamps and the gazette's latest issue day), not a promise that every
     part is at least that fresh. No uncached request starts once ``time_limit`` seconds minus a
-    5 s margin have passed; a search that could not be finished is ``partial`` and a later call
-    continues from what it remembers, while a stamp left unread costs no search anything. At
-    most ``limit`` items per search and ``MAX_TOTAL_ITEMS`` in all are delivered per call,
-    searches being served in list order. With ``since`` gazette searches are re-read from that
-    day and nothing stored changes. Raises ``ValueError`` for a limit outside 1..``MAX_ITEMS``,
-    an unknown ``name`` or a ``since`` out of range.
+    5 s margin have passed (a day cached, or held by the store of ``data_store``, is no
+    request), and at most ``gazette.MAX_REQUESTED_DAYS`` gazette days are requested; a search
+    that could not be finished is ``partial`` and a later call continues from what it
+    remembers, while a stamp left unread costs no search anything. At most ``limit`` items per
+    search and ``MAX_TOTAL_ITEMS`` in all are delivered per call, searches being served in list
+    order. With ``since`` gazette searches are re-read from that day (at most
+    ``MAX_STORE_SINCE_DAYS`` back when the store is on at the start of the call, else
+    ``MAX_SINCE_DAYS``) and nothing stored changes; ``store_tool`` says whether the caller has
+    ``store_settings``, for the refusal of a ``since`` too far back. Raises ``ValueError`` for a
+    limit outside 1..``MAX_ITEMS``, an unknown ``name`` or a ``since`` out of range.
     """
     # Started first, as in ``scan_gazette``: the client bounds the whole call.
     deadline = clock() + time_limit - _TIME_MARGIN
     _check_limit(limit)
     moment = utc_now(now)
     current = madrid_today(moment, today)
-    _validate_since(since, current)
+    # Built before ``since`` is checked, because whether its store is on decides how far back
+    # ``since`` may go: the call is then judged and read with the same store, even if the store
+    # is switched (or fails) while it runs. It reads and holds nothing until ``prepare`` below,
+    # so nothing before the ``try`` there needs its ``finish``.
+    days = GazetteLookup(client, data_store, today=current, fetched_at=moment)
+    store_on = days.reads
+    _validate_since(since, current, store_on=store_on, store_tool=store_tool)
     searches = await store.list(owner)
     if name is not None:
         slug = slugify(name)
@@ -658,7 +734,24 @@ async def check_saved_searches(
     laws = [] if since is not None else [search for search in searches if search.kind == "law"]
     tally = _Tally(len(laws) + len(union), progress, clock, deadline)
     analyses = {search.name: await _read_law(client, search, tally) for search in laws}
-    reading = await _read_days(client, union, current, tally)
+    found = {
+        search.name: _Found(
+            GazetteFilter(search.words, search.section, search.department_code),
+            ranges[search.name],
+            # With ``since`` what was delivered before is shown again: it is a re-read.
+            {} if since is not None else search.seen_items,
+            keep=limit,
+        )
+        for search in searches
+        if search.kind == "gazette"
+    }
+    try:
+        # One presence check for every day the searches need, in the order they are read.
+        await days.prepare(union)
+        reading = await _read_days(days, union, current, tally, list(found.values()))
+    finally:
+        # Also on cancellation: the stamps of the stored days read so far are queued, not lost.
+        days.finish()
     # The stamps come last, after every analysis and day: they only date the answer, so they
     # may use what is left of the budget but never take it from a search's own reading.
     read_laws = [
@@ -689,12 +782,13 @@ async def check_saved_searches(
         else:
             outcome = _gazette_outcome(
                 search,
-                ranges[search.name],
+                found[search.name],
                 reading,
                 since=since,
                 allowance=allowance,
                 moment=moment,
                 today=current,
+                store_on=store_on,
             )
         remaining -= outcome.used
         results.append(await _stored(store, owner, search, outcome))
@@ -935,20 +1029,28 @@ def _range(search: SavedSearch, since: date | None, today: date) -> _Range:
 
 
 async def _read_days(
-    client: SavedSearchClient, days: list[date], today: date, tally: _Tally
+    client: SummaryClient, days: list[date], today: date, tally: _Tally, searches: list[_Found]
 ) -> _Reading:
-    """Read ``days`` (oldest first) once, stopping only when the time budget is spent.
+    """Read ``days`` (oldest first) once, handing each issue to ``searches`` as it is read.
 
-    Oldest first, unlike ``scan_gazette`` (newest first): a bookmark can only move over an
-    unbroken run of finished days, so the days nearest the bookmark must be read before any
-    later one, and stopping early (budget) leaves nothing unread in the middle. A day that
-    cannot be read does not stop the reading: it is marked unreadable and the days after it are
-    still read, so one stubborn day never blocks the news of the others.
+    Stops at the first day that needs a request once the time budget is spent or
+    ``gazette.MAX_REQUESTED_DAYS`` days were requested; a day in the HTTP cache or the store
+    never counts. Oldest first, unlike ``scan_gazette`` (newest first): a bookmark can only move
+    over an unbroken run of finished days, so the days nearest the bookmark must be read before
+    any later one, and stopping early (either limit) leaves nothing unread in the middle. A day
+    that cannot be read does not stop the reading: it is marked unreadable and the days after it
+    are still read, so one stubborn day never blocks the news of the others.
     """
     reading = _Reading()
+    requested = 0
     for day in days:
-        if tally.out_of_time() and not await client.has_cached_summary(day, today=today):
-            break
+        if not await client.has_cached_summary(day, today=today):
+            # Ending, never skipping to the next free day: that is what keeps the days read an
+            # unbroken run from the oldest, which the bookmark rule above depends on.
+            if tally.out_of_time() or requested >= gazette.MAX_REQUESTED_DAYS:
+                break
+            # Counted before the request: a day that fails has cost a request all the same.
+            requested += 1
         try:
             found = await client.get_daily_summary(day, today=today)
         except BoeError:
@@ -956,28 +1058,44 @@ async def _read_days(
             # (see ``_Reading.settled``): an error that looks permanent can be a short outage.
             reading.days[day] = _Gap.UNREADABLE
         else:
-            reading.days[day] = found if found is not None else _Gap.ABSENT
+            if found is None:
+                reading.days[day] = _Gap.ABSENT
+            else:
+                reading.days[day] = _Issued(several_issues=len(found.issues) > 1)
+                for search in searches:
+                    search.add(day, found)
+                    # Let the event loop run other work between searches and between days: a
+                    # day served from memory never suspends, and matching the titles of one
+                    # 232-item day costs about 9 ms per search (measured). Matched all at once
+                    # after the reading, as before, a year of such days held the loop for 3.3 s
+                    # per search (measured), and other requests and a cancellation waited.
+                    await asyncio.sleep(0)
         await tally.step()
+        # Once a day at least, whatever the day held (see above).
+        await asyncio.sleep(0)
     return reading
 
 
 def _gazette_outcome(
     search: SavedSearch,
-    span: _Range,
+    found: _Found,
     reading: _Reading,
     *,
     since: date | None,
     allowance: int,
     moment: datetime,
     today: date,
+    store_on: bool,
 ) -> _Outcome:
     """The check of a gazette search over the days read, and the progress it earns.
 
-    New matches are the matching items of the days read that were not delivered before, shown
-    oldest day first up to ``allowance``. A day is finished when it was read, all its new
-    matches were delivered and it is settled; the bookmark moves over the unbroken run of
-    finished days from the start, and the identifiers delivered for the days after it are kept.
+    New matches are the matching items of the days read that were not delivered before
+    (``found``), shown oldest day first up to ``allowance``. A day is finished when it was read,
+    all its new matches were delivered and it is settled; the bookmark moves over the unbroken
+    run of finished days from the start, and the identifiers delivered for the days after it
+    are kept. ``store_on`` says which limits the notes state.
     """
+    span = found.span
     if span.start > span.end:
         # A bookmark on or after today leaves nothing to read. This code never stores one (saving
         # sets yesterday and a check moves it over finished days, never today), but the clock
@@ -1004,28 +1122,17 @@ def _gazette_outcome(
             break
         run.append(day)
 
-    wanted = GazetteFilter(search.words, search.section, search.department_code)
-    fresh: dict[date, list[GazetteItem]] = {}
-    for day in run:
-        found = reading.issue(day)
-        if found is None:
-            continue
-        # With ``since`` what was delivered before is shown again: it is a re-read.
-        known = frozenset() if since is not None else search.seen_items.get(day, frozenset())
-        matches = [
-            item for item in found.items if wanted.matches(item) and item.identifier not in known
-        ]
-        if matches:
-            fresh[day] = matches
-    matched = sum(len(matches) for matches in fresh.values())
+    # The days of the span that were read are exactly the run: reading goes oldest first and
+    # stops (never skips), and every day it attempts gets a state. So ``found`` counted the run's
+    # days and no other.
+    fresh = {day: found.fresh[day] for day in run if day in found.fresh}
+    matched = sum(fresh.values())
 
+    # The first ``allowance`` new matches, oldest day first and in document order within a day:
+    # the order ``found`` kept them in, and it kept at least ``allowance`` of them if there were.
     delivered: dict[date, list[GazetteItem]] = {}
-    room = allowance
-    for day, matches in fresh.items():  # oldest day first: the run is in that order
-        taken = matches[:room]
-        room -= len(taken)
-        if taken:
-            delivered[day] = taken
+    for day, item in found.first[:allowance]:
+        delivered.setdefault(day, []).append(item)
     entries = [
         scanned_entry(day, item, several_issues=reading.has_several_issues(day))
         for day, taken in delivered.items()
@@ -1045,9 +1152,7 @@ def _gazette_outcome(
     )
     through = search.checked_through
     for day in run:
-        if not (
-            reading.settled(day, today) and len(delivered.get(day, ())) == len(fresh.get(day, ()))
-        ):
+        if not (reading.settled(day, today) and len(delivered.get(day, ())) == fresh.get(day, 0)):
             break
         through = day
     passed = [day for day in run if through is not None and day <= through]
@@ -1055,11 +1160,14 @@ def _gazette_outcome(
     retrying = [day for day in run if reading.is_unreadable(day) and day not in skipped_days]
 
     notes: list[str] = []
+    # The notes state the limits this call has: they depend on whether the store was on.
+    furthest = MAX_STORE_SINCE_DAYS if store_on else MAX_SINCE_DAYS
+    longest_scan = MAX_STORE_SCAN_DAYS if store_on else MAX_SCAN_DAYS
     if span.skipped:
         notes.append(
             f"Only the last {DEFAULT_CHECK_DAYS} days were checked; {span.skipped} earlier "
             f"{'day was' if span.skipped == 1 else 'days were'} skipped. "
-            f"Pass since to read up to {MAX_SINCE_DAYS} days back."
+            f"Pass since to read up to {furthest} days back."
         )
     if not_reached:
         notes.append(_NOT_REACHED_NOTE)
@@ -1067,7 +1175,7 @@ def _gazette_outcome(
         if since is not None:
             notes.append(
                 f"Showing {len(entries)} of {matched}; scan_gazette with the same filters lists "
-                f"them all (at most {MAX_SCAN_DAYS} days per call)."
+                f"them all (at most {longest_scan} days per call)."
             )
         else:
             notes.append(f"Showing {len(entries)} of {matched} new items; call again for the rest.")

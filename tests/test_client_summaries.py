@@ -305,3 +305,162 @@ async def test_a_final_read_is_served_again_when_asked_as_a_past_day(
     await client.get_daily_summary(DAY, today=TODAY)
 
     assert route.call_count == 1
+
+
+# --- the forced re-read (``reread_daily_summary``) and remembering an absence ------------------
+
+NOT_FOUND = "error_404_sumario_sunday_20261115.xml"
+
+
+def renumbered(body: bytes) -> bytes:
+    """The same day as a different body: the issue identifier changed, as a correction would."""
+    newer = body.replace(b"BOE-S-2026-289", b"BOE-S-2026-299")
+    assert newer != body
+    return newer
+
+
+async def test_a_reread_skips_a_cached_copy_and_replaces_it(
+    router: respx.MockRouter,
+    client: BoeClient,
+    cache: RecordingCache,
+    xml_response: Xml,
+    body: bytes,
+) -> None:
+    route = router.get(URL).mock(
+        side_effect=[xml_response(body, 200), xml_response(renumbered(body), 200)]
+    )
+    await client.get_daily_summary(DAY, today=TODAY)
+
+    reread = await client.reread_daily_summary(DAY, today=TODAY)
+
+    assert route.call_count == 2
+    assert reread.summary is not None
+    assert reread.summary.issues[0].identifier == "BOE-S-2026-299"
+    assert reread.held is None
+    # The new copy is now the cached one, under the final key and with the past lifetime.
+    assert [ttl for _, ttl in cache.sets] == [SUMMARY_PAST_TTL, SUMMARY_PAST_TTL]
+    assert cache.sets[0][0] == cache.sets[1][0]
+    served = await client.get_daily_summary(DAY, today=TODAY)
+    assert served == reread.summary
+    assert route.call_count == 2
+
+
+async def test_a_reread_of_today_keeps_the_provisional_key_and_its_hour(
+    router: respx.MockRouter,
+    client: BoeClient,
+    cache: RecordingCache,
+    xml_response: Xml,
+    body: bytes,
+) -> None:
+    router.get(TODAY_URL).mock(return_value=xml_response(body, 200))
+
+    await client.reread_daily_summary(TODAY, today=TODAY)
+
+    assert [ttl for _, ttl in cache.sets] == [SUMMARY_TODAY_TTL]
+    # The entry is today's provisional one: once the day is past it is not served.
+    assert await client.has_cached_summary(TODAY, today=TODAY)
+    assert not await client.has_cached_summary(TODAY, today=TODAY + timedelta(days=1))
+
+
+async def test_a_reread_answered_404_keeps_a_cached_issue_and_hands_it_back(
+    router: respx.MockRouter,
+    client: BoeClient,
+    cache: RecordingCache,
+    xml_response: Xml,
+    load_fixture: Loader,
+    body: bytes,
+) -> None:
+    route = router.get(URL).mock(
+        side_effect=[xml_response(body, 200), xml_response(load_fixture(NOT_FOUND), 404)]
+    )
+    first = await client.get_daily_summary(DAY, today=TODAY)
+    cache.sets.clear()
+
+    reread = await client.reread_daily_summary(DAY, today=TODAY)
+
+    assert (reread.summary, reread.held) == (None, first)
+    assert cache.sets == []  # a 404 cannot be told from a failure: nothing is erased
+    assert await client.get_daily_summary(DAY, today=TODAY) == first
+    assert route.call_count == 2
+
+
+async def test_a_reread_answered_404_writes_nothing_even_without_a_cached_copy(
+    router: respx.MockRouter,
+    client: BoeClient,
+    cache: RecordingCache,
+    xml_response: Xml,
+    load_fixture: Loader,
+) -> None:
+    router.get(URL).mock(return_value=xml_response(load_fixture(NOT_FOUND), 404))
+
+    reread = await client.reread_daily_summary(DAY, today=TODAY)
+
+    # Whether the absence is remembered is the caller's decision (it may hold an issue elsewhere).
+    assert (reread.summary, reread.held) == (None, None)
+    assert cache.sets == []
+
+
+async def test_a_reread_that_fails_leaves_the_cached_copy(
+    router: respx.MockRouter,
+    client: BoeClient,
+    cache: RecordingCache,
+    xml_response: Xml,
+    body: bytes,
+) -> None:
+    route = router.get(URL).mock(
+        side_effect=[xml_response(body, 200), xml_response(b"<response/>", 503)]
+    )
+    first = await client.get_daily_summary(DAY, today=TODAY)
+    cache.sets.clear()
+
+    with pytest.raises(BoeUnavailableError):
+        await client.reread_daily_summary(DAY, today=TODAY)
+
+    assert cache.sets == []
+    assert await client.get_daily_summary(DAY, today=TODAY) == first
+    assert route.call_count == 2
+
+
+async def test_a_reread_makes_exactly_one_request(
+    router: respx.MockRouter, client: BoeClient, xml_response: Xml, body: bytes
+) -> None:
+    route = router.get(URL).mock(return_value=xml_response(body, 200))
+
+    await client.reread_daily_summary(DAY, today=TODAY)
+
+    assert route.call_count == 1
+    assert route.calls.last.request.headers["Accept"] == "application/xml"
+
+
+@pytest.mark.parametrize("day", [date(1960, 8, 31), date(2026, 11, 22)])
+async def test_a_reread_outside_the_range_raises_before_any_request(
+    router: respx.MockRouter, client: BoeClient, day: date
+) -> None:
+    with pytest.raises(ValueError, match="1960-09-01"):
+        await client.reread_daily_summary(day, today=TODAY)
+
+    assert router.calls.call_count == 0
+
+
+@pytest.mark.parametrize(
+    ("ago", "ttl"),
+    [(1, SUMMARY_RECENT_ABSENCE_TTL), (7, SUMMARY_RECENT_ABSENCE_TTL), (8, SUMMARY_PAST_TTL)],
+)
+async def test_remembering_an_absence_follows_the_rule_of_a_404(
+    router: respx.MockRouter, client: BoeClient, cache: RecordingCache, ago: int, ttl: float
+) -> None:
+    day = TODAY - timedelta(days=ago)
+
+    await client.remember_no_summary(day, today=TODAY)
+
+    assert [t for _, t in cache.sets] == [ttl]
+    assert await client.get_daily_summary(day, today=TODAY) is None
+    assert router.calls.call_count == 0
+
+
+async def test_an_absence_of_today_is_never_remembered(
+    client: BoeClient, cache: RecordingCache
+) -> None:
+    await client.remember_no_summary(TODAY, today=TODAY)
+
+    assert cache.sets == []

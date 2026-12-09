@@ -132,7 +132,8 @@ _INSTRUCTIONS_HEAD = (
     "table of contents with each article's block_id. legislation_over_time, top_departments, "
     "compare_topics, explain_spike, most_amended_laws and explore_amendment_chain download the "
     "collection on first use (about 30 seconds). Repeat most_amended_laws, "
-    "explore_amendment_chain and scan_gazette while complete is false. "
+    "explore_amendment_chain and scan_gazette while complete is false. recheck_gazette_day "
+    "re-reads one day from the BOE when the user doubts a stored copy. "
 )
 # The one sentence about saved searches, kept apart so the instructions of a server without
 # saved searches are the same text minus exactly this.
@@ -176,11 +177,16 @@ _LISTS = ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_h
 _CHANGES = ToolAnnotations(
     read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False
 )
-# ``store_settings`` changes state only when given a value; repeating it changes nothing more
-# (idempotent); switching off keeps the file and switching on loses nothing, so it is not
-# destructive; it reads and writes only this machine's files (closed world).
+# ``store_settings`` changes state only when asked to. Switching loses nothing, but a confirmed
+# ``delete_gazette_read_before`` removes stored gazette days, so it is destructive (the days can
+# be fetched again from the BOE, but they are gone from the file). Idempotent as
+# ``delete_saved_search`` is: a repeated switch changes nothing more, and a repeated deletion
+# leaves the same state, no stored day last read before the cut-off. The one nuance: with a date
+# after today the cut-off is still ahead, so a repeat also takes days stored in between, which is
+# what "delete every gazette day" asks for. It reads and writes only this machine's files (closed
+# world).
 _SETTINGS = ToolAnnotations(
-    read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+    read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False
 )
 
 
@@ -347,15 +353,26 @@ def _data_store(ctx: Context) -> StoreHolder:
     return ctx.lifespan_context["data_store"]
 
 
-def _store_switch(ctx: Context) -> StoreSwitch:
-    """Return the store switch of a local server; raises ``ToolError`` anywhere else."""
+def _has_store_settings(ctx: Context) -> bool:
+    """Whether this request may use ``store_settings``: a local server's switch, not over HTTP."""
     # The tool is not registered over HTTP at all (``_Mode.store_settings``). But a server built
     # as local can still be served over HTTP (``fastmcp run file.py:create_server`` with an HTTP
     # transport), so, as for the saved-search owner (``owner.current_owner``), the transport of
-    # the request itself has the last word. It also refuses on a server that does not own its
-    # store. Either way it refuses before reading or writing anything.
+    # the request itself has the last word. A server that does not own its store has no switch.
+    # The one predicate for the tool and for the refusals that name it (``scan_gazette``,
+    # ``check_saved_searches``), so a message never points to a tool that would refuse.
+    return (
+        ctx.lifespan_context.get("store_switch") is not None
+        and not _remote(ctx)
+        and not in_http_request()
+    )
+
+
+def _store_switch(ctx: Context) -> StoreSwitch:
+    """Return the store switch of a local server; raises ``ToolError`` anywhere else."""
+    # Refused before reading or writing anything (see ``_has_store_settings``).
     switch = ctx.lifespan_context.get("store_switch")
-    if _remote(ctx) or in_http_request() or switch is None:
+    if switch is None or not _has_store_settings(ctx):
         raise ToolError(
             "store_settings is unavailable (not_supported, not retryable): it works only on a "
             "local server that manages its own store."
@@ -993,13 +1010,21 @@ async def get_daily_summary(
     limit: Annotated[
         int, Field(ge=1, le=gazette.MAX_LIMIT, description="Items per page.")
     ] = gazette.DEFAULT_LIMIT,
+    refresh: Annotated[
+        bool,
+        Field(
+            description="Read the day again from the BOE instead of a stored copy (one BOE "
+            "request); only when the user doubts it."
+        ),
+    ] = False,
 ) -> DailySummaryResult:
     """Everything the BOE published on one day: dispositions, appointments, grants and
     announcements, by section and department. Covers the whole gazette since 1960-09-01, not just
     consolidated laws. Without a date it gives the latest issue.
     """
     # The parameter is called ``date`` because that is the name the model sees; the use case
-    # calls it ``day`` so that it does not hide the ``date`` type.
+    # calls it ``day`` so that it does not hide the ``date`` type. ``refresh`` does what
+    # ``recheck_gazette_day`` does, for a model that already has this tool's arguments in hand.
     return await _guard(
         gazette.daily_summary(
             _client(ctx),
@@ -1009,8 +1034,27 @@ async def get_daily_summary(
             words=words,
             offset=offset,
             limit=limit,
+            refresh=refresh,
+            data_store=_data_store(ctx),
         ),
         "get_daily_summary",
+    )
+
+
+async def recheck_gazette_day(
+    ctx: Context,
+    date: Annotated[date, Field(description="Day to re-read, ISO format, e.g. 2020-03-14.")],
+) -> DailySummaryResult:
+    """Read one day's BOE summary again from the BOE instead of a stored copy; it costs one BOE
+    request, so use it only when the user doubts a stored day.
+    """
+    # The same forced re-read as ``get_daily_summary(refresh=True)`` with the tool's defaults
+    # (no filter, first page): it skips the HTTP cache and the store, and a 404 for a day held
+    # as issued shows the held copy with ``gazette.REREAD_KEPT_NOTE`` instead of erasing it.
+    # Read-only like every reading tool: replacing a cached or stored copy is internal caching.
+    return await _guard(
+        gazette.daily_summary(_client(ctx), day=date, refresh=True, data_store=_data_store(ctx)),
+        "recheck_gazette_day",
     )
 
 
@@ -1044,9 +1088,10 @@ async def scan_gazette(
         int, Field(ge=1, le=gazette.MAX_LIMIT, description="Items per page.")
     ] = gazette.DEFAULT_LIMIT,
 ) -> ScanGazetteResult:
-    """Find items published in the BOE over a range of up to 31 days whose title has given
-    words, or that belong to a section or department. Matches titles only, whole words; singular
-    and plural forms both match. When complete is false, call again to continue.
+    """Find items published in the BOE over a range of up to 31 days (366 with the store on)
+    whose title has given words, or that belong to a section or department. Matches titles only,
+    whole words; singular and plural forms both match. When complete is false, call again to
+    continue.
     """
     return await _guard(
         gazette.scan_gazette(
@@ -1059,6 +1104,8 @@ async def scan_gazette(
             offset=offset,
             limit=limit,
             progress=ctx.report_progress,
+            data_store=_data_store(ctx),
+            store_tool=_has_store_settings(ctx),
         ),
         "scan_gazette",
     )
@@ -1208,8 +1255,8 @@ async def check_saved_searches(
     since: Annotated[
         date | None,
         Field(
-            description="Re-read gazette searches from this date (at most 90 days back) without "
-            "marking anything as seen."
+            description="Re-read gazette searches from this date (at most 90 days back, or 366 "
+            "with the store on) without marking anything as seen."
         ),
     ] = None,
     limit: Annotated[
@@ -1223,8 +1270,8 @@ async def check_saved_searches(
 ) -> CheckSearchesResult:
     """What is new for the saved searches since each was last checked; what is shown is marked
     as seen. Covers at most the last 31 days; shows up to 60 items per call, so call again while
-    complete is false. since re-reads gazette searches up to 90 days back without marking
-    anything.
+    complete is false. since re-reads gazette searches up to 90 days back (366 with the store
+    on) without marking anything.
     """
     return await _for_owner(
         ctx,
@@ -1237,6 +1284,8 @@ async def check_saved_searches(
             since=since,
             limit=limit,
             progress=ctx.report_progress,
+            data_store=_data_store(ctx),
+            store_tool=_has_store_settings(ctx),
         ),
     )
 
@@ -1292,14 +1341,38 @@ async def store_settings(
         StoreSwitchValue | None,
         Field(description="'on' or 'off' to switch the store; omit to only report."),
     ] = None,
+    delete_gazette_read_before: Annotated[
+        date | None,
+        Field(
+            description="Preview deleting the stored gazette days no tool has read since this "
+            "date (Madrid)."
+        ),
+    ] = None,
+    confirm: Annotated[
+        bool,
+        Field(description="True to delete them, after a preview and the user's agreement."),
+    ] = False,
 ) -> StoreSettingsResult:
-    """Show the local store that keeps downloaded BOE data (the catalogue and amendment data)
-    between sessions, or switch it on or off. Switching off deletes nothing. Call it only when the
-    user asks about the store.
+    """Show the local store that keeps downloaded BOE data (the catalogue, amendment data and
+    past gazette days) between sessions, switch it on or off, or delete gazette days no tool has
+    read since a date. Switching off deletes nothing. Deleting needs the user's explicit wish:
+    preview first, then repeat the call with confirm true. Call it only when the user asks about
+    the store.
     """
-    # Not ``_guard``ed against BOE errors because it makes no BOE request; it never raises for a
-    # store or file problem either (``storechoice``), so only ``_store_switch`` can refuse.
-    return await storechoice.store_settings(_store_switch(ctx), switch)
+    # ``_store_switch`` refuses first, before any argument is looked at, so a request over HTTP
+    # learns nothing about the store. ``_guard`` then turns the use case's ``ValueError`` (a
+    # combination of arguments it will not guess at) into an "Invalid argument" message; there is
+    # no BOE request here, and store or file problems never raise (``storechoice``).
+    store_switch = _store_switch(ctx)
+    return await _guard(
+        storechoice.store_settings(
+            store_switch,
+            switch,
+            delete_gazette_read_before=delete_gazette_read_before,
+            confirm=confirm,
+        ),
+        "store_settings",
+    )
 
 
 # (function, display title). Registered by ``create_server`` in this order.
@@ -1320,6 +1393,7 @@ _TOOLS: tuple[tuple[Callable[..., Awaitable[Any]], str], ...] = (
     (most_amended_laws, "Find the most amended laws"),
     (get_daily_summary, "Get a day's BOE summary"),
     (scan_gazette, "Scan the BOE over several days"),
+    (recheck_gazette_day, "Re-read a day of the BOE"),
     (verify_citation, "Verify citations of laws"),
     (explore_amendment_chain, "Explore an amendment chain"),
 )
@@ -1335,7 +1409,7 @@ _SAVED_SEARCH_TOOLS: tuple[tuple[Callable[..., Awaitable[Any]], str], ...] = (
 
 # Registered last, and only on a local server that builds its own store (see ``_Mode``).
 _STORE_TOOLS: tuple[tuple[Callable[..., Awaitable[Any]], str], ...] = (
-    (store_settings, "Show or switch the local store"),
+    (store_settings, "Show, switch or trim the local store"),
 )
 
 # Every tool is ``_READ_ONLY`` unless it is listed here: the saved-search and store tools differ.

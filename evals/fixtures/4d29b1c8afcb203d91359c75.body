@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <sumario>
+      <metadatos>
+        <publicacion>BOE</publicacion>
+        <fecha_publicacion>19600908</fecha_publicacion>
+      </metadatos>
+      <diario numero="216">
+        <sumario_diario>
+          <identificador>BOE-S-1960-216</identificador>
+          <url_pdf szBytes="382914" szKBytes="374">https://www.boe.es/boe/dias/1960/09/08/pdfs/BOE-S-1960-216.pdf</url_pdf>
+        </sumario_diario>
+        <seccion codigo="1" nombre="I. Disposiciones generales">
+          <departamento codigo="7786" nombre="PRESIDENCIA DEL GOBIERNO">
+            <epigrafe nombre="Presupuesto de la Provincia de Sahara">
+              <item>
+                <identificador>BOE-A-1960-12983</identificador>
+                <titulo>Orden de 5 de septiembre de 1960 por la que se concede un suplemento de crédito al presupuesto de la Provincia de Sahara.</titulo>
+                <url_pdf szBytes="152129" szKBytes="149" pagina_inicial="12667" pagina_final="12667">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12667-12667.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12983</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12983</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4255" nombre="MINISTERIO DE EDUCACIÓN NACIONAL">
+            <epigrafe nombre="Derechos académicos">
+              <item>
+                <identificador>BOE-A-1960-12992</identificador>
+                <titulo>Orden de 25 de agosto de 1960 por la que se modifican los derechos académicos en los centros de enseñanzas y oficios artísticos.</titulo>
+                <url_pdf szBytes="282089" szKBytes="275" pagina_inicial="12667" pagina_final="12668">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12667-12668.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12992</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12992</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="2A" nombre="II. Autoridades y personal. - Nombramientos, situaciones e incidencias">
+          <departamento codigo="4810" nombre="MINISTERIO DE JUSTICIA">
+            <epigrafe nombre="Prórroga de servicio activo">
+              <item>
+                <identificador>BOE-A-1960-12987</identificador>
+                <titulo>Resolución de la Dirección General de Prisiones por la que se prorroga la edad para la jubilación a doña María Lydia Gandoy Varela, Auxiliar Penitenciario segunda.</titulo>
+                <url_pdf szBytes="137131" szKBytes="134" pagina_inicial="12668" pagina_final="12668">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12668-12668.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12987</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12987</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4255" nombre="MINISTERIO DE EDUCACIÓN NACIONAL">
+            <epigrafe nombre="Destinos">
+              <item>
+                <identificador>BOE-A-1960-12994</identificador>
+                <titulo>Resolución de la Dirección General de Enseñanza Primaria por la que se adjudican las Escuelas renunciadas de los concursos de traslado del Magisterio Nacional Primario.</titulo>
+                <url_pdf szBytes="137131" szKBytes="134" pagina_inicial="12668" pagina_final="12668">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12668-12668.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12994</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12994</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="2B" nombre="II. Autoridades y personal. - Oposiciones y concursos">
+          <departamento codigo="7786" nombre="PRESIDENCIA DEL GOBIERNO">
+            <epigrafe nombre="Estadísticos Facultativos">
+              <item>
+                <identificador>BOE-A-1960-12985</identificador>
+                <titulo>Resolución del Tribunal de oposiciones a ingreso en el Cuerpo de Estadísticos Facultativos por la que se rectifica la fecha del sorteo para determinar el orden en que habrán de ser examinados.</titulo>
+                <url_pdf szBytes="137460" szKBytes="134" pagina_inicial="12669" pagina_final="12669">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12669-12669.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12985</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12985</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4810" nombre="MINISTERIO DE JUSTICIA">
+            <epigrafe nombre="Secretarios de Juzgados de Primera Instancia">
+              <item>
+                <identificador>BOE-A-1960-12986</identificador>
+                <titulo>Resolución de la Dirección General de Justicia por la que se convoca concurso de traslado entre Secretarios de la Administración de Justicia, Rama de Juzgados, para proveer las plazas que se mencionan.</titulo>
+                <url_pdf szBytes="137460" szKBytes="134" pagina_inicial="12669" pagina_final="12669">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12669-12669.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12986</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12986</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4255" nombre="MINISTERIO DE EDUCACIÓN NACIONAL">
+            <epigrafe nombre="Profesores adjuntos de Universidad">
+              <item>
+                <identificador>BOE-A-1960-12990</identificador>
+                <titulo>Orden de 17 de agosto de 1960 por la que se convoca concurso-oposición para proveer dos plazas de Profesores adjuntos, vacantes en la Facultad de Ciencias de la Universidad de Sevilla.</titulo>
+                <url_pdf szBytes="137460" szKBytes="134" pagina_inicial="12669" pagina_final="12669">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12669-12669.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12990</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12990</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-12995</identificador>
+                <titulo>Resolución del Tribunal de oposiciones para la provisión de una plaza de Profesor adjunto, adscrita a la cátedra de «Patología general y Propedéutica y Enfermedades esporádicas», de la Facultad de Veterinaria de la Universidad de Sevilla, por la que se cita a los señores opositores.</titulo>
+                <url_pdf szBytes="137460" szKBytes="134" pagina_inicial="12669" pagina_final="12669">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12669-12669.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12995</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12995</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Catedráticos de la Escuela de Minas">
+              <item>
+                <identificador>BOE-A-1960-12996</identificador>
+                <titulo>Resolución del Tribunal de oposiciones a la plaza de Catedrático numerario de «Matemáticas», vacante en la Escuela Técnica Superior de Ingenieros de Minas, por la que se indica fecha, hora y lugar de presentación de los señores opositores.</titulo>
+                <url_pdf szBytes="167091" szKBytes="163" pagina_inicial="12670" pagina_final="12670">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12670-12670.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12996</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12996</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="6180" nombre="MINISTERIO DEL AIRE">
+            <epigrafe nombre="Ingenieros Aeronáuticos">
+              <item>
+                <identificador>BOE-A-1960-12997</identificador>
+                <titulo>Orden de 5 de septiembre de 1960 por la que se convoca concurso para cubrir 49 plazas de ingreso en la Academia Militar de Ingenieros Aeronáuticos.</titulo>
+                <url_pdf szBytes="376359" szKBytes="368" pagina_inicial="12670" pagina_final="12672">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12670-12672.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12997</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12997</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="3" nombre="III. Otras disposiciones">
+          <departamento codigo="7786" nombre="PRESIDENCIA DEL GOBIERNO">
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-12984</identificador>
+                <titulo>Resoluciones de la Junta Coordinadora de los Servicios de la Administración de Melilla por las que se convocan las subastas de las obras que se indican.</titulo>
+                <url_pdf szBytes="496976" szKBytes="485" pagina_inicial="12672" pagina_final="12674">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12672-12674.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12984</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12984</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5140" nombre="MINISTERIO DE HACIENDA">
+            <epigrafe nombre="Rifas">
+              <item>
+                <identificador>BOE-A-1960-12988</identificador>
+                <titulo>Resolución de la Dirección General de Tributos Especiales por la que se autoriza a doña Valentina Torres Quevedo, Presidenta de la Asociación de Damas Protectoras del Obrero, de Córdoba, para celebrar una rifa en combinación con la Lotería Nacional.</titulo>
+                <url_pdf szBytes="174821" szKBytes="171" pagina_inicial="12674" pagina_final="12674">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12674-12674.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12988</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12988</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="7330" nombre="MINISTERIO DE LA GOBERNACIÓN">
+            <epigrafe nombre="Clasificaciones">
+              <item>
+                <identificador>BOE-A-1960-12989</identificador>
+                <titulo>Resolución de la Dirección General de Sanidad por la que se aprueba el proyecto de clasificación de plazas de funcionarios sanitarios locales y del ejercicio libre de la profesión médica de la provincia de Palencia.</titulo>
+                <url_pdf szBytes="322520" szKBytes="315" pagina_inicial="12674" pagina_final="12675">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12674-12675.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12989</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12989</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="4255" nombre="MINISTERIO DE EDUCACIÓN NACIONAL">
+            <epigrafe nombre="Distribución de créditos">
+              <item>
+                <identificador>BOE-A-1960-12991</identificador>
+                <titulo>Orden de 22 de agosto de 1960 por la que se distribuye un crédito de ocho millones de pesetas consignado en presupuesto para gratificaciones al personal del Magisterio por desempeño de escuelas de dificil provisión.</titulo>
+                <url_pdf szBytes="330299" szKBytes="323" pagina_inicial="12675" pagina_final="12676">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12675-12676.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12991</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12991</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-12993</identificador>
+                <titulo>Resolución de la Dirección General de Enseñanza Laboral por la que se convoca subasta pública para la adjudicación de las obras de construcción del Centro de Enseñanza Media y Profesional de Villafranca del Panadés (Barcelona).</titulo>
+                <url_pdf szBytes="182542" szKBytes="178" pagina_inicial="12676" pagina_final="12676">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12676-12676.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12993</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12993</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="6180" nombre="MINISTERIO DEL AIRE">
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-12998</identificador>
+                <titulo>Resolución de la Junta Económica de la Región Aérea de Levante por la que se convocan las subastas de las obras que se citan.</titulo>
+                <url_pdf szBytes="337305" szKBytes="329" pagina_inicial="12676" pagina_final="12677">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12676-12677.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12998</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12998</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5210" nombre="MINISTERIO DE COMERCIO">
+            <epigrafe nombre="Cupo global">
+              <item>
+                <identificador>BOE-A-1960-12999</identificador>
+                <titulo>Resolución de la Dirección General de Comercio Exterior por la que se abre, en segunda convocatoria, el cupo global número 9 (Lecitina vegetal).</titulo>
+                <url_pdf szBytes="161920" szKBytes="158" pagina_inicial="12677" pagina_final="12677">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12677-12677.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-12999</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-12999</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13000</identificador>
+                <titulo>Resolución de la Dirección General de Comercio Exterior por la que se abre en segunda convocatoria, el cupo global número 29 (Materias primas para las industrias farmacéutica y veterinaria y productos químicos de base para su fabricación).</titulo>
+                <url_pdf szBytes="161920" szKBytes="158" pagina_inicial="12677" pagina_final="12677">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12677-12677.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13000</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13000</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-1960-13001</identificador>
+                <titulo>Resolución de la Dirección General de Comercio Exterior por la que se abre, en segunda convocatoria parcial el cupo global número 44 (Película cinematográfica virgen, en color y blanco y negro).</titulo>
+                <url_pdf szBytes="161920" szKBytes="158" pagina_inicial="12677" pagina_final="12677">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12677-12677.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13001</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13001</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="3265" nombre="MINISTERIO DE LA VIVIENDA">
+            <epigrafe nombre="Obras">
+              <item>
+                <identificador>BOE-A-1960-13002</identificador>
+                <titulo>Resolución de la Comisaría General para la Ordenación Urbana de Madrid y sus Alrededores por la que se convoca concurso para la ejecución de las obras del proyecto número 792 «Red de distribución con destino al poblado de absorción de General Ricardos».</titulo>
+                <url_pdf szBytes="161920" szKBytes="158" pagina_inicial="12677" pagina_final="12677">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12677-12677.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-13002</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-13002</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="5210" nombre="MINISTERIO DE COMERCIO">
+            <epigrafe nombre="Mercado de Divisas">
+              <item>
+                <identificador>BOE-A-1960-30058</identificador>
+                <titulo>Cambios publicados.</titulo>
+                <url_pdf szBytes="161920" szKBytes="158" pagina_inicial="12677" pagina_final="12677">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12677-12677.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-1960-30058</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-1960-30058</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="4" nombre="IV. Administración de Justicia">
+          <departamento codigo="" nombre="">
+            <item>
+              <identificador>BOE-B-1960-31216</identificador>
+              <titulo>Anuncios de Audiencias, Tribunales, Juzgados y Requisitorias</titulo>
+              <url_pdf szBytes="7256045" szKBytes="7086" pagina_inicial="12679" pagina_final="12723">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12679-12723.pdf</url_pdf>
+            </item>
+          </departamento>
+        </seccion>
+        <seccion codigo="5" nombre="V. Anuncios">
+          <departamento codigo="" nombre="">
+            <item>
+              <identificador>BOE-B-1960-30216</identificador>
+              <titulo>Subastas y concursos de obras y servicios</titulo>
+              <url_pdf szBytes="406988" szKBytes="397" pagina_inicial="12724" pagina_final="12726">https://www.boe.es/boe/dias/1960/09/08/pdfs/A12724-12726.pdf</url_pdf>
+              <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-B-1960-30216</url_html>
+              <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-B-1960-30216</url_xml>
+            </item>
+          </departamento>
+        </seccion>
+      </diario>
+    </sumario>
+  </data>
+</response>

@@ -10,7 +10,9 @@ raised.
 :class:`StoreSwitch` is what the ``store_settings`` tool works on: the settings, the
 ``storework.StoreHolder`` whose ``current`` store it replaces at run time, and the reason the
 current store is on. :func:`store_settings` reports the state and, when asked, switches the store
-for this process at once and remembers the wish for later processes.
+for this process at once and remembers the wish for later processes, or previews and deletes the
+stored gazette days that no tool has read since a date (``store.Store.delete_gazette_days``;
+only gazette days, never the catalogue or the analyses).
 
 Layering: ``server`` (lifespan and tool) -> this module -> ``store`` (resolution, factory, the
 directory helper) and ``storework`` (the holder) -> ``schemas`` for the result. Only a local
@@ -30,16 +32,25 @@ import stat
 import threading
 import time
 from collections.abc import Iterator
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
-from boe_insights_mcp.clock import utc_now
-from boe_insights_mcp.schemas import Provenance, StoreSettingsResult, StoreSkips, StoreSwitchValue
+from boe_insights_mcp.clock import madrid_day_start, madrid_today, utc_now
+from boe_insights_mcp.schemas import (
+    GazetteDeletionReport,
+    Provenance,
+    StoredGazette,
+    StoreSettingsResult,
+    StoreSkips,
+    StoreSwitchValue,
+)
 from boe_insights_mcp.settings import Settings
 from boe_insights_mcp.store import (
     STORE_FILE_NAME,
     DuckDBStore,
+    GazetteDeletion,
     NullStore,
+    StoreStatus,
     create_store,
     duckdb_installed,
     make_private_directories,
@@ -50,6 +61,7 @@ from boe_insights_mcp.storework import StoreHolder
 __all__ = [
     "CHOICE_FILE_NAME",
     "CHOICE_FORMAT",
+    "FLUSH_LIMIT",
     "INSTALL_COMMAND",
     "MAX_CHOICE_BYTES",
     "STALE_TEMPORARY_AGE",
@@ -78,6 +90,15 @@ MAX_CHOICE_BYTES = 1024
 
 INSTALL_COMMAND = 'pip install "boe-insights-mcp[duckdb]"'
 """What the user runs to get the optional extra (with ``uv``: ``uv pip install`` the same)."""
+
+FLUSH_LIMIT = 2.0
+"""Seconds ``store_settings`` waits for this process's queued store writes before it previews or
+deletes gazette days.
+
+The same bound as ``storework.SHUTDOWN_GRACE``, for the same reason: one write takes about 16 ms
+and a catalogue replacement about 0.3 s (api-notes, "DuckDB file locking"), so a normal backlog
+lands well inside it, and a user waiting for an answer is not kept long by a file that is stuck.
+"""
 
 _SWITCHED_ON = "switched on with store_settings"
 _SWITCHED_OFF = "switched off with store_settings"
@@ -419,13 +440,26 @@ class StoreSwitch:
 
 
 async def store_settings(
-    switch: StoreSwitch, wanted: StoreSwitchValue | None, *, now: datetime | None = None
+    switch: StoreSwitch,
+    wanted: StoreSwitchValue | None,
+    *,
+    delete_gazette_read_before: date | None = None,
+    confirm: bool = False,
+    now: datetime | None = None,
 ) -> StoreSettingsResult:
-    """Report the store and, when ``wanted`` is given, switch it and remember the wish.
+    """Report the store and, when asked, switch it or preview and delete gazette days.
 
-    An explicit ``BOE_INSIGHTS_STORE`` that disagrees with ``wanted`` wins: nothing changes. The
-    file is never deleted. Never raises for a store or file problem; they are in the result.
+    ``wanted`` switches the store and remembers the wish; an explicit ``BOE_INSIGHTS_STORE`` that
+    disagrees with it wins, and nothing changes. ``delete_gazette_read_before`` previews the
+    stored gazette days whose last-read stamp is before the start of that day in Madrid, and
+    with ``confirm`` deletes them. The store's file itself is never deleted. Raises
+    ``ValueError`` for ``confirm`` without a date and for a date together with ``wanted``, before
+    anything is read or changed; never raises for a store or file problem (they are in the
+    result).
     """
+    _check_request(wanted, delete_gazette_read_before, confirm)
+    # Everything under the lock, the deletion included: a switch in the middle could replace the
+    # store between the flush and the deletion, or between the deletion and the report.
     async with switch.lock:
         notes: list[str] = []
         changed = False
@@ -448,7 +482,118 @@ async def store_settings(
                         "Other server processes already running keep their own setting until "
                         "they restart."
                     )
-        return await _report(switch, changed, notes, now)
+        deletion = None
+        if delete_gazette_read_before is not None:
+            deletion = await _delete_gazette_days(
+                switch, delete_gazette_read_before, confirm, notes, utc_now(now)
+            )
+        return await _report(switch, changed, notes, now, deletion)
+
+
+def _check_request(wanted: StoreSwitchValue | None, day: date | None, confirm: bool) -> None:
+    """Raise ``ValueError`` for a combination of arguments that would have to be guessed at."""
+    if confirm and day is None:
+        raise ValueError(
+            "confirm needs delete_gazette_read_before; call first without confirm to preview "
+            "what would be deleted."
+        )
+    if day is not None and wanted is not None:
+        # Which first, and whether to delete from the store being switched off or the one being
+        # switched on, would be a guess; two calls leave no doubt.
+        raise ValueError("switch the store and delete gazette days in separate calls.")
+
+
+async def _delete_gazette_days(
+    switch: StoreSwitch, day: date, confirm: bool, notes: list[str], now: datetime
+) -> GazetteDeletionReport | None:
+    """Preview, or with ``confirm`` delete, the gazette days not read since ``day`` began.
+
+    ``None`` when the store could not answer, with the reason in ``notes``: never zeros that
+    would read as "nothing to delete".
+    """
+    holder = switch.holder
+    store = holder.current
+    if not store.active:
+        notes.append("The store is off, so no gazette days could be previewed or deleted.")
+        return None
+    # The start of the day in Madrid, the calendar of every gazette date in this server: "not
+    # read since 1 December" keeps a day read at any time on 1 December, Madrid time.
+    read_before = madrid_day_start(day)
+    # The last-read stamps of calls that finished a moment ago may still be queued in the holder;
+    # deciding before they land would take a day the user has just read for one never read. A
+    # call still running has not queued its stamps yet (``GazetteLookup.finish`` does that), so
+    # no flush covers it; its days are simply stored again the next time they are read.
+    settled = await holder.flush_within(FLUSH_LIMIT)
+    if confirm and not settled:
+        notes.append(
+            "Nothing was deleted: store writes, last-read times among them, were still waiting. "
+            "Try again in a moment."
+        )
+        return None
+    taken: GazetteDeletion | None = None
+    try:
+        if confirm:
+            taken = await store.delete_gazette_days(read_before)
+        else:
+            taken = await store.preview_gazette_deletion(read_before)
+    except Exception:
+        # ``Store`` promises never to raise; one that does is read as "could not tell".
+        _LOG.warning("store gazette deletion failed", exc_info=True)
+    finally:
+        if confirm:
+            # Whatever it returned: a deletion the store stopped waiting for may still complete
+            # (``Store.delete_gazette_days``), so any day the memo holds may be gone.
+            holder.forget_reads()
+    if taken is None:
+        if confirm:
+            notes.append(
+                "The deletion could not be confirmed (the store is busy or failing); it may still "
+                "complete. Call store_settings again to see what is stored."
+            )
+        else:
+            notes.append(
+                "The store is busy or failing, so the deletion could not be previewed; nothing "
+                "was deleted."
+            )
+        return None
+    if not settled:
+        notes.append(
+            "Some store writes had not landed yet, so this preview may count days read moments ago."
+        )
+    if day > madrid_today(now):
+        notes.append(
+            "That date is after today, so it covers every stored gazette day, those read today "
+            "included."
+        )
+    notes.append(_deletion_note(taken, confirm))
+    return GazetteDeletionReport(
+        read_before=day,
+        deleted=confirm,
+        days=taken.days,
+        items=taken.items,
+        first_day=taken.first_day,
+        last_day=taken.last_day,
+    )
+
+
+def _deletion_note(taken: GazetteDeletion, confirm: bool) -> str:
+    """What to say about a preview or a deletion that answered."""
+    if not taken.days:
+        done = "nothing was deleted" if confirm else "nothing would be deleted"
+        return f"No stored gazette day was last read before that date, so {done}."
+    if confirm:
+        days = "1 gazette day" if taken.days == 1 else f"{taken.days} gazette days"
+        items = "1 item" if taken.items == 1 else f"{taken.items} items"
+        # Nothing about space: deleting part of the days did not shrink the file when measured
+        # (``store._delete_gazette_days``), so the result gives the size now and no more.
+        return (
+            f"Deleted {days} and their {items}. The catalogue and the amendment data were not "
+            "touched."
+        )
+    return (
+        "Nothing was deleted. To delete these days, call again with the same date and confirm "
+        "true, once the user agrees."
+    )
 
 
 async def _apply(switch: StoreSwitch, on: bool, notes: list[str]) -> bool:
@@ -488,9 +633,13 @@ async def _remember(directory: Path, on: bool, notes: list[str]) -> None:
 
 
 async def _report(
-    switch: StoreSwitch, changed: bool, notes: list[str], now: datetime | None
+    switch: StoreSwitch,
+    changed: bool,
+    notes: list[str],
+    now: datetime | None,
+    deletion: GazetteDeletionReport | None = None,
 ) -> StoreSettingsResult:
-    """The result: the current store's state, the preference and the notes."""
+    """The result: the current store's state, the preference, the deletion and the notes."""
     current = switch.holder.current
     settings = switch.settings
     installed = duckdb_installed()
@@ -513,6 +662,14 @@ async def _report(
     # Counts only from a store that is on; the others hold none.
     held = status if status.active else None
     counters = None if held is None else held.counters
+    # A file of an older version reads as empty until a write upgrades it, although its law
+    # data is all there: zeros would read as "lost", so there are no counts, and a note says why.
+    counted = None if held is None or held.older_version else held
+    if held is not None and held.older_version:
+        notes.append(
+            "The store's file was written by an earlier version of this server: its data is "
+            "kept, and is counted once the next write upgrades the file."
+        )
     return StoreSettingsResult(
         active=held is not None,
         reason=reason,
@@ -521,9 +678,12 @@ async def _report(
         remembered=_word(remembered),
         duckdb_installed=installed,
         path=str(settings.store_dir / STORE_FILE_NAME),
-        laws_with_amendment_data=None if held is None else held.laws_with_analysis,
-        catalogue_rows=None if held is None else held.catalogue_rows,
-        catalogue_replaced_at=None if held is None else held.catalogue_replaced_at,
+        laws_with_amendment_data=None if counted is None else counted.laws_with_analysis,
+        catalogue_rows=None if counted is None else counted.catalogue_rows,
+        catalogue_replaced_at=None if counted is None else counted.catalogue_replaced_at,
+        gazette=_stored_gazette(counted),
+        file_bytes=None if held is None else held.file_bytes,
+        gazette_deletion=deletion,
         skipped=None
         if counters is None
         else StoreSkips(
@@ -537,4 +697,19 @@ async def _report(
         # No BOE data and no update stamp of the BOE in this result; the provenance is the same
         # as the saved-search management tools give, so every result carries the attribution.
         provenance=Provenance(generated_at=utc_now(now)),
+    )
+
+
+def _stored_gazette(status: StoreStatus | None) -> StoredGazette | None:
+    """The gazette part of the report, or ``None`` when the counts are not known."""
+    if status is None or status.gazette_days is None or status.gazette_items is None:
+        return None
+    oldest = status.gazette_oldest_read_at
+    return StoredGazette(
+        days=status.gazette_days,
+        items=status.gazette_items,
+        first_day=status.gazette_first_day,
+        last_day=status.gazette_last_day,
+        # A Madrid date, like the cut-off it helps to choose.
+        oldest_read_on=None if oldest is None else madrid_today(oldest),
     )

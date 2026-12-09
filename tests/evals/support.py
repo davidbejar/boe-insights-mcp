@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import json
 from collections.abc import Awaitable, Callable
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,7 @@ import httpx
 from boe_insights_mcp.client import BASE_URL
 from evals.questions import Question
 from evals.record import ToolCall, record_calls
+from evals.replay import Cassette
 from evals.runner import ModelResponse
 from evals.transcript import Usage
 
@@ -108,9 +110,13 @@ class StubModel:
 
 
 def question(
-    question_id: str = "q-one", *, expected: str = "42", text: str = "How many?"
+    question_id: str = "q-one",
+    *,
+    expected: str = "42",
+    text: str = "How many?",
+    store: bool = False,
 ) -> Question:
-    """A minimal exact-match question."""
+    """A minimal exact-match question; ``store`` makes it a case that runs with the store on."""
     return Question(
         id=question_id,
         category="read",
@@ -120,6 +126,7 @@ def question(
         tools_expected=[],
         evidence="test",
         stable_because="test",
+        store="on" if store else "off",
     )
 
 
@@ -164,3 +171,31 @@ async def record_tiny_cassette(directory: Path, load_fixture: Loader) -> None:
         inner=httpx.MockTransport(FakeBoe(load_fixture)),
         out=lambda _: None,
     )
+
+
+GAZETTE_FIRST = date(1960, 9, 1)
+GAZETTE_LAST = date(1960, 10, 31)
+"""The 61 days of the gazette cassette: longer than a scan with the store off may cover."""
+
+
+def write_gazette_cassette(directory: Path, load_fixture: Loader) -> None:
+    """Write a cassette of the daily summaries of ``GAZETTE_FIRST`` to ``GAZETTE_LAST``.
+
+    The first day is the trimmed real summary of 1960-09-01 (it holds BOE-A-1960-12752, the
+    "Elecciones Sindicales" order); every other day answers 404. The entries are added directly,
+    not through the recorder, whose politeness delay would make 61 requests take a minute. A scan
+    runs newest day first, so its one match is in the last day it reads.
+    """
+    cassette = Cassette.load(directory)
+    day = GAZETTE_FIRST
+    while day <= GAZETTE_LAST:
+        found = day == GAZETTE_FIRST
+        cassette.add(
+            method="GET",
+            url=f"{BASE_URL}boe/sumario/{day:%Y%m%d}",
+            accept="application/xml",
+            status=200 if found else 404,
+            content_type=XML["Content-Type"],
+            body=load_fixture("sumario_boe_19600901_trimmed.xml") if found else b"<status/>",
+        )
+        day += timedelta(days=1)

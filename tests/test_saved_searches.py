@@ -1862,10 +1862,14 @@ async def test_since_is_not_capped_to_31_days(store: SavedSearchStore) -> None:
     await seed_gazette(store, checked_through=TODAY)
     fake = FakeBoe()
 
+    first = await check(store, fake, since=ago(60))
+    # The range is not capped; the requests of one call are (``gazette.MAX_REQUESTED_DAYS``).
+    assert fake.requested_days == [ago(back) for back in range(60, 29, -1)]
+    assert first.complete is False
     result = await check(store, fake, since=ago(60))
 
-    assert fake.requested_days[0] == ago(60)
     assert len(fake.requested_days) == 61
+    assert result.complete is True
     assert result.results[0].from_date == ago(60)
     assert "Only the last 31 days" not in (result.results[0].note or "")
 

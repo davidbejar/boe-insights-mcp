@@ -15,9 +15,9 @@ El modo se decide una sola vez, al arrancar el servidor.
 
 | Modo | Cómo se obtiene | Qué expone |
 | --- | --- | --- |
-| Local (stdio) | Es el predeterminado. Sin opciones. | Todas las herramientas de análisis, las cinco de búsquedas guardadas y `store_settings` (24 herramientas), para una sola persona. Ningún puerto de red. Las búsquedas guardadas pertenecen al propietario `local`. |
-| HTTP abierto | `BOE_INSIGHTS_TRANSPORT=http` (o `--transport http`), sin ajustes de inicio de sesión. | Las herramientas de análisis (18), para cualquiera que llegue al puerto. Las cinco herramientas de búsquedas guardadas y el recurso de búsquedas guardadas no se registran en absoluto, porque nadie puede ser propietario de una búsqueda, y los prompts de resumen del diario oficial omiten su sugerencia de guardar la búsqueda. Tampoco se registra `store_settings`. |
-| HTTP con inicio de sesión con GitHub | HTTP más los cuatro ajustes de inicio de sesión. Una lista de acceso vacía no deja entrar a nadie. | Todo salvo `store_settings` (23 herramientas), pero solo para las cuentas de GitHub de la lista de acceso. Las búsquedas guardadas pertenecen a `github:<id numérico>`. |
+| Local (stdio) | Es el predeterminado. Sin opciones. | Todas las herramientas de análisis, las cinco de búsquedas guardadas y `store_settings` (25 herramientas), para una sola persona. Ningún puerto de red. Las búsquedas guardadas pertenecen al propietario `local`. |
+| HTTP abierto | `BOE_INSIGHTS_TRANSPORT=http` (o `--transport http`), sin ajustes de inicio de sesión. | Las herramientas de análisis (19), para cualquiera que llegue al puerto. Las cinco herramientas de búsquedas guardadas y el recurso de búsquedas guardadas no se registran en absoluto, porque nadie puede ser propietario de una búsqueda, y los prompts de resumen del diario oficial omiten su sugerencia de guardar la búsqueda. Tampoco se registra `store_settings`. |
+| HTTP con inicio de sesión con GitHub | HTTP más los cuatro ajustes de inicio de sesión. Una lista de acceso vacía no deja entrar a nadie. | Todo salvo `store_settings` (24 herramientas), pero solo para las cuentas de GitHub de la lista de acceso. Las búsquedas guardadas pertenecen a `github:<id numérico>`. |
 
 Una configuración de inicio de sesión completa se ignora por stdio, y el servidor escribe una
 advertencia en el log. Los valores se comprueban igualmente, así que una configuración de inicio de
@@ -356,7 +356,7 @@ repositorio).
 Como máximo 20 por propietario. Un nombre es único por propietario. El filtro de palabras tiene como
 máximo 200 caracteres. Una comprobación muestra como máximo `limit` elementos por búsqueda (20 por
 defecto, 50 como máximo) y como máximo 60 elementos en total por llamada, y puede mirar atrás como
-máximo 90 días. No hay límite al número de propietarios aparte de tu
+máximo 90 días, o 366 con el [almacén local](#el-almacén-local-opcional) activado. No hay límite al número de propietarios aparte de tu
 lista de acceso.
 
 ## Datos
@@ -404,13 +404,38 @@ visto en ellos ningún código de un solo uso ni ningún token.
 
 ## El almacén local opcional
 
-El servidor puede guardar los datos que descarga en un archivo local de DuckDB entre sesiones: el catálogo como una tabla y los datos de modificaciones de cada norma. Así, `most_amended_laws` y `explore_amendment_chain` terminan con menos llamadas repetidas, porque una norma guardada no necesita ninguna petición al BOE. Nunca cambia un resultado. Es una caché: borrar la carpeta no hace perder nada salvo tiempo. Convive con la caché de respuestas y con el archivo de búsquedas guardadas, y no sustituye a ninguno de los dos. Necesita el extra opcional `duckdb` (`pip install "boe-insights-mcp[duckdb]"`); el README del proyecto lo describe para quien lo usa, y esta sección recoge lo que necesita saber quien opera el servidor. Solo contiene datos públicos del BOE, ningún dato personal, sea quien sea quien use el servidor.
+El servidor puede guardar los datos que descarga en un archivo local de DuckDB entre sesiones: el catálogo como una tabla, los datos de modificaciones de cada norma y los días pasados del diario oficial. Así, `most_amended_laws` y `explore_amendment_chain` terminan con menos llamadas repetidas, porque una norma guardada no necesita ninguna petición al BOE, y las herramientas del diario responden sobre días pasados sin hacerla. Nunca cambia un resultado. Es una caché: borrar la carpeta no hace perder nada salvo tiempo. Convive con la caché de respuestas y con el archivo de búsquedas guardadas, y no sustituye a ninguno de los dos. Necesita el extra opcional `duckdb` (`pip install "boe-insights-mcp[duckdb]"`); el README del proyecto lo describe para quien lo usa, y esta sección recoge lo que necesita saber quien opera el servidor. Solo contiene datos públicos del BOE, ningún dato personal, sea quien sea quien use el servidor.
 
 ### Cómo activarlo y desactivarlo
 
 El orden de prioridad es este: primero `BOE_INSIGHTS_STORE` si está definida (`on` u `off`), después la elección que recuerda la herramienta `store_settings` y, por último, activado si el extra está instalado. `BOE_INSIGHTS_STORE=on` sin el extra no detiene el servidor: arranca sin almacén y escribe una advertencia en el log.
 
-`store_settings` existe solo en modo local (stdio). Informa del estado y, si se le da `switch`, cambia el almacén de ese proceso al instante y recuerda la elección en `store-choice.json`, dentro de la carpeta del almacén. Desactivarlo no borra nada. Los demás procesos del servidor que ya estén en marcha conservan su ajuste hasta que se reinicien. `BOE_INSIGHTS_STORE`, si está definida, manda sobre la herramienta: cuando no coincide con el cambio pedido, la herramienta lo dice y no cambia nada. Por HTTP la herramienta no se registra y la elección recordada no se lee: decide solo `BOE_INSIGHTS_STORE`, o el valor por defecto. La imagen de contenedor no tiene almacén (consulta [Ejecutar en un contenedor](run/container.md#el-volumen)).
+`store_settings` existe solo en modo local (stdio). Informa del estado (con lo que contiene el almacén, los días del diario incluidos), borra días del diario guardados si se le pide (consulta [Días del diario oficial](#días-del-diario-oficial)) y, si se le da `switch`, cambia el almacén de ese proceso al instante y recuerda la elección en `store-choice.json`, dentro de la carpeta del almacén. Desactivarlo no borra nada. Los demás procesos del servidor que ya estén en marcha conservan su ajuste hasta que se reinicien. `BOE_INSIGHTS_STORE`, si está definida, manda sobre la herramienta: cuando no coincide con el cambio pedido, la herramienta lo dice y no cambia nada. Por HTTP la herramienta no se registra y la elección recordada no se lee: decide solo `BOE_INSIGHTS_STORE`, o el valor por defecto. La imagen de contenedor no tiene almacén (consulta [Ejecutar en un contenedor](run/container.md#el-volumen)).
+
+### Días del diario oficial
+
+Además del catálogo y de los datos de modificaciones, el almacén guarda para siempre los días pasados del diario oficial: una fila por elemento y una tabla de días. `get_daily_summary`, `scan_gazette` y `check_saved_searches` buscan un día en la caché de respuestas, luego en el almacén y, si no, en el BOE, y conservan los días pasados que obtienen. Como mucho 31 días esperan a la vez para escribirse, así que un único escaneo muy largo sobre días que ya están en la caché de respuestas puede guardar solo una parte; el resto se guarda la próxima vez que se lean, y ningún resultado cambia. El almacén se llena solo a medida que las herramientas leen días; no hay relleno previo.
+
+**Cuándo un día es definitivo.** Un día pasado con número se guarda una vez leído como día pasado, en una copia hecha después de que el día terminara en Madrid (una caché delante del BOE puede responder justo después de medianoche con una copia hecha antes; ese día simplemente se vuelve a leer más tarde). Un día sin número se guarda solo cuando tiene más de 7 días, porque el BOE puede publicar tarde y un "sin número" reciente se vuelve a leer. El número de hoy no se guarda nunca.
+
+**Intervalos más largos.** Con el almacén activado, `scan_gazette` acepta hasta 366 días y el `since` de `check_saved_searches` llega 366 días atrás (31 y 90 con el almacén desactivado, donde un intervalo mayor se rechaza con un mensaje que nombra el almacén; por HTTP el mensaje no nombra la herramienta, porque ahí no está registrada). La ventana por defecto de una comprobación sigue siendo de 31 días. Cada llamada pide al BOE como máximo 31 días, responde `complete: false` si queda más y continúa cuando se repite: los días ya leídos dejan de costar una petición. Así, un año con el almacén vacío necesita varias llamadas, dentro del presupuesto compartido que describe [El presupuesto compartido del BOE](#el-presupuesto-compartido-del-boe).
+
+**Relectura forzada.** Un día del BOE no suele cambiar, así que se confía en la copia guardada. Cuando alguien duda de una, `get_daily_summary` con `refresh=true` y la herramienta `recheck_gazette_day` hacen lo mismo: una petición al BOE que se salta el almacén y la caché de respuestas, en cualquier modo, con el almacén activado o no, local o por HTTP. Si la petición falla, o si el BOE responde "sin número" para un día que el almacén tiene como publicado, se conserva la copia guardada y se devuelve con una nota. Cada uso es una petición del presupuesto compartido del BOE, así que no conviene lanzarla sobre todo un intervalo.
+
+**Informe y borrado.** `store_settings` informa de los días guardados, sus elementos, el primer y el último día, la fecha más antigua en que una herramienta leyó por última vez un día guardado y el tamaño del archivo. Puede borrar los días del diario que ninguna herramienta ha leído desde una fecha (hora de Madrid). Primero una vista previa y después la confirmación. Nunca borra normas, ni borra el archivo.
+
+```
+store_settings(delete_gazette_read_before="2026-06-01")
+  -> vista previa: los días y elementos que se irían; no se borra nada
+store_settings(delete_gazette_read_before="2026-06-01", confirm=true)
+  -> borrado: esos días y elementos; el catálogo y los datos de modificaciones quedan intactos
+```
+
+Borrar no siempre reduce el archivo, así que no esperes recuperar espacio. Para recuperarlo, borra el archivo (consulta [El archivo](#el-archivo)). Por HTTP `store_settings` no está registrada, así que no hay acción de borrado: quien opera el servidor borra el archivo, o la carpeta, con los servidores detenidos.
+
+**Tamaño.** El almacén no tiene límite de tamaño y nada borra días por sí solo. Como estimación, con datos sintéticos y no con uso real: 366 días de unos 232 elementos cada uno dejaron el archivo en unos 6,4 MB en una prueba y en unos 19 MB en otra, con otra construcción de los datos. Cuenta con unos pocos megabytes a unas pocas decenas de megabytes por año de días del diario que se lean.
+
+**Actualizar desde la 0.2.x.** Un archivo del almacén escrito por la 0.2.x se actualiza en el sitio en la primera escritura y conserva los datos de normas. Hasta esa escritura se lee como vacío. Un servidor 0.2.x que siga en marcha sobre un archivo ya actualizado desactiva su propio almacén hasta que se actualice también, así que tras actualizar reinicia los servidores antiguos que comparten la carpeta.
 
 ### Actualidad de los datos
 
@@ -428,7 +453,7 @@ Si otra persona mantiene una sesión larga sobre el archivo, por ejemplo una abi
 
 La carpeta es `BOE_INSIGHTS_STORE_DIR`; por defecto, una carpeta `boe-insights-mcp-store` en el directorio de datos de usuario, que no es ni la carpeta de la caché ni la de las búsquedas guardadas. No se crea nada en disco hasta la primera escritura. Una carpeta que crea el almacén tiene modo 0700 (igual que las carpetas que falten por encima) y el archivo, modo 0600; los permisos de una carpeta que ya existía no se tocan, porque puede ser tuya o estar compartida. Contiene `store.duckdb` (y un archivo `store.duckdb.wal` mientras hay una escritura en curso) y, una vez usada `store_settings`, `store-choice.json`.
 
-Para mirar dentro, abre el archivo en solo lectura con la línea de comandos de DuckDB: `duckdb -readonly /ruta/a/store.duckdb`. Las tablas son `catalogue` (una fila por norma del listado diario, con su marca de actualización), `analyses` (una fila por norma guardada: la marca con la que se guardó, cuándo se descargó, sus materias y notas), `law_references` (una fila por referencia de modificación de una norma guardada) y `store_meta` (la versión del formato). Cierra la sesión al terminar: mientras haya una abierta, el servidor no puede escribir en el archivo (una sesión de solo lectura bloquea solo las escrituras; una de lectura y escritura bloquea también las lecturas), y el servidor deja de usar el almacén como se ha descrito.
+Para mirar dentro, abre el archivo en solo lectura con la línea de comandos de DuckDB: `duckdb -readonly /ruta/a/store.duckdb`. Las tablas son `catalogue` (una fila por norma del listado diario, con su marca de actualización), `analyses` (una fila por norma guardada: la marca con la que se guardó, cuándo se descargó, sus materias y notas), `law_references` (una fila por referencia de modificación de una norma guardada), `gazette_days` y `gazette_items` (los días pasados del diario y sus elementos; consulta [Días del diario oficial](#días-del-diario-oficial)) y `store_meta` (la versión del formato). Cierra la sesión al terminar: mientras haya una abierta, el servidor no puede escribir en el archivo (una sesión de solo lectura bloquea solo las escrituras; una de lectura y escritura bloquea también las lecturas), y el servidor deja de usar el almacén como se ha descrito.
 
 Para restablecerlo, detén los servidores que usan la carpeta y bórrala. La siguiente escritura la crea de nuevo, y la elección recordada se va con ella.
 

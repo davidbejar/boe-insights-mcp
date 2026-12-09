@@ -15,9 +15,9 @@ The mode is decided once, when the server starts.
 
 | Mode | How you get it | What it exposes |
 | --- | --- | --- |
-| Local (stdio) | The default. No flags. | All analysis tools, the five saved-search tools and `store_settings` (24 tools), for one person. No network port. Saved searches belong to the owner `local`. |
-| Open HTTP | `BOE_INSIGHTS_TRANSPORT=http` (or `--transport http`), no login settings. | The analysis tools (18), to anyone who can reach the port. The five saved-search tools and the saved-search resource are not registered at all, because nobody can own a search, and the gazette briefing prompts leave out their suggestion to save the search. `store_settings` is not registered either. |
-| HTTP with GitHub sign-in | HTTP plus the four login settings. An empty allow-list lets nobody in. | Everything except `store_settings` (23 tools), but only to GitHub accounts on the allow-list. Saved searches are owned by `github:<numeric id>`. |
+| Local (stdio) | The default. No flags. | All analysis tools, the five saved-search tools and `store_settings` (25 tools), for one person. No network port. Saved searches belong to the owner `local`. |
+| Open HTTP | `BOE_INSIGHTS_TRANSPORT=http` (or `--transport http`), no login settings. | The analysis tools (19), to anyone who can reach the port. The five saved-search tools and the saved-search resource are not registered at all, because nobody can own a search, and the gazette briefing prompts leave out their suggestion to save the search. `store_settings` is not registered either. |
+| HTTP with GitHub sign-in | HTTP plus the four login settings. An empty allow-list lets nobody in. | Everything except `store_settings` (24 tools), but only to GitHub accounts on the allow-list. Saved searches are owned by `github:<numeric id>`. |
 
 A complete login configuration is ignored over stdio, and the server logs a warning. The values are still checked, so a partial or invalid login configuration stops a stdio server too.
 
@@ -323,7 +323,7 @@ and no rate-limit signal has ever been seen from it (see `api-notes.md` in the r
 
 At most 20 per owner. A name is unique per owner. The words filter is at most 200 characters. A
 check shows at most `limit` items per search (default 20, maximum 50) and at most 60 items over all
-searches in one call, and it can look back at most 90 days.
+searches in one call, and it can look back at most 90 days, or 366 with the [local store](#the-optional-local-store) on.
 There is no limit on the number of owners other than your allow-list.
 
 ## Data
@@ -367,13 +367,38 @@ one-time code or token was seen in them.
 
 ## The optional local store
 
-The server can keep the data it downloads in a local DuckDB file between sessions: the catalogue as a table, and each law's amendment data. It makes `most_amended_laws` and `explore_amendment_chain` finish in fewer repeated calls, because a stored law needs no BOE request. It never changes a result. It is a cache: deleting the folder loses nothing but time. It sits beside the response cache and the saved-searches file and replaces neither. It needs the optional `duckdb` extra (`pip install "boe-insights-mcp[duckdb]"`); the project README describes it for users, and this section covers what an operator needs to know. It holds public BOE data only, no personal data, whoever uses the server.
+The server can keep the data it downloads in a local DuckDB file between sessions: the catalogue as a table, each law's amendment data and past days of the daily gazette. It makes `most_amended_laws` and `explore_amendment_chain` finish in fewer repeated calls, because a stored law needs no BOE request, and it lets the gazette tools answer for past days without one. It never changes a result. It is a cache: deleting the folder loses nothing but time. It sits beside the response cache and the saved-searches file and replaces neither. It needs the optional `duckdb` extra (`pip install "boe-insights-mcp[duckdb]"`); the project README describes it for users, and this section covers what an operator needs to know. It holds public BOE data only, no personal data, whoever uses the server.
 
 ### Switching it
 
 The order of precedence is: an explicit `BOE_INSIGHTS_STORE` (`on` or `off`), then the choice remembered by the `store_settings` tool, then on when the extra is installed. `BOE_INSIGHTS_STORE=on` without the extra does not stop the server: it runs without the store and logs a warning.
 
-`store_settings` exists only in local (stdio) mode. It reports the state and, given `switch`, switches the store for that process at once and remembers the choice in `store-choice.json` in the store's folder. Switching off deletes nothing. Other server processes already running keep their setting until they restart. An explicit `BOE_INSIGHTS_STORE` wins over the tool: when it disagrees with the requested switch, the tool says so and changes nothing. Over HTTP the tool is not registered and the remembered choice is not read: only `BOE_INSIGHTS_STORE`, or the default, decides. A container image has no store (see [Run in a container](run/container.md#the-volume)).
+`store_settings` exists only in local (stdio) mode. It reports the state (with what the store holds, gazette days included), deletes stored gazette days when asked (see [Gazette days](#gazette-days)) and, given `switch`, switches the store for that process at once and remembers the choice in `store-choice.json` in the store's folder. Switching off deletes nothing. Other server processes already running keep their setting until they restart. An explicit `BOE_INSIGHTS_STORE` wins over the tool: when it disagrees with the requested switch, the tool says so and changes nothing. Over HTTP the tool is not registered and the remembered choice is not read: only `BOE_INSIGHTS_STORE`, or the default, decides. A container image has no store (see [Run in a container](run/container.md#the-volume)).
+
+### Gazette days
+
+Besides the catalogue and the amendment data, the store keeps past days of the daily gazette for good: one row per item and a table of days. `get_daily_summary`, `scan_gazette` and `check_saved_searches` look for a day in the response cache, then in the store, then at the BOE, and keep the past days they obtain. At most 31 days wait to be written at a time, so one very long scan over days already in the response cache may store only some of them; the rest are stored the next time they are read, and no result changes. The store is filled only as the tools read days; there is no backfill.
+
+**When a day is final.** A past day with an issue is kept once it has been read as a past day, in a copy made after the day ended in Madrid (a cache in front of the BOE can answer just after midnight with a copy made before it; that day is simply read again later). A day without an issue is kept only when it is more than 7 days old, because the BOE can publish late and a recent "no issue" is read again. Today's issue is never kept.
+
+**Longer ranges.** With the store on, `scan_gazette` accepts up to 366 days and the `since` of `check_saved_searches` reaches 366 days back (31 and 90 with the store off, where a longer range is refused with a message that names the store; over HTTP the message does not name the tool, which is not registered there). The default look-back of a check stays 31 days. Each call asks the BOE for at most 31 days, answers `complete: false` when more is left, and continues when repeated: the days already read no longer cost a request. So a year over an empty store takes several calls, within the shared budget described in [The shared BOE budget](#the-shared-boe-budget).
+
+**Forced re-read.** A day at the BOE does not normally change, so a stored copy is trusted. When someone doubts one, `get_daily_summary` with `refresh=true` and the tool `recheck_gazette_day` do the same: one BOE request that skips the store and the response cache, in every mode, store on or off, local or HTTP. If the request fails, or the BOE answers "no issue" for a day the store holds as issued, the held copy is kept and returned with a note. Each use is one request to the shared BOE budget, so it is not something to run over a whole range.
+
+**Report and deletion.** `store_settings` reports the stored days, their items, the earliest and latest day, the oldest date on which a tool last read a stored day, and the size of the file. It can delete the gazette days that no tool has read since a date (Madrid time). Preview first, then confirm. Laws are never deleted by it, and neither is the file.
+
+```
+store_settings(delete_gazette_read_before="2026-06-01")
+  -> preview: the days and items that would go; nothing is deleted
+store_settings(delete_gazette_read_before="2026-06-01", confirm=true)
+  -> deleted: those days and items; the catalogue and the amendment data are untouched
+```
+
+Deleting does not reliably shrink the file, so do not expect space back. To get it back, delete the file (see [The file](#the-file)). Over HTTP `store_settings` is not registered, so there is no delete action: the operator deletes the file, or the folder, with the servers stopped.
+
+**Size.** The store has no size limit and nothing deletes days by itself. As an estimate, from synthetic data and not from real use: 366 days of about 232 items each took the file to about 6.4 MB in one test and about 19 MB in another, with a different build of the data. Expect a few megabytes to a few tens of megabytes per year of gazette days that are read.
+
+**Upgrading from 0.2.x.** A store file written by 0.2.x is upgraded in place at the first write and keeps its law data. Until that write, it reads as empty. A 0.2.x server that is still running against an upgraded file switches its own store off until it is upgraded too, so after upgrading restart the older servers that share the folder.
 
 ### How fresh it is
 
@@ -391,7 +416,7 @@ A long session of someone else on the file, such as one left open in the DuckDB 
 
 The folder is `BOE_INSIGHTS_STORE_DIR`, by default a folder `boe-insights-mcp-store` in the user data directory, which is neither the cache folder nor the saved-searches folder. Nothing is created on disk until the first write. A folder the store creates gets mode 0700 (and so do the missing folders above it) and the file mode 0600; the permissions of a folder that already exists are left alone, because it may be yours or shared. It holds `store.duckdb` (and a `store.duckdb.wal` file while a write is in progress) and, once `store_settings` has been used, `store-choice.json`.
 
-To look inside, open the file read-only with the DuckDB command line: `duckdb -readonly /path/to/store.duckdb`. The tables are `catalogue` (one row per law of the daily listing, with its update stamp), `analyses` (one row per stored law: the stamp it was stored under, when it was fetched, its subjects and notes), `law_references` (one row per amendment reference of a stored law) and `store_meta` (the layout version). Close the session when you are done: while one is open, the server cannot write to the file (a read-only session blocks writes only; a read-write one blocks reads as well), and the server skips the store as described above.
+To look inside, open the file read-only with the DuckDB command line: `duckdb -readonly /path/to/store.duckdb`. The tables are `catalogue` (one row per law of the daily listing, with its update stamp), `analyses` (one row per stored law: the stamp it was stored under, when it was fetched, its subjects and notes), `law_references` (one row per amendment reference of a stored law), `gazette_days` and `gazette_items` (past gazette days and their items; see [Gazette days](#gazette-days)) and `store_meta` (the layout version). Close the session when you are done: while one is open, the server cannot write to the file (a read-only session blocks writes only; a read-write one blocks reads as well), and the server skips the store as described above.
 
 To reset it, stop the servers that use the folder and delete the folder. The next write creates it afresh, and the remembered choice goes with it.
 

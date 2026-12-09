@@ -8,10 +8,11 @@ Two wire formats share one request path: the JSON endpoints and the XML-only blo
 (api-notes 6).
 
 Public names: ``BoeClient`` (the endpoint methods), the ``*_TTL`` cache lifetimes,
-``ClientStats`` and ``FetchedAnalysis``. Layering: ``legislation`` calls this module; this module
-composes ``cache`` (raw bodies), ``ratelimit`` (spacing and concurrency) and ``httpx``, and parses
-into the ``models`` types. Response quirks that explain the code here are written up in
-``docs/api-notes.md`` (cited below as "api-notes").
+``ClientStats``, ``FetchedAnalysis``, ``FetchedSummary`` and ``SummaryReread``. Layering:
+``legislation`` calls this module; this module composes ``cache`` (raw bodies), ``ratelimit``
+(spacing and concurrency) and ``httpx``, parses into the ``models`` types, and takes the Madrid
+day boundary from ``clock``. Response quirks that explain the code here
+are written up in ``docs/api-notes.md`` (cited below as "api-notes").
 """
 
 from __future__ import annotations
@@ -23,8 +24,9 @@ import random
 import re
 import time
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass
-from datetime import date, datetime
+from dataclasses import dataclass, replace
+from datetime import UTC, date, datetime, timedelta
+from email.utils import parsedate_to_datetime
 from types import TracebackType
 from typing import Literal, Self, TypeVar, get_args
 from urllib.parse import quote
@@ -34,6 +36,7 @@ from pydantic import TypeAdapter
 
 from boe_insights_mcp import __version__
 from boe_insights_mcp.cache import Cache, make_key
+from boe_insights_mcp.clock import madrid_day_start
 from boe_insights_mcp.errors import (
     BoeError,
     BoeNotFoundError,
@@ -79,6 +82,8 @@ __all__ = [
     "BoeClient",
     "ClientStats",
     "FetchedAnalysis",
+    "FetchedSummary",
+    "SummaryReread",
     "absence_is_settled",
 ]
 
@@ -110,8 +115,10 @@ INITIAL_NOTE_TTL = 6 * 3600.0
 # from. Like the other per-law data it can change when the law is amended, so it gets the same
 # six hours; there is no per-block revision date to key it on.
 FULL_TEXT_TTL = 6 * 3600.0
-# A daily summary of a past day never changes again, so it is kept for a month; today's summary
-# can still gain an issue or be corrected, so it only lives an hour. A remembered "no issue" is
+# A daily summary of a past day never changes again, so it is kept for a month once the copy is
+# known to be final (made after the day ended in Madrid, see ``_made_after``); today's summary, and
+# a copy of a past day that may have been made while it was today, can still gain an issue or be
+# corrected, so it only lives an hour. A remembered "no issue" is
 # kept for a month only when the day is well in the past: a 404 for a recent day may be a
 # transient failure of a real issue (api-notes 8 cannot tell a Sunday from an error), and must not
 # hide it for a month.
@@ -178,6 +185,8 @@ _JITTER_FRACTION = 0.25
 # the catalogue crawl well inside it.
 _MAX_LIMIT = 5000
 _RETRY_AFTER_SECONDS = re.compile(r"[0-9]+")
+# A whole number of seconds in ASCII digits, as the ``Age`` header must be.
+_DIGITS = re.compile(r"[0-9]+")
 # Only the shape ``<status>...<text>MESSAGE</text>`` is read from error bodies (api-notes 2, 9).
 _ERROR_TEXT = re.compile(r"<status>.*?<text>([^<]*)</text>", re.DOTALL)
 _SERVER_ERROR_CODE = re.compile(r"Code:\s*([0-9]+)")
@@ -187,6 +196,8 @@ _QUERY_ERROR_CODES = frozenset({"101", "109"})
 _TABLE = TypeAdapter(dict[str, StrippedText])
 
 _T = TypeVar("_T")
+# Where a fetched body is cached: its key, its lifetime, and whether it is a final summary.
+_Placement = tuple[str, float, bool]
 
 
 @dataclass(frozen=True)
@@ -216,26 +227,106 @@ class FetchedAnalysis:
 
         An ``Age`` that is not a whole number of seconds counts as held: nothing proves it fresh.
         """
-        if self.age is None:
-            return False
-        text = self.age.strip()
-        return not (text.isdigit() and int(text) == 0)
+        return _age_seconds(self.age) != 0
+
+
+@dataclass(frozen=True)
+class FetchedSummary:
+    """A day's summary and whether it is final (see ``BoeClient.fetch_daily_summary``)."""
+
+    summary: DailySummary | None
+    """The day's summary, or ``None`` when the BOE printed no issue (a 404)."""
+    final: bool
+    """Whether a summary is the day's final copy: a past day's, made after the day ended in
+    Madrid. Only such a copy may be kept for good. Says nothing about a ``None``."""
+
+
+@dataclass(frozen=True)
+class SummaryReread:
+    """What a forced re-read of a day found (see ``BoeClient.reread_daily_summary``)."""
+
+    summary: DailySummary | None
+    """What the BOE answered now: the day's summary, or ``None`` for a 404."""
+    held: DailySummary | None = None
+    """After a 404 only: the issue the cache held for the day, which was left in place."""
+    final: bool = True
+    """Whether ``summary`` is the day's final copy, as in ``FetchedSummary.final``; one that is
+    not was cached as provisional only and must not replace a copy kept for good."""
 
 
 @dataclass(frozen=True)
 class _Download:
-    """A body as the BOE sent it, with the response's ``Age`` header (``None`` when absent)."""
+    """A body as the BOE sent it, with the response's ``Age`` and ``Date`` headers.
+
+    ``final`` is set only for a daily summary: whether the fetch placed it as the day's final copy
+    (see ``BoeClient._summary_place``). Each header is ``None`` when absent.
+    """
 
     body: bytes
     age: str | None
+    date: str | None = None
+    final: bool = False
 
 
 @dataclass(frozen=True)
 class _Origin:
-    """Which fetch produced a body: its number and its response's ``Age`` header."""
+    """Which fetch produced a body: its number, its ``Age`` header and its summary finality."""
 
     number: int
     age: str | None
+    final: bool = False
+
+
+def _age_seconds(age: str | None) -> int | None:
+    """The ``Age`` header in seconds: 0 when absent, ``None`` when not a whole number of seconds."""
+    if age is None:
+        return 0
+    text = age.strip()
+    # ASCII digits only: ``str.isdigit`` also accepts "²", which ``int`` refuses, and httpx
+    # decodes a header that is not UTF-8 as latin-1, so such a character can arrive.
+    return int(text) if _DIGITS.fullmatch(text) else None
+
+
+def _received_at(date_header: str | None, today: date) -> datetime:
+    """When the response was sent, by its ``Date``; the start of ``today`` when that is unreadable.
+
+    ``today`` is the caller's Madrid date, read before the request was sent, so its start in
+    Madrid is a moment the response cannot predate: a lower bound that needs no clock.
+    """
+    if date_header is not None:
+        try:
+            sent = parsedate_to_datetime(date_header)
+        except (TypeError, ValueError, IndexError, OverflowError):
+            pass
+        else:
+            # ``-0000`` gives a naive time; RFC 5322 defines it as UTC with no local zone known.
+            return sent if sent.tzinfo is not None else sent.replace(tzinfo=UTC)
+    return madrid_day_start(today)
+
+
+def _made_after(day: date, today: date, download: _Download) -> bool:
+    """Whether the copy in ``download`` was provably made after ``day`` ended in Madrid.
+
+    The copy was made at its ``Date`` minus its ``Age`` (an absent ``Age`` is 0); an ``Age`` that
+    is not a whole number of seconds proves nothing, so such a copy is never final.
+    """
+    # Why this test (api-notes, "Daily summaries"): a cache in front of the BOE answers with a
+    # copy it made earlier (``Age`` up to 107 s seen), so yesterday's summary asked for just after
+    # midnight can be a copy made while that day was still today, before the BOE had finished it.
+    # Why ``Date`` minus ``Age``: the front cache seen keeps the origin's ``Date`` (``Date`` plus
+    # ``Age`` fell inside the probe's window, api-notes probe of 2026-12-05, headers), so ``Date``
+    # alone is already when the copy was made and subtracting ``Age`` again errs early by at most
+    # ``Age``. That is deliberate: it costs one more read of a copy made in the first minutes
+    # after midnight, and stays right for a cache that would rewrite ``Date`` to the serving time.
+    # Why no clock: the client never reads it (see ``get_daily_summary``); ``Date`` is the
+    # server's, and ``_received_at`` falls back on ``today``.
+    seconds = _age_seconds(download.age)
+    if seconds is None or day >= today:
+        return False
+    # Compared in seconds rather than by subtracting a ``timedelta`` of ``Age``: an absurd ``Age``
+    # would overflow one, and must simply fail the test.
+    after_end = _received_at(download.date, today) - madrid_day_start(day + timedelta(days=1))
+    return after_end.total_seconds() >= seconds
 
 
 @dataclass
@@ -611,11 +702,16 @@ class BoeClient:
         ``ValueError`` before any request when ``day`` is before ``FIRST_SUMMARY_DAY`` or after
         ``today``; other errors are the usual ``BoeError`` subclasses.
         """
-        if day < FIRST_SUMMARY_DAY or day > today:
-            raise ValueError(
-                f"date must be between {FIRST_SUMMARY_DAY.isoformat()} and "
-                f"{today.isoformat()}, got {day.isoformat()}"
-            )
+        return (await self.fetch_daily_summary(day, today=today)).summary
+
+    async def fetch_daily_summary(self, day: date, *, today: date) -> FetchedSummary:
+        """:meth:`get_daily_summary`, saying whether the summary is the day's final copy.
+
+        A summary served from the cache for a past day is final (only a final copy is cached
+        under that key); a fetched one is final when it was made after the day ended in Madrid.
+        Today's never is. Raises as :meth:`get_daily_summary`.
+        """
+        self._check_summary_day(day, today)
         # Why ``today`` is a parameter: the client never reads the clock (the use cases own it,
         # which is how tests fix time), and the cache lifetime below depends on the answer.
         path = f"boe/sumario/{day:%Y%m%d}"
@@ -623,37 +719,113 @@ class BoeClient:
         cached = await self._cache.get(key)
         if cached == _NO_SUMMARY:
             self._cache_hits += 1
-            return None
+            return FetchedSummary(None, final=False)
         # Why the two lifetimes: a day before today is final, so both the summary and the
         # remembered 404 can live a month. Today's issue is still being completed and may appear
         # after our first look, so its summary lives an hour and its 404 is not remembered at all.
         # Why a provisional key for today: a copy read at 23:30 would otherwise still be cached at
         # 00:15, when the day is past, and be taken as the final one, losing whatever the BOE
-        # added in between (api-notes, summaries). A past day never sees a provisional entry.
-        final = day < today
+        # added in between (api-notes, summaries). A past day is never served a provisional entry,
+        # and a copy of a past day that the front cache made before midnight is put under the
+        # provisional key for the same reason (``_summary_place``).
         try:
-            return await self._resolve(
+            summary, origin = await self._resolve_numbered(
                 cached,
                 key,
                 f"{self._base_url}{path}",
                 None,
-                SUMMARY_PAST_TTL if final else SUMMARY_TODAY_TTL,
+                SUMMARY_PAST_TTL if day < today else SUMMARY_TODAY_TTL,
                 lambda body: parse_summary(body, day),
                 _XML,
+                place=self._summary_place(day, today),
             )
         except BoeNotFoundError:
-            # Sunday, holiday and future date all answer 404 and cannot be told apart (api-notes,
-            # fourth probe). Only a past day's absence is remembered, for a day when the day is
-            # recent and for a month once it is settled.
-            if final:
-                await self._cache.set(
-                    key,
-                    _NO_SUMMARY,
-                    SUMMARY_PAST_TTL
-                    if absence_is_settled(day, today)
-                    else SUMMARY_RECENT_ABSENCE_TTL,
-                )
-            return None
+            await self._remember_absence(key, day, today)
+            return FetchedSummary(None, final=False)
+        if origin is None:
+            return FetchedSummary(summary, final=day < today)
+        return FetchedSummary(summary, final=origin.final)
+
+    async def reread_daily_summary(self, day: date, *, today: date) -> SummaryReread:
+        """Ask the BOE for ``day``'s summary again, whatever the cache holds: one fetch.
+
+        A summary that comes back replaces the cache entry, under the same key and lifetime as
+        :meth:`get_daily_summary` would use (today's provisional hour included); a past day's copy
+        that is not final is only put under the provisional key and comes back with ``final``
+        false, leaving the final entry as it was. A 404 writes
+        nothing: the issue the cache held, if any, stays and is handed back as ``held``, and
+        whether to remember the absence is the caller's decision (:meth:`remember_no_summary`).
+        Raises ``ValueError`` before any request for a day out of range, and the usual
+        ``BoeError`` subclasses otherwise, leaving the cache as it was.
+        """
+        # Why the caller decides about the absence: it may hold the day as issued somewhere the
+        # client cannot see (the optional store). Remembering "no issue" here would then put a
+        # marker in front of that issue, and a 404 cannot be told from a temporary failure
+        # (api-notes, fourth probe), so nothing read as issued is ever overwritten by one.
+        self._check_summary_day(day, today)
+        key = self._summary_key(day, today)
+
+        def build(body: bytes) -> DailySummary:
+            """``day``'s summary from a body (raises ``ValueError`` when it is not one)."""
+            return parse_summary(body, day)
+
+        try:
+            # Shared with a fetch of the same key already in flight: that one is a request to
+            # the BOE made now too, so joining it spends no second request on the same answer.
+            # ``_fetch`` caches the body only after it parsed, so a failure leaves the entry.
+            body, origin = await self._fetch_shared(
+                key,
+                f"{self._base_url}boe/sumario/{day:%Y%m%d}",
+                None,
+                SUMMARY_PAST_TTL if day < today else SUMMARY_TODAY_TTL,
+                build,
+                _XML,
+                place=self._summary_place(day, today),
+            )
+        except BoeNotFoundError:
+            cached = await self._cache.get(key)
+            held: DailySummary | None = None
+            if cached is not None and cached != _NO_SUMMARY:
+                try:
+                    held = _parse(cached, build)
+                except BoeResponseError:
+                    held = None  # an unreadable entry holds nothing worth keeping
+            return SummaryReread(None, held=held)
+        return SummaryReread(_parse(body, build), final=origin.final)
+
+    async def remember_no_summary(self, day: date, *, today: date) -> None:
+        """Remember that the BOE answered 404 for ``day``, as :meth:`get_daily_summary` does.
+
+        Today's absence is never remembered; a past day's is, for a day while the day is
+        recent and for ``SUMMARY_PAST_TTL`` once it is settled. Sends no request.
+        """
+        self._check_summary_day(day, today)
+        await self._remember_absence(self._summary_key(day, today), day, today)
+
+    async def _remember_absence(self, key: str, day: date, today: date) -> None:
+        """Cache the "no issue" marker under ``key`` when ``day`` is past (see the TTLs)."""
+        # Sunday, holiday and future date all answer 404 and cannot be told apart (api-notes,
+        # fourth probe). Only a past day's absence is remembered, for a day when the day is
+        # recent and for a month once it is settled.
+        # Why a 404 gets no ``_made_after`` test: a recent day's 404 already lives one day only,
+        # as if it could be wrong, and the store keeps an absence only once the day is more than
+        # a week old, long after that entry expired; so a 404 the front cache made before
+        # midnight is read again within a day and never kept for good.
+        if day < today:
+            await self._cache.set(
+                key,
+                _NO_SUMMARY,
+                SUMMARY_PAST_TTL if absence_is_settled(day, today) else SUMMARY_RECENT_ABSENCE_TTL,
+            )
+
+    @staticmethod
+    def _check_summary_day(day: date, today: date) -> None:
+        """Raise ``ValueError`` for a day before ``FIRST_SUMMARY_DAY`` or after ``today``."""
+        if day < FIRST_SUMMARY_DAY or day > today:
+            raise ValueError(
+                f"date must be between {FIRST_SUMMARY_DAY.isoformat()} and "
+                f"{today.isoformat()}, got {day.isoformat()}"
+            )
 
     async def has_cached_summary(self, day: date, *, today: date) -> bool:
         """Whether ``get_daily_summary(day, today=today)`` would be served from the cache.
@@ -671,6 +843,24 @@ class BoeClient:
             return self._cache_key(path, None, _XML, None)
         # Key-only pseudo parameter, like ``revision``: the request itself is unchanged.
         return make_key(f"{self._base_url}{path}", {"provisional": "today"}, _XML)
+
+    def _summary_place(self, day: date, today: date) -> Callable[[_Download], _Placement]:
+        """Where a fetched summary of ``day`` is cached: final key and a month, or provisional.
+
+        The placement also marks the download ``final`` or not, so that the cache entry and what
+        the caller is told can never disagree.
+        """
+
+        def place(download: _Download) -> _Placement:
+            """The final key for a copy made after ``day`` ended, else the provisional hour."""
+            if _made_after(day, today, download):
+                return self._summary_key(day, today), SUMMARY_PAST_TTL, True
+            # A copy that may predate the day's end is one read while the day was today: it goes
+            # where such a copy goes (the key ``day`` has while it is today), for the same hour,
+            # and is never served for the day once it is past.
+            return self._summary_key(day, day), SUMMARY_TODAY_TTL, False
+
+        return place
 
     async def get_initial_note(self, law_id: str) -> Block | None:
         """Return the law's initial note (block ``no``), or ``None`` when it has none.
@@ -805,8 +995,13 @@ class BoeClient:
         ttl: float,
         build: Callable[[bytes], _T],
         accept: str,
+        *,
+        place: Callable[[_Download], _Placement] | None = None,
     ) -> tuple[_T, _Origin | None]:
-        """:meth:`_resolve`, and the fetch behind the body (``None``: the cache served it)."""
+        """:meth:`_resolve`, and the fetch behind the body (``None``: the cache served it).
+
+        ``place`` is passed on to :meth:`_fetch`.
+        """
         if cached is not None:
             try:
                 result = _parse(cached, build)
@@ -819,7 +1014,7 @@ class BoeClient:
             else:
                 self._cache_hits += 1
                 return result, None
-        body, origin = await self._fetch_shared(key, url, params, ttl, build, accept)
+        body, origin = await self._fetch_shared(key, url, params, ttl, build, accept, place=place)
         return _parse(body, build), origin
 
     async def _fetch_shared(
@@ -830,11 +1025,14 @@ class BoeClient:
         ttl: float,
         build: Callable[[bytes], _T],
         accept: str,
+        *,
+        place: Callable[[_Download], _Placement] | None = None,
     ) -> tuple[bytes, _Origin]:
         """Fetch and cache a body once for all concurrent callers of ``key`` (single flight).
 
-        Returns the body and its origin: the fetch's number (see :attr:`fetches_started`) and the
-        response's ``Age`` header.
+        Returns the body and its origin: the fetch's number (see :attr:`fetches_started`), the
+        response's ``Age`` header and, for a summary, whether ``place`` judged it final. ``key``
+        names the flight; ``place`` (see :meth:`_fetch`) may cache the body under another key.
 
         The fetch runs in its own task, so cancelling one caller leaves the others unharmed; it
         is cancelled only when no caller is left waiting. The entry is removed when it ends.
@@ -849,7 +1047,9 @@ class BoeClient:
         # still get the result.
         flight = self._flights.get(key)
         if flight is None:
-            task = asyncio.create_task(self._fetch(key, url, params, ttl, build, accept))
+            task = asyncio.create_task(
+                self._fetch(key, url, params, ttl, build, accept, place=place)
+            )
             self._fetches_started += 1
             flight = _Flight(task, number=self._fetches_started)
             self._flights[key] = flight
@@ -858,7 +1058,7 @@ class BoeClient:
         flight.waiters += 1
         try:
             download = await asyncio.shield(flight.task)
-            return download.body, _Origin(flight.number, download.age)
+            return download.body, _Origin(flight.number, download.age, final=download.final)
         finally:
             flight.waiters -= 1
             if flight.waiters == 0 and not flight.task.done():
@@ -891,10 +1091,21 @@ class BoeClient:
         ttl: float,
         build: Callable[[bytes], _T],
         accept: str,
+        *,
+        place: Callable[[_Download], _Placement] | None = None,
     ) -> _Download:
-        """Download the body, check that it parses, cache it and return it with its ``Age``."""
+        """Download the body, check that it parses, cache it and return it with its ``Age``.
+
+        Without ``place`` the body is cached under ``key`` for ``ttl``; with it, under the key and
+        for the lifetime ``place`` picks from the response, which also says whether it is final.
+        """
         download = await self._request(url, params, accept)
         _parse(download.body, build)  # validate before caching
+        # Why the placement is decided here and not by the caller: this runs in the flight's own
+        # task, so the body lands under the right key even when every caller was cancelled.
+        if place is not None:
+            key, ttl, final = place(download)
+            download = replace(download, final=final)
         # Only the body is cached, as before: the ``Age`` matters to the caller of this fetch
         # (the optional store, api-notes 9), and a body served from our cache has none to give.
         await self._cache.set(key, download.body, ttl)
@@ -933,7 +1144,9 @@ class BoeClient:
                     )
                 else:
                     if response.status_code == 200:
-                        return _Download(body, response.headers.get("Age"))
+                        return _Download(
+                            body, response.headers.get("Age"), response.headers.get("Date")
+                        )
                     failure = _error_for(response, body)
                     delay = _retry_after(response)
             if not failure.retryable or attempt == self._max_retries:

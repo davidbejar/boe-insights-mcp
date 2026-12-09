@@ -88,10 +88,27 @@ async def test_a_local_server_lists_the_tool_and_names_it_in_the_instructions(
     annotations = tools[TOOL].annotations
     assert annotations is not None
     assert annotations.read_only_hint is False
-    assert annotations.destructive_hint is False
+    # It can delete stored gazette days (after a preview, with ``confirm``).
+    assert annotations.destructive_hint is True
     assert annotations.idempotent_hint is True
     assert annotations.open_world_hint is False
-    assert tools[TOOL].title == "Show or switch the local store"
+    assert tools[TOOL].title == "Show, switch or trim the local store"
+
+
+async def test_the_tool_takes_a_cut_off_date_and_a_confirm_flag(store_dir: Path) -> None:
+    async with Client(create_server(settings=local_settings(store_dir))) as client:
+        tool = {tool.name: tool for tool in await client.list_tools()}[TOOL]
+
+    properties = tool.input_schema["properties"]
+    assert set(properties) == {"switch", "delete_gazette_read_before", "confirm"}
+    cut_off = properties["delete_gazette_read_before"]
+    assert {"type": "string", "format": "date"} in cut_off["anyOf"]
+    assert properties["confirm"]["type"] == "boolean"
+    assert properties["confirm"]["default"] is False
+    assert tool.input_schema.get("required", []) == []
+    description = " ".join((tool.description or "").split())
+    assert "only when the user asks" in description
+    assert "confirm" in description
 
 
 async def test_the_instruction_sentence_is_the_only_difference_between_the_modes(
@@ -194,6 +211,14 @@ async def test_a_local_server_served_over_http_anyway_refuses_and_touches_nothin
             await client.call_tool(TOOL, {"switch": "off"})
         with pytest.raises(ToolError, match="unavailable"):
             await client.call_tool(TOOL, {})
+        # The deletion too, and before its arguments are even checked.
+        for arguments in (
+            {"delete_gazette_read_before": "2099-01-01", "confirm": True},
+            {"delete_gazette_read_before": "2099-01-01"},
+            {"confirm": True},
+        ):
+            with pytest.raises(ToolError, match="unavailable"):
+                await client.call_tool(TOOL, arguments)
 
     # Not listed over HTTP either (a listing filter), and refused in the tool body all the same.
     assert TOOL not in names
@@ -682,4 +707,109 @@ async def test_switching_takes_effect_for_later_calls_and_persists_across_proces
         "timed_out": 0,
         "failed": 0,
     }
+    store_module._LANE.reset()  # pyright: ignore[reportPrivateUsage]
+
+
+# --- the gazette days: report and deletion --------------------------------------------------------
+
+
+async def test_bad_combinations_are_refused_as_invalid_arguments(store_dir: Path) -> None:
+    async with Client(create_server(settings=local_settings(store_dir))) as client:
+        with pytest.raises(ToolError, match="invalid_argument") as no_date:
+            await client.call_tool(TOOL, {"confirm": True})
+        with pytest.raises(ToolError, match="invalid_argument") as with_switch:
+            await client.call_tool(
+                TOOL, {"switch": "off", "delete_gazette_read_before": "2026-01-01"}
+            )
+
+    assert "confirm needs delete_gazette_read_before" in str(no_date.value)
+    assert "separate calls" in str(with_switch.value)
+    assert not store_dir.exists()  # refused before anything was read, written or remembered
+
+
+async def test_previewing_then_confirming_deletes_only_gazette_days_over_a_real_file(
+    store_dir: Path,
+) -> None:
+    pytest.importorskip("duckdb")
+    from datetime import UTC, date, datetime
+
+    from boe_insights_mcp import store as store_module
+    from boe_insights_mcp.models import DailySummary, GazetteIssue
+    from boe_insights_mcp.store import DuckDBStore
+    from tests.test_store import small_analysis
+
+    store_module._LANE.reset()  # pyright: ignore[reportPrivateUsage]
+    old, recent = date(2024, 5, 6), date(2024, 5, 7)
+    seeded = DuckDBStore(store_dir)
+    issue = DailySummary(
+        day=old, issues=(GazetteIssue(number="1", identifier="BOE-S-2024-1"),), items=()
+    )
+    assert await seeded.write_gazette_day(
+        old, issue, fetched_at=datetime(2025, 1, 10, 9, 0, tzinfo=UTC)
+    )
+    assert await seeded.write_gazette_day(recent, None, fetched_at=datetime.now(UTC))
+    assert await seeded.write_analysis(
+        "BOE-A-2015-10566",
+        datetime(2026, 11, 30, 10, 41, 19, tzinfo=UTC),
+        small_analysis(),
+        fetched_at=datetime(2025, 1, 10, tzinfo=UTC),
+    )
+    cut = {"delete_gazette_read_before": "2026-01-01"}
+
+    async with Client(create_server(settings=local_settings(store_dir))) as client:
+        report = await structured(client, TOOL)
+        preview = await structured(client, TOOL, **cut)
+        deleted = await structured(client, TOOL, **cut, confirm=True)
+        again = await structured(client, TOOL, **cut)
+
+    assert report["gazette"] == {
+        "days": 2,
+        "items": 0,
+        "first_day": "2024-05-06",
+        "last_day": "2024-05-07",
+        "oldest_read_on": "2025-01-10",
+    }
+    assert report["file_bytes"] > 0
+    expected = {
+        "read_before": "2026-01-01",
+        "days": 1,
+        "items": 0,
+        "first_day": "2024-05-06",
+        "last_day": "2024-05-06",
+    }
+    assert preview["gazette_deletion"] == {**expected, "deleted": False}
+    assert preview["gazette"]["days"] == 2
+    assert deleted["gazette_deletion"] == {**expected, "deleted": True}
+    assert deleted["gazette"]["days"] == 1
+    assert deleted["gazette"]["first_day"] == "2024-05-07"
+    assert deleted["laws_with_amendment_data"] == report["laws_with_amendment_data"] == 1
+    assert deleted["file_bytes"] == (store_dir / "store.duckdb").stat().st_size
+    assert again["gazette_deletion"]["days"] == 0
+    store_module._LANE.reset()  # pyright: ignore[reportPrivateUsage]
+
+
+async def test_a_file_of_an_earlier_version_is_reported_as_such_and_left_alone(
+    store_dir: Path,
+) -> None:
+    pytest.importorskip("duckdb")
+    from boe_insights_mcp import store as store_module
+    from tests.test_store import file_digest
+    from tests.test_store_gazette import write_v1_file
+
+    store_module._LANE.reset()  # pyright: ignore[reportPrivateUsage]
+    path = write_v1_file(store_dir.parent)
+    assert path == store_dir / "store.duckdb"
+    digest = file_digest(path)
+
+    async with Client(create_server(settings=local_settings(store_dir))) as client:
+        result = await structured(client, TOOL)
+        preview = await structured(client, TOOL, delete_gazette_read_before="2026-01-01")
+
+    assert result["active"] is True
+    assert result["laws_with_amendment_data"] is None
+    assert result["catalogue_rows"] is None
+    assert result["gazette"] is None
+    assert "earlier version" in result["note"]
+    assert preview["gazette_deletion"]["days"] == 0  # a version 1 file holds no gazette days
+    assert file_digest(path) == digest
     store_module._LANE.reset()  # pyright: ignore[reportPrivateUsage]

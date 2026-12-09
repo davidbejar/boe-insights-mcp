@@ -50,7 +50,7 @@ TREND_TOOL_NAMES = {
     "most_amended_laws",
 }
 STRUCTURE_TOOL_NAMES = {"get_law_structure"}
-GAZETTE_TOOL_NAMES = {"get_daily_summary", "scan_gazette"}
+GAZETTE_TOOL_NAMES = {"get_daily_summary", "scan_gazette", "recheck_gazette_day"}
 VERIFY_TOOL_NAMES = {"verify_citation", "explore_amendment_chain"}
 SAVED_SEARCH_TOOL_NAMES = {
     "save_search",
@@ -432,7 +432,8 @@ async def test_provenance_fields_are_described_in_the_output_schema(tools: dict[
     assert schema is not None
     fields = schema["properties"]["provenance"]["properties"]
 
-    assert "cache" in fields["generated_at"]["description"]
+    assert "cache or the local store" in fields["generated_at"]["description"]
+    assert "7 days" not in fields["generated_at"]["description"]
     assert "own last-update" in fields["data_updated_at"]["description"]
 
 

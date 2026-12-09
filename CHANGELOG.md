@@ -6,6 +6,36 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- With the optional local store on, past days of the daily gazette are kept in it for good (one
+  row per item, plus a table of days). `get_daily_summary`, `scan_gazette` and
+  `check_saved_searches` read a day from the response cache, then the store, then the BOE, and keep
+  the past days they obtain; nothing is downloaded in advance. A day with an issue is kept once
+  read as a past day, in a copy made after the day ended in Madrid (a copy a cache in front of the
+  BOE made before midnight is read again later); a day without an issue only when it is more than
+  7 days old; today is never kept.
+- With the store on, `scan_gazette` accepts up to 366 days (31 with it off) and the `since` of
+  `check_saved_searches` reaches 366 days back (90 with it off; the default look-back stays 31).
+  Each call asks the BOE for at most 31 days, answers `complete: false` and continues when
+  repeated. With the store off, a longer range is refused with a message that names the store.
+- A forced re-read of one gazette day, in two equivalent forms and in every mode: the `refresh`
+  parameter of `get_daily_summary` and the new tool `recheck_gazette_day`. It makes one BOE request
+  and skips the store and the response cache. If it fails, or the BOE answers 404 for a day held as
+  issued, the held copy is kept and returned with a note.
+- `store_settings` now reports the stored gazette days, their items, the earliest and latest day,
+  the oldest date a tool last read a stored day, and the size of the file. It can delete gazette
+  days that no tool has read since a date (`delete_gazette_read_before`: a preview, then
+  `confirm` true to delete). Laws are never deleted by it. Deleting does not reliably shrink the
+  file. The tool is now marked as destructive.
+- A local server now has 25 tools; with GitHub sign-in a server has 24 and an open one 19.
+
+### Changed
+
+- A store file written by 0.2.x is upgraded in place at the first write and keeps its law data. A
+  0.2.x server still running against an upgraded file switches its own store off until it is
+  upgraded too.
+
 ## [0.2.1] - 2026-12-04
 
 ### Fixed

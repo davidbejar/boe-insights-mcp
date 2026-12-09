@@ -7,9 +7,11 @@ no BOE are ever reached.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 import subprocess
 import sys
+import tempfile
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -20,7 +22,8 @@ from fastmcp import Client
 from mcp_types import TextContent
 
 from boe_insights_mcp.server import create_server
-from boe_insights_mcp.store import NullStore
+from boe_insights_mcp.settings import Settings
+from boe_insights_mcp.store import DuckDBStore, NullStore
 from evals.graders import grade
 from evals.prompt import FRAME, build_system_text
 from evals.replay import build_replay_client
@@ -28,12 +31,15 @@ from evals.runner import (
     CostMeter,
     RunSettings,
     Session,
+    StoreUnavailable,
     open_replay_session,
     run_question,
     run_suite,
 )
 from evals.transcript import Usage
 from tests.evals.support import (
+    GAZETTE_FIRST,
+    GAZETTE_LAST,
     LEY_40,
     READ_ARTICLE,
     Loader,
@@ -45,6 +51,7 @@ from tests.evals.support import (
     text_block,
     tool_turn,
     use_block,
+    write_gazette_cassette,
 )
 
 MODEL = "claude-haiku-5-5"
@@ -186,7 +193,7 @@ async def test_an_exception_from_the_tool_call_becomes_an_error_result(cassette:
             raise RuntimeError("transport closed")
 
     @asynccontextmanager
-    async def factory() -> AsyncIterator[Session]:
+    async def factory(*, store: bool = False) -> AsyncIterator[Session]:
         yield Session(Exploding(), None, "fake", lambda: [])
 
     model = StubModel(tool_turn("t1", "anything", {}), final("1"))
@@ -743,6 +750,221 @@ async def test_a_replay_session_never_uses_the_on_disk_store(
         pass
 
     assert len(stores) == 1 and isinstance(stores[0], NullStore)
+
+
+# Cases that run with the store on.
+
+
+@pytest.fixture
+def gazette_cassette(tmp_path: Path, load_fixture: Loader) -> Path:
+    """A cassette of the 61 daily summaries of September and October 1960 (see ``support``)."""
+    directory = tmp_path / "gazette"
+    write_gazette_cassette(directory, load_fixture)
+    return directory
+
+
+def spy_on_data_stores(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
+    """Record the ``data_store`` of every server the runner builds from now on."""
+    import evals.runner
+
+    stores: list[Any] = []
+
+    def spy(**kwargs: Any) -> Any:
+        stores.append(kwargs.get("data_store"))
+        return create_server(**kwargs)
+
+    monkeypatch.setattr(evals.runner, "create_server", spy)
+    return stores
+
+
+def long_scan() -> dict[str, Any]:
+    """The arguments of a scan over all 61 days of the gazette cassette."""
+    return {
+        "words": "Elecciones Sindicales",
+        "from_date": GAZETTE_FIRST.isoformat(),
+        "to_date": GAZETTE_LAST.isoformat(),
+    }
+
+
+async def test_a_store_session_uses_a_duckdb_store_in_its_own_temporary_directory(
+    cassette: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("duckdb")  # a real store session
+    stores = spy_on_data_stores(monkeypatch)
+    factory = open_replay_session(cassette)
+    directories: list[Path] = []
+
+    for _ in range(2):
+        async with factory(store=True) as session:
+            assert session.store_on is True
+            store = stores[-1]
+            assert isinstance(store, DuckDBStore)
+            directories.append(store.path.parent)
+            assert store.path.parent.is_dir()
+
+    first, second = directories
+    assert first != second
+    # Removed afterwards, and never the user's store directory.
+    assert not first.exists() and not second.exists()
+    # The user's store path is only computed, never resolved: resolving would touch it on disk.
+    user_store = Settings().store_dir
+    for directory in directories:
+        assert directory.resolve().is_relative_to(Path(tempfile.gettempdir()).resolve())
+        assert not directory.is_relative_to(user_store)
+        assert not directory.resolve().is_relative_to(user_store)
+
+
+async def test_a_session_without_the_store_flag_keeps_the_store_off(
+    cassette: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stores = spy_on_data_stores(monkeypatch)
+
+    async with open_replay_session(cassette)(store=False) as session:
+        assert session.store_on is False
+
+    assert len(stores) == 1 and isinstance(stores[0], NullStore)
+
+
+async def test_the_tools_and_instructions_are_the_same_with_the_store_on_and_off(
+    cassette: Path,
+) -> None:
+    pytest.importorskip("duckdb")  # a real store session
+    # The plan hashes the arm text from a session with the store off; a store case must be shown
+    # exactly the same instructions and tools, or run.json would describe it wrongly.
+    factory = open_replay_session(cassette)
+    async with factory() as off:
+        off_facts = (off.instructions, off.server_name, await off.server.list_tools())
+    async with factory(store=True) as on:
+        on_facts = (on.instructions, on.server_name, await on.server.list_tools())
+
+    assert on_facts == off_facts
+
+
+async def test_a_long_scan_continues_with_the_store_on_until_complete(
+    gazette_cassette: Path,
+) -> None:
+    pytest.importorskip("duckdb")  # a real store session
+    async with open_replay_session(gazette_cassette)(store=True) as session:
+        first = json.loads(
+            (await session.server.call_tool("scan_gazette", long_scan())).content[0].text
+        )
+        second = json.loads(
+            (await session.server.call_tool("scan_gazette", long_scan())).content[0].text
+        )
+        misses = session.misses()
+
+    # Newest day first: the first call reads October back to 1 October (31 requests), the
+    # second reads September, whose first day holds the one match.
+    assert (first["complete"], first["days_scanned"], first["matched"]) == (False, 31, 0)
+    assert (second["complete"], second["days_scanned"], second["matched"]) == (True, 61, 1)
+    assert second["items"][0]["identifier"] == "BOE-A-1960-12752"
+    assert misses == []
+
+
+async def test_a_long_scan_is_refused_with_the_store_off(gazette_cassette: Path) -> None:
+    async with open_replay_session(gazette_cassette)() as session:
+        result = await session.server.call_tool("scan_gazette", long_scan(), raise_on_error=False)
+        text = "\n".join(b.text for b in result.content if isinstance(b, TextContent))
+        halves = [
+            await session.server.call_tool(
+                "scan_gazette",
+                {"words": "Elecciones Sindicales", "from_date": start, "to_date": end},
+            )
+            for start, end in (("1960-10-01", "1960-10-31"), ("1960-09-01", "1960-09-30"))
+        ]
+
+    assert result.is_error
+    assert "the range may not exceed 31 days (366 with the store on" in text
+    october, september = (json.loads(half.content[0].text) for half in halves)
+    assert (october["complete"], october["matched"]) == (True, 0)
+    assert (september["complete"], september["matched"]) == (True, 1)
+
+
+async def test_a_store_case_asks_the_factory_for_the_store_and_others_do_not(
+    cassette: Path,
+) -> None:
+    asked: list[bool] = []
+    real = open_replay_session(cassette)
+
+    @asynccontextmanager
+    async def factory(*, store: bool = False) -> AsyncIterator[Session]:
+        asked.append(store)
+        # Store off underneath, whatever was asked: this test is about what the runner asks the
+        # factory, so it must not need duckdb. The session only reports the store as on.
+        async with real(store=False) as session:
+            yield dataclasses.replace(session, store_on=store)
+
+    for case in (question("q-off"), question("q-on", store=True)):
+        transcript = await run_question(
+            case,
+            settings=settings(),
+            repeat=0,
+            model_client=StubModel(final("42")),
+            session_factory=factory,
+        )
+        assert transcript.error is None
+
+    assert asked == [False, True]
+
+
+async def test_without_duckdb_a_store_case_fails_with_a_clear_message_and_calls_no_model(
+    cassette: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import evals.runner
+
+    monkeypatch.setattr(evals.runner, "duckdb_installed", lambda: False)
+    model = StubModel(final("42"))
+
+    with pytest.raises(StoreUnavailable, match="duckdb"):
+        async with open_replay_session(cassette)(store=True):
+            pass
+    transcript = await run_question(
+        question(store=True),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=open_replay_session(cassette),
+    )
+
+    assert transcript.stopped_reason == "error"
+    assert transcript.error is not None and "duckdb" in transcript.error
+    assert model.requests == []
+
+
+async def test_a_store_that_switches_itself_off_fails_the_case_instead_of_running_without_it(
+    cassette: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import evals.runner
+
+    # Pretend duckdb is installed so the store itself, not the missing package, is what fails.
+    monkeypatch.setattr(evals.runner, "duckdb_installed", lambda: True)
+    monkeypatch.setattr(evals.runner, "DuckDBStore", lambda directory: NullStore())
+
+    with pytest.raises(StoreUnavailable, match="off"):
+        async with open_replay_session(cassette)(store=True):
+            pass
+
+
+async def test_a_factory_that_ignores_the_store_flag_fails_a_store_case(cassette: Path) -> None:
+    real = open_replay_session(cassette)
+
+    @asynccontextmanager
+    async def deaf(*, store: bool = False) -> AsyncIterator[Session]:
+        async with real() as session:
+            yield session
+
+    model = StubModel(final("42"))
+    transcript = await run_question(
+        question(store=True),
+        settings=settings(),
+        repeat=0,
+        model_client=model,
+        session_factory=deaf,
+    )
+
+    assert transcript.stopped_reason == "error"
+    assert transcript.error is not None and "store" in transcript.error
+    assert model.requests == []
 
 
 # The suite.

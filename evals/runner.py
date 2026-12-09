@@ -9,11 +9,16 @@ bounded concurrency and a hard dollar budget. ``evals.run`` is the command line 
 The loop knows nothing about Anthropic: it talks to the :class:`ModelClient` protocol, which
 ``evals.anthropic_client`` implements with the real SDK and the tests implement with a script.
 Nothing in this module imports ``anthropic`` or touches the network.
+
+A session runs with the optional on-disk store off (``NullStore``) unless its question asks for it
+(``Question.store``); then it gets a DuckDB store of its own in a fresh temporary directory,
+never the user's store.
 """
 
 from __future__ import annotations
 
 import asyncio
+import tempfile
 import time
 from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager, nullcontext
@@ -25,7 +30,7 @@ from fastmcp import Client
 from mcp_types import TextContent
 
 from boe_insights_mcp.server import create_server
-from boe_insights_mcp.store import NullStore
+from boe_insights_mcp.store import DuckDBStore, NullStore, Store, duckdb_installed
 from evals.prices import PriceTable, estimate_cost, load_prices
 from evals.prompt import ARMS_DIR, ArmError, build_system_text, resolve_arm_text
 from evals.questions import Question
@@ -51,6 +56,7 @@ __all__ = [
     "RunSettings",
     "Session",
     "SessionFactory",
+    "StoreUnavailable",
     "SuiteResult",
     "ToolServer",
     "open_replay_session",
@@ -134,9 +140,52 @@ class Session:
     server_name: str
     misses: Callable[[], list[str]]
     """Requests the replay had no recording for, so far."""
+    store_on: bool = False
+    """Whether the server runs with a store on; ``run_question`` checks it against the question."""
 
 
-SessionFactory = Callable[[], AbstractAsyncContextManager[Session]]
+class SessionFactory(Protocol):
+    """Opens one fresh :class:`Session`; ``store`` asks for a server with a store on."""
+
+    def __call__(self, *, store: bool = False) -> AbstractAsyncContextManager[Session]:
+        """The session, as an async context manager that closes the server on exit."""
+        ...
+
+
+class StoreUnavailable(RuntimeError):
+    """A case asked for the store and the session cannot give it one (no duckdb, store off)."""
+
+
+_STORE_DIR_PREFIX = "boe-insights-evals-store-"
+
+
+@asynccontextmanager
+async def _case_store(store: bool) -> AsyncIterator[Store]:
+    """The ``data_store`` of one session: ``NullStore``, or a DuckDB store in a new temp dir.
+
+    Raises :class:`StoreUnavailable` when ``store`` is asked for and duckdb is missing or the
+    store turned itself off: such a case must fail, not quietly run with the store off.
+    """
+    if not store:
+        # ``NullStore`` explicitly, not only by the injected-client default: a replay must
+        # never read or write the user's on-disk store, whose answers are not in the cassette.
+        yield NullStore()
+        return
+    if not duckdb_installed():
+        raise StoreUnavailable(
+            "this case runs with the store on, but duckdb is not installed; install the dev "
+            "group (uv sync --all-groups) or the duckdb extra"
+        )
+    # One directory per session (per case and per repetition), so no case sees the days another
+    # one stored. It is built directly, never through ``create_store(Settings())``, which would
+    # point at the user's store directory. ``ignore_cleanup_errors``: the store's writer thread
+    # is stopped by the server's shutdown, which this context outlives, but a removal that fails
+    # must not turn a finished run into an error.
+    with tempfile.TemporaryDirectory(prefix=_STORE_DIR_PREFIX, ignore_cleanup_errors=True) as tmp:
+        data_store = DuckDBStore(Path(tmp))
+        if not data_store.active:
+            raise StoreUnavailable("this case runs with the store on, but the store is off")
+        yield data_store
 
 
 def open_replay_session(cassette_dir: Path = DEFAULT_CASSETTE_DIR) -> SessionFactory:
@@ -145,31 +194,36 @@ def open_replay_session(cassette_dir: Path = DEFAULT_CASSETTE_DIR) -> SessionFac
     A new session per question is what keeps saved searches and cached responses from leaking
     from one question into the next. Each session also runs with the server's clock frozen at the
     cassette's date (see :func:`evals.replay.frozen_clock`), so results do not depend on the day
-    the suite runs.
+    the suite runs. With ``store=True`` the server gets a DuckDB store of its own in a temporary
+    directory that is removed afterwards (:class:`StoreUnavailable` when that is impossible);
+    otherwise the store is off.
     """
 
     @asynccontextmanager
-    async def open_session() -> AsyncIterator[Session]:
+    async def open_session(*, store: bool = False) -> AsyncIterator[Session]:
         """Build the server over a new replay client and yield it as a :class:`Session`."""
         # A new transport (and so a new ``misses`` list) per session: a shared one would leak the
         # misses of one question into the transcript of the next.
         transport = ReplayTransport(cassette_dir)
         instant = frozen_instant(transport.recorded_on)
-        with nullcontext() if instant is None else frozen_clock(instant):
-            # ``NullStore`` explicitly, not only by the injected-client default: a replay must
-            # never read or write the user's on-disk store, whose answers are not in the cassette.
-            async with (
-                build_replay_client(cassette_dir, transport=transport) as boe,
-                Client(create_server(client=boe, data_store=NullStore())) as mcp,
-            ):
-                # The era-neutral properties: ``initialize_result`` is None on a modern connection.
-                info = mcp.server_info
-                yield Session(
-                    server=mcp,
-                    instructions=mcp.instructions,
-                    server_name=info.name if info and info.name else "server",
-                    misses=lambda: list(transport.misses),
-                )
+        # The store is outermost: the server's shutdown (inside) stops the store's writer before
+        # the temporary directory is removed.
+        async with _case_store(store) as data_store:
+            with nullcontext() if instant is None else frozen_clock(instant):
+                async with (
+                    build_replay_client(cassette_dir, transport=transport) as boe,
+                    Client(create_server(client=boe, data_store=data_store)) as mcp,
+                ):
+                    # The era-neutral properties: ``initialize_result`` is None on a modern
+                    # connection.
+                    info = mcp.server_info
+                    yield Session(
+                        server=mcp,
+                        instructions=mcp.instructions,
+                        server_name=info.name if info and info.name else "server",
+                        misses=lambda: list(transport.misses),
+                        store_on=store,
+                    )
 
     return open_session
 
@@ -447,6 +501,9 @@ async def run_question(
 ) -> Transcript:
     """Run one question once on a fresh server and return what happened.
 
+    The session is opened with the store the question asks for (``Question.store``); a session
+    that cannot give it (:class:`StoreUnavailable`) ends the run as an error before any request.
+
     An error from the model API (or anywhere in the loop) does not propagate: it is recorded in
     ``Transcript.error`` with ``stopped_reason == "error"`` and whatever was gathered up to
     there. There is deliberately no retry layer here: the Anthropic SDK already retries 429 and
@@ -460,8 +517,16 @@ async def run_question(
     progress = _Progress()
     misses: list[str] = []
     started = time.monotonic()
+    wants_store = question.store == "on"
     try:
-        async with factory() as session:
+        async with factory(store=wants_store) as session:
+            # A factory that ignored the flag would run a store case with the store off (or the
+            # reverse) and grade it as if it had not: fail it before the model is asked anything.
+            if session.store_on != wants_store:
+                raise StoreUnavailable(
+                    f"the session has the store {'on' if session.store_on else 'off'}, but the "
+                    f"case asks for it {question.store}"
+                )
             try:
                 await _converse(session, question, settings, model_client, meter, progress, max_usd)
             finally:
