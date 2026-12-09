@@ -18,7 +18,7 @@
 
 Servidor [MCP](https://modelcontextprotocol.io) (Model Context Protocol) que ofrece a asistentes de IA como Claude herramientas analíticas sobre los datos abiertos del BOE (Boletín Oficial del Estado). En lugar de una herramienta por cada endpoint de la API, las herramientas se diseñan en torno a las preguntas que la gente se hace de verdad: "¿sigue vigente esta ley?", "¿qué ha cambiado en este artículo?", "¿cómo ha evolucionado la legislación sobre X?".
 
-**Estado:** publicado y utilizable, pero aún por debajo de la 1.0: las herramientas y sus resultados pueden cambiar entre versiones menores hasta entonces. Si ejecutas el servidor en tu propio equipo, hoy hay veinticinco herramientas disponibles (localizar una norma, buscar, consultar su situación de vigencia y buscar códigos; historial y cadenas de modificaciones; leer, comparar y consultar el historial de cada artículo; cotejar citas con el texto; el índice de una norma; análisis de tendencias sobre toda la colección consolidada; el diario oficial día a día; búsquedas guardadas; y un interruptor e informe del [almacén local](#el-almacén-local-opcional) opcional), además de cinco [recursos](#recursos-y-prompts) y ocho prompts (cuatro, cada uno en inglés y en español). Un servidor compartido por HTTP ofrece 24 herramientas con inicio de sesión con GitHub y 19 sin él: `store_settings` no se ofrece nunca por HTTP, y las herramientas de búsquedas guardadas necesitan el inicio de sesión. Todo lo demás está en la [hoja de ruta](#hoja-de-ruta). La versión 0.2.1 está en PyPI: se ejecuta con `uvx boe-insights-mcp`, mira el [inicio rápido](#inicio-rápido).
+**Estado:** publicado y utilizable, pero aún por debajo de la 1.0: las herramientas y sus resultados pueden cambiar entre versiones menores hasta entonces. Si ejecutas el servidor en tu propio equipo, hoy hay veinticinco herramientas disponibles (localizar una norma, buscar, consultar su situación de vigencia y buscar códigos; historial y cadenas de modificaciones; leer, comparar y consultar el historial de cada artículo; cotejar citas con el texto; el índice de una norma; análisis de tendencias sobre toda la colección consolidada; el diario oficial día a día; búsquedas guardadas; y un interruptor e informe del [almacén local](#el-almacén-local-opcional) opcional), además de cinco [recursos](#recursos-y-prompts) y ocho prompts (cuatro, cada uno en inglés y en español). Un servidor compartido por HTTP ofrece 24 herramientas con inicio de sesión con GitHub y 19 sin él: `store_settings` no se ofrece nunca por HTTP, y las herramientas de búsquedas guardadas necesitan el inicio de sesión. Todo lo demás está en la [hoja de ruta](#hoja-de-ruta). La versión 0.3.0 está en PyPI: se ejecuta con `uvx boe-insights-mcp`, mira el [inicio rápido](#inicio-rápido).
 
 ## Qué puedes preguntar
 
@@ -452,7 +452,7 @@ uvx boe-insights-mcp
 
 El servidor también figura en el MCP Registry oficial con el nombre `io.github.davidbejar/boe-insights-mcp`.
 
-Para fijar una versión exacta, usa `uvx boe-insights-mcp@0.2.1`. Para probar en cambio el código más reciente sin publicar, ejecútalo directamente desde GitHub: `uvx --from git+https://github.com/davidbejar/boe-insights-mcp boe-insights-mcp`.
+Para fijar una versión exacta, usa `uvx boe-insights-mcp@0.3.0`. Para probar en cambio el código más reciente sin publicar, ejecútalo directamente desde GitHub: `uvx --from git+https://github.com/davidbejar/boe-insights-mcp boe-insights-mcp`.
 
 Por ejemplo, para Claude Code:
 
