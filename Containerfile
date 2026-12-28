@@ -35,7 +35,7 @@ ARG WHEEL_STAGE=source-wheel
 # (.github/dependabot.yml): raise the version by hand, here and in those three workflows together
 # (RELEASING.md, "Raising the uv version").
 # ---------------------------------------------------------------------------------------
-FROM docker.io/library/python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS python-base
+FROM docker.io/library/python:3.13-slim-trixie@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f AS python-base
 
 # uv comes from its official image as a single static binary; it never reaches the final stage.
 FROM ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d AS uv
